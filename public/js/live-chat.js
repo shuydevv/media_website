@@ -48,10 +48,13 @@
       open: new Set(),        // раскрытые ветки (id исходных)
       threads: new Map(),     // загруженные ветки: id исходного → Map(id → ответ)
       target: null,           // куда пишем: {root, quote} — ответ в ветке
+      editing: null,          // своё сообщение, которое сейчас правим
       question: false,
       slowUntil: 0,
       unseen: 0,
       unseenReplies: [],      // id веток, где ответили мне
+      unseenMentions: [],     // упоминания меня, которых не видно: {id, th}
+      zoom: 1,                // размер текста чата (A− / A+)
       more: false,
       entered: !cfg.askName || isReplay || isConsole,
       replayAll: false,
@@ -81,6 +84,15 @@
     tabQ.append(qCount);
     tabs.append(tabChat, tabQ);
     if (S.me.team && !isReplay) head.append(tabs);
+    // Ученик: «Мои вопросы» — появляются, когда он задал хотя бы один вопрос.
+    // Там его вопросы с отметкой «есть ответ» и веткой с ответом.
+    const mineQ = !S.me.team && !isReplay;
+    if (mineQ) {
+      tabQ.firstChild.textContent = 'Мои вопросы';
+      tabs.classList.add('lc-tabs--mine');
+      tabs.hidden = true;
+      head.append(tabs);
+    }
 
     // «Ваше имя: Аня К. ✎» — у ученика справа в строке «Чат».
     const nameBox = el('div', 'lc-namebox');
@@ -98,6 +110,24 @@
     fold.setAttribute('aria-label', 'Свернуть чат');
     fold.title = 'Свернуть чат';
     fold.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+    // Размер текста чата (A− / A+) — запоминается в браузере.
+    const ZOOMS = [['Мелкий', 0.9], ['Обычный', 1], ['Крупный', 1.15], ['Очень крупный', 1.3]];
+    const zoomBtn = btn('lc-zoom', '', (e) => popMenu(e.currentTarget, ZOOMS.map(([label, z]) => [
+      (z === S.zoom ? '✓ ' : ' ') + label, () => setZoom(z)])));
+    zoomBtn.innerHTML = '<span class="lc-zoom-s">A</span><span class="lc-zoom-l">A</span>';
+    zoomBtn.title = 'Размер текста';
+    zoomBtn.setAttribute('aria-label', 'Размер текста');
+    if (cfg.mode !== 'console') head.append(zoomBtn);
+    function setZoom(z) {
+      S.zoom = z;
+      root.style.setProperty('--lc-zoom', String(z));
+      root.classList.toggle('is-zoomed', z !== 1);
+      try { if (z === 1) localStorage.removeItem('lc-zoom'); else localStorage.setItem('lc-zoom', String(z)); } catch (e) { /* приватный режим */ }
+    }
+    try {
+      const z = Number(localStorage.getItem('lc-zoom'));
+      if (ZOOMS.some((x) => x[1] === z)) setZoom(z);
+    } catch (e) { /* нет — нет */ }
     if (!isReplay) head.append(ticker, fold);
 
     let replayToggle = null;
@@ -162,8 +192,17 @@
       if (id) expand(id, true);
     });
     jumpReply.hidden = true;
+    // «@ Вас упомянули» — к самому раннему непросмотренному упоминанию.
+    const jumpMention = btn('lc-jump lc-jump--mention', '', () => {
+      const x = S.unseenMentions.shift();
+      updateJumpMention();
+      if (!x) return;
+      if (S.view !== 'chat') setView('chat');
+      if (x.th) expand(x.th, false).then(() => flash(x.id)); else flash(x.id);
+    });
+    jumpMention.hidden = true;
     const jumps = el('div', 'lc-jumps');
-    jumps.append(jumpReply, jumpNew);
+    jumps.append(jumpMention, jumpReply, jumpNew);
     bodyWrap.append(body, jumps);
 
     const composer = el('div', 'lc-composer');
@@ -338,6 +377,60 @@
       return null;
     }
 
+    // ── Упоминания @Имя ────────────────────────────────────────────
+    // Упоминание — просто текст «@Аня К.». Подсвечиваются имена тех, кто
+    // уже писал в чате; упомянули меня — сообщение выделено, как ответ мне.
+    function chatPeople() {
+      const out = new Map(); // имя → {uid, n, av, team, last}
+      const add = (m) => {
+        if (!m || m.del || m.card || !m.n) return;
+        const x = out.get(m.n);
+        if (!x || x.last < m.id) out.set(m.n, { uid: m.uid, n: m.n, av: m.av || null, team: !!m.team, last: m.id });
+      };
+      S.msgs.forEach(add);
+      S.qOnly.forEach(add);
+      S.threads.forEach((t) => t.forEach(add));
+      return out;
+    }
+    function mentionsMe(m) {
+      if (!m || m.uid === S.me.id || !m.text || !S.me.name) return false;
+      return m.text.toLowerCase().includes('@' + S.me.name.toLowerCase());
+    }
+    const escRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    function textWithMentions(text) {
+      const box = el('div', 'lc-text');
+      if (!text || text.indexOf('@') < 0) { box.textContent = text; return box; }
+      const names = Array.from(chatPeople().keys());
+      if (S.me.name && !names.includes(S.me.name)) names.push(S.me.name);
+      if (!names.length) { box.textContent = text; return box; }
+      names.sort((a, b) => b.length - a.length); // «Аня Ко.» раньше «Аня»
+      const re = new RegExp('@(' + names.map(escRe).join('|') + ')', 'gi');
+      let at = 0, mt;
+      while ((mt = re.exec(text))) {
+        if (mt.index > at) box.append(document.createTextNode(text.slice(at, mt.index)));
+        const me = S.me.name && mt[1].toLowerCase() === S.me.name.toLowerCase();
+        box.append(el('span', 'lc-at' + (me ? ' is-me' : ''), mt[0]));
+        at = mt.index + mt[0].length;
+      }
+      if (at < text.length) box.append(document.createTextNode(text.slice(at)));
+      return box;
+    }
+    function updateJumpMention() {
+      const c = S.unseenMentions.length;
+      jumpMention.hidden = !c;
+      jumpMention.textContent = c > 1 ? '@ Вас упомянули · ' + c : '@ Вас упомянули';
+    }
+    // Меня упомянули, а сообщения не видно (ветка свёрнута, лента не внизу,
+    // открыта другая вкладка) — плашка «@ Вас упомянули» и счётчик во вкладке.
+    function noteMention(m) {
+      if (!mentionsMe(m) || S.unseenMentions.some((x) => x.id === m.id)) return;
+      bumpTitle();
+      const visible = m.th ? S.open.has(m.th) && S.view === 'chat' : (S.view === 'chat' && nearBottom() && !held());
+      if (visible) return;
+      S.unseenMentions.push({ id: m.id, th: m.th || null });
+      updateJumpMention();
+    }
+
     // ── Отрисовка сообщения ────────────────────────────────────────
     // ctx: feed — общая лента; questions — вкладка «Вопросы»; thread — ответ в ветке.
     function renderMsg(m, ctx) {
@@ -382,6 +475,11 @@
         time.title = 'Перемотать видео сюда';
         time.addEventListener('click', () => seekVideo(m.t + S.replayShift));
       }
+      if (m.ed) {
+        const ed = el('span', 'lc-edited', 'изм.');
+        ed.title = 'Сообщение изменено';
+        top.append(ed);
+      }
       top.append(time);
       main.append(top);
 
@@ -392,7 +490,8 @@
         main.append(q);
       }
       if (m.card && m.card.type === 'summary') main.append(summaryCard(m.card));
-      else main.append(el('div', 'lc-text', m.text));
+      else main.append(textWithMentions(m.text));
+      if (mentionsMe(m)) n.classList.add('is-to-me');
       main.append(renderChips(m, n));
       if (ctx !== 'thread' && m.tc && m.tc.c && !S.open.has(m.id)) main.append(threadLine(m, n));
       n.append(main);
@@ -529,7 +628,42 @@
       setTarget(rootMsg, m.th ? m : null);
     }
 
+    // Двойной клик / двойной тап по сообщению — ❤ (первая реакция), как в Telegram.
+    // Повтор снимает. По кнопкам, реакциям, цитате, имени — не срабатывает.
+    function doubleHeart(n) {
+      const skip = '.lc-actions, button, a, input, textarea, .lc-chip, .lc-tr, .lc-quote, .lc-name, .lc-thline, .lc-thread, .lc-sum';
+      const go = (e, x, y) => {
+        if (e.target.closest(skip) || !canReact() || !firstMain() || S.rewardMode) return false;
+        const m = n._m;
+        if (!m || m.del || m.card) return false;
+        const sel = window.getSelection ? window.getSelection() : null;
+        if (sel) sel.removeAllRanges(); // двойной клик выделил слово — убираем
+        const at = { isConnected: true, getBoundingClientRect: () => ({ left: x, top: y, width: 0, height: 0 }) };
+        react(m, firstMain().id, at);
+        return true;
+      };
+      if (!touch) {
+        n.addEventListener('dblclick', (e) => go(e, e.clientX, e.clientY));
+        return;
+      }
+      let last = 0, lx = 0, ly = 0, moved = false;
+      n.addEventListener('touchstart', () => { moved = false; }, { passive: true });
+      n.addEventListener('touchmove', () => { moved = true; last = 0; }, { passive: true });
+      n.addEventListener('touchend', (e) => {
+        if (moved || e.touches.length || !e.changedTouches.length) return;
+        const p = e.changedTouches[0];
+        const now = Date.now();
+        if (now - last < 300 && Math.abs(p.clientX - lx) < 30 && Math.abs(p.clientY - ly) < 30) {
+          last = 0;
+          if (go(e, p.clientX, p.clientY)) e.preventDefault();
+        } else {
+          last = now; lx = p.clientX; ly = p.clientY;
+        }
+      });
+    }
+
     function attachActions(n, m, ctx) {
+      doubleHeart(n);
       if (!touch) {
         const bar = el('div', 'lc-actions');
         if (canReact() && firstMain()) {
@@ -542,6 +676,12 @@
           const r = btn('lc-act', '↩', () => replyTo(n._m));
           r.title = 'Ответить';
           bar.append(r);
+        }
+        // Своё сообщение: ⋯ — «Изменить» (первые 2 мин) и «Удалить».
+        if (!S.me.admin && canDelete(m)) {
+          const more = btn('lc-act', '⋯', (e) => popMenu(e.currentTarget, ownItems(n._m)));
+          more.title = 'Изменить или удалить';
+          bar.append(more);
         }
         if (S.me.team && m.q) bar.append(btn('lc-act lc-act--ok' + (m.ans ? ' is-on' : ''), '✓', () => answer(n._m)));
         if (canReward(m)) {
@@ -859,8 +999,20 @@
     function adminMenu(m, anchor) {
       popMenu(anchor, adminItems(m));
     }
+    // Своё сообщение можно удалить всегда, изменить — первые 2 мин.
+    function canDelete(m) {
+      return !!(cfg.url.delete && !isReplay && m && !m.del && !m.card && !S.me.demo && !S.me.guest
+        && (S.me.admin || m.uid === S.me.id));
+    }
+    function ownItems(m) {
+      const out = [];
+      if (canEdit(m)) out.push(['Изменить', () => startEdit(m)]);
+      out.push(['Удалить', () => del(m), { danger: true }]);
+      return out;
+    }
     function adminItems(m) {
       const out = [];
+      if (canEdit(m)) out.push(['Изменить', () => startEdit(m)]);
       if (!m.th) out.push([S.pinned && S.pinned.id === m.id ? 'Открепить' : 'Закрепить', () => pin(m)]);
       if (!m.team && cfg.url.status && m.uid < 1000000000) out.push([m.st ? '🏷 Статус: ' + m.st.t : '🏷 Дать статус', () => statusMenu(m)]);
       if (!m.team) {
@@ -949,7 +1101,9 @@
     async function del(m) {
       if (!confirm('Удалить сообщение «' + m.text.slice(0, 60) + '»?')) return;
       const res = await api('DELETE', url('delete', m.id));
-      if (!res.ok) toast('Не получилось');
+      if (!res.ok) { toast(res.json.message || 'Не получилось'); return; }
+      if (S.editing && S.editing.id === m.id) cancelEdit();
+      put({ id: m.id, th: m.th || null, del: true }); // сразу, не дожидаясь опроса
       poll(true);
     }
 
@@ -1018,11 +1172,13 @@
       const menu = el('div', 'lc-sheet-menu');
       const item = (label, fn, opts) => menu.append(btn('lc-menu-item' + (opts && opts.danger ? ' is-danger' : ''), label, () => { closeSheet(); fn(); }));
       if (canWriteNow()) item('Ответить', () => replyTo(m));
+      if (canEdit(m) && !S.me.admin) item('Изменить', () => startEdit(m));
       if (!m.th && m.tc && m.tc.c) item(S.open.has(m.id) ? 'Свернуть ответы' : 'Показать ответы', () => toggleThread(m.id));
       item('Копировать', () => { navigator.clipboard && navigator.clipboard.writeText(m.text); toast('Скопировано'); });
       if (S.me.team && m.q) item(m.ans ? 'Снять «есть ответ»' : '✓ Есть ответ', () => answer(m));
       if (canReward(m)) item(m.fd ? 'Забрать корм' : '🐟 Корм за ответ (+1)', () => toggleReward(m));
       if (S.me.admin) adminItems(m).forEach(([l, f, o]) => item(l, f, o));
+      else if (canDelete(m)) item('Удалить', () => del(m), { danger: true });
       wrap.append(menu);
       sheetEl.append(back, wrap);
       document.body.append(sheetEl);
@@ -1048,6 +1204,10 @@
     }
     async function expand(id, scroll) {
       S.unseenReplies = S.unseenReplies.filter((x) => x !== id);
+      if (S.unseenMentions.some((x) => x.th === id)) {
+        S.unseenMentions = S.unseenMentions.filter((x) => x.th !== id);
+        updateJumpMention();
+      }
       updateJumpReply();
       const was = S.open.has(id);
       S.open.add(id);
@@ -1368,6 +1528,7 @@
     // ── Ответ: в ветку, по желанию с цитатой ───────────────────────
     function setTarget(rootMsg, quote) {
       if (!S.entered) return;
+      if (S.editing) cancelEdit();
       // Был внизу — запоминаем до того, как строка ответа сделает ленту ниже:
       // после отправки или отмены лента опустится к новым сообщениям.
       const stick = nearBottom();
@@ -1407,6 +1568,73 @@
       setTimeout(release, 0);
     }
 
+    // ── Правка своего сообщения (первые 2 мин) ─────────────────────
+    // ↑ в пустом поле, ✎ у сообщения или «Изменить» в меню на телефоне.
+    // Текст сообщения встаёт в поле, черновик откладывается и потом возвращается.
+    function canEdit(m) {
+      return !!(cfg.url.edit && m && m.uid === S.me.id && !m.del && !m.card && canWriteNow()
+        && Date.now() / 1000 - m.ts < (cfg.editSec || 120) - 3);
+    }
+    let editDraft = '';
+    function startEdit(m) {
+      if (!canEdit(m)) return false;
+      if (S.target) clearTarget();
+      setQuestion(false);
+      if (!S.editing) editDraft = input.value;
+      S.editing = m;
+      replyBar.innerHTML = '';
+      replyBar.classList.remove('is-gone');
+      const t = el('div', 'lc-replybar-text is-link');
+      t.append(el('b', '', '✎ Изменение'), el('span', '', m.text.slice(0, 90)));
+      t.title = 'Показать сообщение';
+      t.addEventListener('click', () => flash(m.id));
+      replyBar.append(t, btn('lc-x', '✕', () => cancelEdit()));
+      replyBar.hidden = false;
+      input.value = m.text;
+      autosize();
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+      return true;
+    }
+    function cancelEdit() {
+      if (!S.editing) return;
+      S.editing = null;
+      replyBar.hidden = true;
+      input.value = editDraft;
+      editDraft = '';
+      autosize();
+    }
+    async function submitEdit() {
+      const m = S.editing;
+      const text = input.value.trim();
+      if (!text || sending) return;
+      if (text === m.text) { cancelEdit(); return; }
+      sending = true;
+      send.disabled = true;
+      let res;
+      try { res = await api('PATCH', url('edit', m.id), { text }); } catch (e) { res = { ok: false, status: 0, json: {} }; }
+      sending = false;
+      send.disabled = !!S.slowUntil;
+      if (!res.ok) {
+        toast(res.status === 0 ? 'Нет связи — не изменилось' : (res.json.message || 'Не получилось изменить'));
+        if (res.json.error === 'late' || res.json.error === 'forbidden') cancelEdit();
+        return;
+      }
+      const cur = findMsg(m.id);
+      if (cur) refresh(Object.assign({}, cur, { text, ed: true }));
+      cancelEdit();
+      if (touch) input.blur();
+      poll(true);
+    }
+    // Последнее своё сообщение, которое ещё можно поправить.
+    function lastEditable() {
+      let best = null;
+      const look = (m) => { if (canEdit(m) && (!best || m.id > best.id)) best = m; };
+      S.msgs.forEach(look);
+      S.threads.forEach((t) => t.forEach(look));
+      return best;
+    }
+
     // ── Отправка ───────────────────────────────────────────────────
     function canWriteNow() {
       return !isReplay && S.entered && S.me.write;
@@ -1414,6 +1642,7 @@
 
     let sending = false;
     async function submit() {
+      if (S.editing) return submitEdit();
       const text = input.value.trim();
       if (!text || sending || !canWriteNow()) return;
       if (Date.now() < S.slowUntil) return;
@@ -1527,6 +1756,7 @@
     const draftKey = 'lc-draft:' + (cfg.url.send || '');
     let draftTimer = null;
     function saveDraft() {
+      if (S.editing) return; // в поле — текст правки, черновик ждёт отдельно
       try {
         if (input.value.trim()) localStorage.setItem(draftKey, JSON.stringify({ t: Date.now(), text: input.value }));
         else localStorage.removeItem(draftKey);
@@ -1628,9 +1858,92 @@
       input.style.overflowY = input.scrollHeight + frame > 120 ? 'auto' : 'hidden';
     }
     input.addEventListener('input', autosize);
+
+    // Подсказка имён после «@»: участники чата (преподаватель — выше, дальше —
+    // кто писал недавно). ↑↓ — выбор, Enter/Tab — вставить, Esc — закрыть.
+    const mention = (() => {
+      let box = null, items = [], idx = 0, start = -1;
+      function candidates(q) {
+        const all = Array.from(chatPeople().values()).filter((p) => p.uid !== S.me.id);
+        all.sort((a, b) => (b.team - a.team) || (b.last - a.last));
+        const hit = (p) => {
+          const n = p.n.toLowerCase();
+          return !q || n.startsWith(q) || n.split(/\s+/).some((w) => w.startsWith(q));
+        };
+        return all.filter(hit).slice(0, 6);
+      }
+      function close() { if (box) { box.remove(); box = null; } items = []; idx = 0; }
+      function render() {
+        if (!box) { box = el('div', 'lc-mention'); composer.append(box); }
+        box.replaceChildren(...items.map((p, i) => {
+          const b = btn('lc-mention-item' + (i === idx ? ' is-on' : ''), '', () => pick(i));
+          b.addEventListener('mousedown', (e) => e.preventDefault()); // фокус остаётся в поле
+          b.append(avatar(p.uid, p.n, p.av, 'lc-av lc-av--xs'), el('span', 'lc-mention-name', p.n));
+          if (p.team) b.append(el('span', 'lc-badge', 'Преподаватель'));
+          return b;
+        }));
+      }
+      function update() {
+        const pos = input.selectionStart;
+        const mt = input.value.slice(0, pos).match(/(^|\s)@([^\s@]{0,20})$/);
+        if (!mt) return close();
+        start = pos - mt[2].length - 1;
+        items = candidates(mt[2].toLowerCase());
+        if (!items.length) return close();
+        idx = Math.min(idx, items.length - 1);
+        render();
+      }
+      function pick(i) {
+        const p = items[i];
+        if (!p) return;
+        const end = input.selectionStart;
+        const ins = '@' + p.n + ' ';
+        input.value = input.value.slice(0, start) + ins + input.value.slice(end);
+        const caret = start + ins.length;
+        input.setSelectionRange(caret, caret);
+        close();
+        autosize();
+        saveDraft();
+        input.focus();
+      }
+      function key(e) {
+        if (!box) return false;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          idx = (idx + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+          render();
+        } else if (e.key === 'Enter' || e.key === 'Tab') {
+          pick(idx);
+        } else if (e.key === 'Escape') {
+          close();
+        } else {
+          return false;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        return true;
+      }
+      return { key, update, close };
+    })();
+    input.addEventListener('input', () => mention.update());
+    input.addEventListener('click', () => mention.update());
+    input.addEventListener('blur', () => setTimeout(() => mention.close(), 150));
+    // Esc где угодно на странице закрывает меню, лист с действиями, реакции.
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (document.querySelector('.lc-menu') || sheetEl || floatPicker) { closeMenus(); closeSheet(); closeFloat(); }
+    });
+
     input.addEventListener('keydown', (e) => {
+      if (mention.key(e)) return;
       if (e.key === 'Enter' && !e.shiftKey && !touch) { e.preventDefault(); submit(); }
-      if (e.key === 'Escape') { clearTarget(); setQuestion(false); }
+      if (e.key === 'Escape') {
+        if (S.editing) cancelEdit(); else { clearTarget(); setQuestion(false); }
+        e.stopPropagation();
+      }
+      if (e.key === 'ArrowUp' && !input.value && !S.editing && !e.shiftKey && !e.altKey) {
+        const m = lastEditable();
+        if (m && startEdit(m)) e.preventDefault();
+      }
     });
     // Телефон, открыта клавиатура: видео и чат прикрепляются к видимой части
     // экрана (visualViewport) — видео всегда сверху, чат сжимается до места над
@@ -1740,6 +2053,10 @@
       S.unseen = 0;
       jumpNew.hidden = true;
       lastGap = 0;
+      if (S.view === 'chat' && S.unseenMentions.some((x) => !x.th)) {
+        S.unseenMentions = S.unseenMentions.filter((x) => x.th);
+        updateJumpMention();
+      }
     }
 
     // ── Лента не двигается, пока ученик с ней работает ────────────
@@ -1749,8 +2066,11 @@
     let fingerDown = 0;   // когда коснулся чата (0 — пальца нет)
     let deferred = null;  // ответ сервера, отложенный до того, как палец уберут
     let holdTop = null;   // где стояла лента, когда прокрутку вниз пришлось придержать
+    let mouseAt = 0;      // когда мышь последний раз двигалась над лентой
+    const MOUSE_HOLD = 1500;
     function held() {
       if (S.target || fingerDown) return true;
+      if (mouseAt && Date.now() - mouseAt < MOUSE_HOLD) return true;
       if (document.querySelector('.lc-menu, .lc-picker.is-float, .lc-sheet')) return true;
       const sel = window.getSelection ? window.getSelection() : null;
       return !!(sel && !sel.isCollapsed && sel.anchorNode && body.contains(sel.anchorNode));
@@ -1787,6 +2107,23 @@
     root.addEventListener('touchend', fingerUp, { passive: true });
     root.addEventListener('touchcancel', fingerUp, { passive: true });
     document.addEventListener('selectionchange', () => { if (holdTop !== null) setTimeout(release, 0); });
+    // Мышь двигается над лентой — человек читает или целится в кнопку: ленту не
+    // листаем. Замерла на 1,5 с или ушла с чата — догоняем новые. Сравниваем
+    // координаты: браузер шлёт mousemove и при прокрутке под неподвижной мышью.
+    let mouseX = -1, mouseY = -1, mouseTimer = 0;
+    body.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || (e.clientX === mouseX && e.clientY === mouseY)) return;
+      mouseX = e.clientX; mouseY = e.clientY;
+      mouseAt = Date.now();
+      clearTimeout(mouseTimer);
+      mouseTimer = setTimeout(() => { mouseAt = 0; release(); }, MOUSE_HOLD + 50);
+    }, { passive: true });
+    body.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(mouseTimer);
+      mouseAt = 0; mouseX = mouseY = -1;
+      release();
+    });
 
     // Плашки над лентой (эмоции, опрос, закреп, баннер) появляются и исчезают —
     // читаемое место не прыгает: лента сдвигается вместе с ними.
@@ -1861,6 +2198,7 @@
         // Ответили в моей ветке, а она свёрнута — кнопка «↩ N ответов вам».
         const r = S.msgs.get(m.th) || S.qOnly.get(m.th);
         if (!silent && isNew && !m.del && m.uid !== S.me.id && ((r && r.uid === S.me.id) || (m.reply && m.reply.uid === S.me.id))) bumpTitle();
+        else if (!silent && isNew && !m.del) noteMention(m);
         if (!silent && isNew && !m.del && r && r.uid === S.me.id && m.uid !== S.me.id && !S.open.has(m.th)
           && !S.unseenReplies.includes(m.th)) {
           S.unseenReplies.push(m.th);
@@ -1879,6 +2217,7 @@
         }
       }
       if (!silent && !m.del && !S.msgs.has(m.id) && m.reply && m.reply.uid === S.me.id && m.uid !== S.me.id) bumpTitle();
+      else if (!silent && !m.del && !S.msgs.has(m.id) && !S.qOnly.has(m.id)) noteMention(m);
       upsertFeed(m, silent);
     }
 
@@ -1927,18 +2266,29 @@
     }
 
     function renderQuestions() {
-      if (!S.me.team || isReplay) return;
+      if (isReplay) return;
       const open = [];
-      S.qOnly.forEach((m) => { if (!m.ans) open.push(m); });
-      S.msgs.forEach((m) => { if (m.q && !m.ans && !S.qOnly.has(m.id)) open.push(m); });
+      if (mineQ) {
+        // Свои вопросы — все, и с ответом тоже; в счётчике — ждущие ответа.
+        S.qOnly.forEach((m) => { if (m.uid === S.me.id) open.push(m); });
+        S.msgs.forEach((m) => { if (m.q && m.uid === S.me.id && !S.qOnly.has(m.id)) open.push(m); });
+      } else {
+        S.qOnly.forEach((m) => { if (!m.ans) open.push(m); });
+        S.msgs.forEach((m) => { if (m.q && !m.ans && !S.qOnly.has(m.id)) open.push(m); });
+      }
       open.sort((a, b) => a.id - b.id);
-      qCount.textContent = open.length ? ' ' + open.length : '';
+      const waiting = mineQ ? open.filter((m) => !m.ans).length : open.length;
+      qCount.textContent = waiting ? ' ' + waiting : '';
+      if (mineQ) {
+        tabs.hidden = !open.length;
+        if (!open.length && S.view === 'questions') { setView('chat'); return; }
+      }
       const keep = new Map(Array.from(qList.querySelectorAll(':scope > .lc-msg')).map((x) => [Number(x.dataset.id), x]));
       const nodes = open.map((m) => (keep.has(m.id) ? morph(keep.get(m.id), renderMsg(m, 'questions')) : renderMsg(m, 'questions')));
       qList.replaceChildren(...nodes);
       regroup(qList);
       open.forEach((m) => { if (S.open.has(m.id)) syncThread(m.id); });
-      if (S.view === 'questions') empty.textContent = open.length ? '' : 'Вопросов пока нет';
+      if (S.view === 'questions') empty.textContent = open.length ? '' : (mineQ ? 'Вы ещё не задавали вопросов' : 'Вопросов пока нет');
     }
 
     function setView(v) {
@@ -2317,7 +2667,7 @@
         if (fresh || grewEmo) playEmo(b);
         b.classList.toggle('is-mine', !!x.mine);
         b.title = x.n + ' чувствует: ' + info.label + (x.c ? ' · поддержали: ' + x.names.join(', ') : '');
-        b.querySelector('.lc-emo-n').textContent = x.c ? String(x.c) : '';
+        b.querySelector('.lc-emo-n').textContent = emoCount(x.c);
         return b;
       });
       const ids = new Set(list.map((x) => x.id));
@@ -2329,6 +2679,10 @@
     // Нажатие на эмоцию — карточка: чья, кто поддержал и одна кнопка —
     // «+1», «Убрать поддержку» или «Убрать эмоцию». Сразу не поддерживаем:
     // ученик мог нажать, только чтобы посмотреть, кто её поставил.
+    // Число на плашке эмоции — все, кто так чувствует: автор + поддержавшие.
+    // Пока никто не поддержал — числа нет, первая поддержка даёт сразу 2.
+    function emoCount(c) { return c ? String(c + 1) : ''; }
+
     function tapEmotion(b) {
       emotionPop(b);
     }
@@ -2340,7 +2694,7 @@
       x.names = [S.me.name].concat(x.names || []);
       b._c = x.c;
       b.classList.add('is-mine');
-      b.querySelector('.lc-emo-n').textContent = String(x.c);
+      b.querySelector('.lc-emo-n').textContent = emoCount(x.c);
       b.classList.remove('is-bump');
       void b.offsetWidth;
       b.classList.add('is-bump', 'is-pop');
@@ -2360,7 +2714,7 @@
       x.names = (x.names || []).filter((n) => n !== S.me.name);
       b._c = x.c;
       b.classList.remove('is-mine');
-      b.querySelector('.lc-emo-n').textContent = x.c ? String(x.c) : '';
+      b.querySelector('.lc-emo-n').textContent = emoCount(x.c);
       const res = await api('DELETE', url('support', x.id));
       if (!res.ok) toast(res.json.message || 'Не получилось');
       poll(true);
@@ -2447,7 +2801,7 @@
         action = btn('lc-btn lc-btn--sm lc-btn--ghost', 'Убрать поддержку', () => { closeMenus(); unsupportEmotion(chip); });
       } else {
         action = btn('lc-btn lc-btn--sm lc-emo-plus', '', () => { closeMenus(); supportEmotion(chip); });
-        action.append(el('b', '', '+1'), el('span', '', ' Я тоже'));
+        action.append(el('b', '', '+1'), el('span', '', 'Я тоже'));
       }
       if (action && can) pop.append(action);
       showPop(chip, pop);

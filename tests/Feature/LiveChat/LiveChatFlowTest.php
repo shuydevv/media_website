@@ -152,6 +152,47 @@ class LiveChatFlowTest extends TestCase
         $this->send($this->student, 'демо')->assertStatus(422)->assertJsonPath('error', 'demo');
     }
 
+    public function test_own_message_can_be_edited_only_by_author_within_window(): void
+    {
+        $m = $this->send($this->student, 'Превет')->assertOk()->json('msg');
+        $v = $this->feed($this->student)['v'];
+
+        $this->actingAs($this->admin)->patchJson(route('live-chat.edit', [$this->lesson, $m['id']]), ['text' => 'Чужое'])
+            ->assertStatus(422)->assertJsonPath('error', 'forbidden');
+        $this->actingAs($this->student)->patchJson(route('live-chat.edit', [$this->lesson, $m['id']]), ['text' => 'Привет'])->assertOk();
+
+        // Изменение приходит в ленту как обновление сообщения, с пометкой «изм.».
+        $changed = collect($this->feed($this->student, $v)['msgs'])->firstWhere('id', $m['id']);
+        $this->assertSame('Привет', $changed['text']);
+        $this->assertTrue($changed['ed']);
+
+        ChatMessage::whereKey($m['id'])->update(['created_at' => now()->subMinutes(3)]);
+        $this->actingAs($this->student)->patchJson(route('live-chat.edit', [$this->lesson, $m['id']]), ['text' => 'Поздно'])
+            ->assertStatus(422)->assertJsonPath('error', 'late');
+    }
+
+    public function test_author_can_delete_own_message_but_not_others(): void
+    {
+        $mine = $this->send($this->student, 'Ой, не туда')->assertOk()->json('msg');
+        $teacher = $this->send($this->admin, 'Начинаем')->assertOk()->json('msg');
+
+        $this->actingAs($this->student)->deleteJson(route('live-chat.delete', [$this->lesson, $teacher['id']]))->assertForbidden();
+        $this->actingAs($this->student)->deleteJson(route('live-chat.delete', [$this->lesson, $mine['id']]))->assertOk();
+        $this->assertNotNull(ChatMessage::find($mine['id'])->deleted_at);
+        $this->assertNull(ChatMessage::find($teacher['id'])->deleted_at);
+    }
+
+    public function test_student_gets_own_old_questions_for_my_questions_tab(): void
+    {
+        config(['live_chat.initial_messages' => 2]);
+        $q = $this->send($this->student, 'Вопрос про ВВП', ['question' => true])->assertOk()->json('msg');
+        $this->send($this->admin, 'Раз')->assertOk();
+        $this->send($this->admin, 'Два')->assertOk();
+
+        $feed = $this->feed($this->student);
+        $this->assertSame([$q['id']], array_column($feed['questions'], 'id'));
+    }
+
     public function test_deleted_message_reaches_clients_as_deleted(): void
     {
         $m = $this->send($this->student, 'плохое слово')->json('msg');

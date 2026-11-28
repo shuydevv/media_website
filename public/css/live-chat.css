@@ -139,7 +139,7 @@
 /* Кнопки «вниз» */
 .lc-jumps { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 6px; pointer-events: none; z-index: 4; }
 .lc-jumps[hidden] { display: none; }
-.lc-jump { pointer-events: auto; padding: 5px 12px; white-space: nowrap; border-radius: 999px; background: #dbeafe !important; color: #1e40af !important; font-size: 12px; font-weight: 500; box-shadow: 0 2px 8px rgba(30, 64, 175, .12); }
+.lc-jump { pointer-events: auto; padding: 4px 10px; white-space: nowrap; border-radius: 999px; background: #dbeafe !important; color: #1e40af !important; font-size: 11px; font-weight: 500; box-shadow: 0 2px 8px rgba(30, 64, 175, .12); }
 .lc-jump--reply { background: #f59e0b !important; box-shadow: 0 4px 14px rgba(245, 158, 11, .35); }
 .lc-jump[hidden] { display: none; }
 
@@ -633,7 +633,7 @@ div.lc-menu > .lc-pop-names:only-child { padding: 8px 10px; max-width: 260px; }
 .lc-menu .lc-pop-who-more:hover { text-decoration: underline; }
 .lc-pop-who-rest { margin-top: 6px; font-size: 12px; color: var(--lc-muted); }
 .lc-pop-hint { font-size: 12px; color: var(--lc-muted); line-height: 1.35; }
-.lc-menu .lc-btn.lc-emo-plus { display: flex; justify-content: center; align-items: baseline; gap: 6px; padding: 9px 12px; font-size: 14px; transition: transform .1s, filter .15s; }
+.lc-menu .lc-btn.lc-emo-plus { display: flex; justify-content: center; align-items: baseline; gap: 10px; padding: 9px 12px; font-size: 14px; transition: transform .1s, filter .15s; }
 .lc-menu .lc-btn.lc-emo-plus:hover { filter: brightness(1.08); }
 .lc-menu .lc-btn.lc-emo-plus:active { transform: scale(.97); }
 .lc-menu .lc-btn.lc-btn--ghost { background: #f4f4f5; color: #3f3f46; padding: 9px 12px; font-size: 13px; }
@@ -894,3 +894,30 @@ div.lc-menu > .lc-pop-names:only-child { padding: 8px 10px; max-width: 260px; }
 .lc-modal .lc-st-opt { flex: 1; padding: 6px; border-radius: 8px; font-size: 13px; color: #52525b; }
 .lc-modal .lc-st-opt.is-on { background: #fff; color: #18181b; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
 .lc-modal .lc-st-del { margin-right: auto; color: #b91c1c; }
+
+/* ── Правка своего сообщения: «изм.» у времени ── */
+.lc-edited { margin-left: auto; padding-left: 6px; font-size: 11px; color: #a1a1aa; flex-shrink: 0; }
+.lc-edited + .lc-time { margin-left: 4px; padding-left: 0; }
+.lc-msg { touch-action: manipulation; } /* двойной тап — ❤, а не приближение */
+
+/* ── Упоминания @Имя ── */
+.lc-at { color: var(--lc-blue); font-weight: 500; }
+.lc-at.is-me { color: #b45309; background: #fef3c7; border-radius: 4px; padding: 0 2px; }
+.lc-jump--mention { background: #fef3c7 !important; color: #92400e !important; box-shadow: 0 2px 8px rgba(146, 64, 14, .12); }
+.lc-composer { position: relative; }
+.lc-mention { position: absolute; left: 8px; right: 8px; bottom: calc(100% + 4px); z-index: 6; display: flex; flex-direction: column; padding: 4px; background: #fff; border-radius: 12px; box-shadow: 0 6px 24px rgba(15, 23, 42, .14); }
+.lc-mention-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; text-align: left; font-size: 13px; color: #27272a; }
+.lc-mention-item.is-on, .lc-mention-item:hover { background: var(--lc-blue-50) !important; }
+.lc-mention-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-mention-item .lc-badge { margin-left: auto; }
+
+/* ── Размер текста (Aa в шапке) ── */
+.lc-zoom { display: grid; grid-auto-flow: column; align-items: baseline; gap: 1px; padding: 2px 6px; border-radius: 8px; color: var(--lc-muted) !important; line-height: 1; flex-shrink: 0; }
+.lc-zoom:hover { background: var(--lc-blue-100) !important; color: var(--lc-blue) !important; }
+.lc-zoom-s { font-size: 11px; font-weight: 500; }
+.lc-zoom-l { font-size: 15px; font-weight: 500; }
+.lc.is-folded .lc-zoom { display: none; }
+.lc.is-zoomed .lc-feed, .lc.is-zoomed .lc-qlist { zoom: var(--lc-zoom, 1); }
+
+/* ── «Мои вопросы» у ученика ── */
+.lc-tabs[hidden] { display: none; }

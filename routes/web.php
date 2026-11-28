@@ -533,6 +533,7 @@ Route::middleware(['auth', 'billing.current', 'throttle:120,1'])
         Route::post('/messages/{message}/reactions', 'react')->name('react');
         Route::post('/messages/{message}/answer', 'answer')->name('answer');
         Route::delete('/messages/{message}', 'destroy')->name('delete');
+        Route::patch('/messages/{message}', 'edit')->name('edit');
         Route::post('/messages/{message}/pin', 'pin')->name('pin');
         Route::post('/mutes/{user}', 'mute')->whereNumber('user')->name('mute');
         Route::delete('/mutes/{user}', 'unmute')->whereNumber('user')->name('unmute');

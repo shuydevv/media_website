@@ -125,7 +125,7 @@
       }
     }
     const out = { id: m.id, v: m.v, uid: m.uid, n: m.n, b: m.b, team: !!u.team, av: u.av || null, text: m.text, q: m.q,
-      ans: m.ans, ansTs: m.ansTs, ts: m.ts, reply, rx: list, tr, th: m.th, tc };
+      ans: m.ans, ansTs: m.ansTs, ed: !!m.ed, ts: m.ts, reply, rx: list, tr, th: m.th, tc };
     if (V.admin && !u.team && u.real) out.real = u.real;
     if (rewards.has(m.id)) out.fd = rewards.get(m.id);
     if (!u.team && statuses.has(m.uid)) out.st = statuses.get(m.uid);
@@ -249,7 +249,7 @@
       const ids = new Set(last.map((m) => m.id));
       return Object.assign(base, {
         reset: true, more: roots.length > 100, msgs: last.map(present),
-        questions: V.team ? roots.filter((m) => m.q && !m.ans && !ids.has(m.id)).map(present) : [],
+        questions: roots.filter((m) => m.q && !ids.has(m.id) && (V.team ? !m.ans : m.uid === V.id)).map(present),
         pinned: pinnedOut(), me: me(),
       }, snapshot());
     }
@@ -345,7 +345,19 @@
       if (act === 'reactions') { toggleReaction(m, V.id, Number(data.reaction)); return json({ ok: true }); }
       if (act === 'answer') { setAnswered(m, data.answered !== false); return json({ ok: true }); }
       if (act === 'pin') { pinned = m.id; ver++; return json({ ok: true }); }
+      if (method === 'PATCH') {
+        const text = String(data.text || '').trim();
+        if (m.uid !== V.id || m.del) return json({ error: 'forbidden', message: 'Это сообщение нельзя изменить' }, 422);
+        if (now() - m.ts > 120) return json({ error: 'late', message: 'Изменить можно только первые 2 мин' }, 422);
+        if (!text) return json({ error: 'empty', message: 'Пустое сообщение' }, 422);
+        if (text !== m.text) {
+          m.text = text; m.ed = true; touch(m);
+          msgs.forEach((x) => { if (x.reply === m.id && !x.del) touch(x); });
+        }
+        return json({ ok: true });
+      }
       if (method === 'DELETE') {
+        if (!V.admin && m.uid !== V.id) return json({ error: 'forbidden' }, 403);
         m.del = true;
         if (pinned === m.id) pinned = null;
         touch(m);

@@ -384,6 +384,41 @@ class LiveChatService
         ])->save());
     }
 
+    /**
+     * Правка своего сообщения — первые edit_seconds после отправки (опечатка).
+     * Те же проверки, что и при отправке, кроме флуда: правка не новое сообщение.
+     *
+     * @throws ChatRefused
+     */
+    public function edit(Lesson $lesson, ChatMessage $msg, User $u, string $text): void
+    {
+        $text = trim(preg_replace("/\r\n?/", "\n", $text));
+        $text = preg_replace("/\n{3,}/", "\n\n", $text);
+        if ($text === '') {
+            throw new ChatRefused('empty', 'Пустое сообщение');
+        }
+        if (mb_strlen($text) > $this->cfg['message_max']) {
+            throw new ChatRefused('long', 'Сообщение длиннее '.$this->cfg['message_max'].' символов');
+        }
+        if ((int) $msg->user_id !== $u->id || $msg->deleted_at || $msg->card) {
+            throw new ChatRefused('forbidden', 'Это сообщение нельзя изменить');
+        }
+        if ($msg->created_at->lt(now()->subSeconds($this->cfg['edit_seconds']))) {
+            throw new ChatRefused('late', 'Изменить можно только первые '.intdiv($this->cfg['edit_seconds'], 60).' мин');
+        }
+        $chat = $this->chatFor($lesson);
+        $this->assertCanWrite($u, $lesson, $this->state($lesson, $chat)['state']);
+        if ($text === $msg->body) {
+            return;
+        }
+
+        $this->change($chat, function ($v) use ($msg, $text) {
+            $msg->forceFill(['body' => $text, 'edited_at' => now(), 'version' => $v])->save();
+            // Цитаты на это сообщение показывают его текст — их тоже обновить.
+            ChatMessage::where('reply_to_id', $msg->id)->whereNull('deleted_at')->update(['version' => $v]);
+        });
+    }
+
     public function delete(Lesson $lesson, ChatMessage $msg, User $by): void
     {
         $this->change($this->chatFor($lesson), function ($v, $row) use ($msg, $by) {
@@ -461,6 +496,11 @@ class LiveChatService
                 // Только во вкладку «Вопросы», не в ленту: в ленте был бы разрыв.
                 $q = (clone $base)->whereNull('deleted_at')->whereNull('thread_id')->where('is_question', true)->whereNull('answered_at')
                     ->whereNotIn('id', $msgs->pluck('id'))->orderBy('id')->get();
+                $out['questions'] = $this->present($q, $viewer);
+            } else {
+                // Ученику — его вопросы старше загруженной ленты (вкладка «Мои вопросы»).
+                $q = (clone $base)->whereNull('deleted_at')->whereNull('thread_id')->where('is_question', true)
+                    ->where('user_id', $viewer->id)->whereNotIn('id', $msgs->pluck('id'))->orderBy('id')->get();
                 $out['questions'] = $this->present($q, $viewer);
             }
             $out['reset'] = true;
@@ -656,6 +696,7 @@ class LiveChatService
                 'q' => $m->is_question,
                 'ans' => $m->answered_at !== null,
                 'ansTs' => $m->answered_at?->timestamp,
+                'ed' => $m->edited_at !== null,
                 'ts' => $m->created_at->timestamp,
                 'reply' => $reply ? [
                     'id' => $reply->id,
@@ -716,6 +757,7 @@ class LiveChatService
             'poll' => [$this->cfg['poll_visible_ms'], $this->cfg['poll_hidden_ms']],
             'max' => $this->cfg['message_max'],
             'nameMax' => $this->cfg['name_max'],
+            'editSec' => $this->cfg['edit_seconds'],
             'emotions' => app(LiveChatRoom::class)->emotionCatalog(),
             'emotionMax' => $this->cfg['emotion_max'],
             'emotionLevel' => $this->cfg['emotion_level'],
@@ -732,6 +774,7 @@ class LiveChatService
                 'react' => route('live-chat.react', [$id, 0]),
                 'answer' => route('live-chat.answer', [$id, 0]),
                 'delete' => route('live-chat.delete', [$id, 0]),
+                'edit' => self::isGuest($u) ? null : route('live-chat.edit', [$id, 0]),
                 'pin' => route('live-chat.pin', [$id, 0]),
                 'mute' => route('live-chat.mute', [$id, 0]),
                 'unmute' => route('live-chat.unmute', [$id, 0]),

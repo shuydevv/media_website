@@ -79,10 +79,26 @@ class ChatController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    public function edit(Request $request, Lesson $lesson, ChatMessage $message)
+    {
+        $this->authorizeLesson($lesson, $message);
+        $data = $request->validate(['text' => ['required', 'string', 'max:2000']]);
+
+        try {
+            $this->chat->edit($lesson, $message, $request->user(), $data['text']);
+        } catch (ChatRefused $e) {
+            return $e->toResponse();
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
     public function destroy(Request $request, Lesson $lesson, ChatMessage $message)
     {
         $this->authorizeLesson($lesson, $message);
-        abort_unless($request->user()->isAdmin(), 403);
+        // Админ — любое сообщение; автор — своё (итоги урока — только админ).
+        $own = (int) $message->user_id === $request->user()->id && ! $message->card && ! $request->user()->is_demo;
+        abort_unless($request->user()->isAdmin() || $own, 403);
         $this->chat->delete($lesson, $message, $request->user());
 
         return response()->json(['ok' => true]);

@@ -56,11 +56,12 @@ class SandboxController extends Controller
             'emotionMax' => config('live_chat.emotion_max'),
             'emotionLevel' => config('live_chat.emotion_level'),
             'emojiNameLevel' => config('live_chat.emoji_name_level'),
+            'editSec' => config('live_chat.edit_seconds'),
             'url' => [
                 'feed' => $u('feed?k=s'), 'older' => $u('older?k=s'), 'thread' => $u('thread?k=s'), 'replay' => $u('replay?k=s'),
                 'send' => $u('send'), 'name' => $u('name'), 'unpin' => $u('pin'),
                 'react' => $u('messages/0/reactions'), 'answer' => $u('messages/0/answer'),
-                'delete' => $u('messages/0'), 'pin' => $u('messages/0/pin'),
+                'delete' => $u('messages/0'), 'edit' => $u('messages/0'), 'pin' => $u('messages/0/pin'),
                 'mute' => $u('mutes/0'), 'unmute' => $u('mutes/0'),
                 'stats' => $u('stats?k=s'), 'emotion' => $u('emotions'), 'support' => $u('emotions/0/support'),
                 'vote' => $u('poll/vote'), 'pollStart' => $u('poll'), 'pollClose' => $u('poll'),
