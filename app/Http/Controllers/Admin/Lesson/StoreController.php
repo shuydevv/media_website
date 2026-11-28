@@ -30,6 +30,7 @@ class StoreController extends Controller
             'description' => $validated['description'] ?? null,
             'lesson_type' => $validated['lesson_type'] ?? null,
             'meet_link'         => $validated['meet_link'] ?? null,
+            'live_chat'         => (bool) ($validated['live_chat'] ?? true),
             'recording_link'    => $validated['recording_link'] ?? null,
             'short_class' => $validated['short_class'] ?? null,
             'notes_link'        => $validated['notes_link'] ?? null,

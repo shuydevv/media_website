@@ -28,8 +28,8 @@
   </div>
   @if ($config)
     <div>@include('live-chat.panel', ['config' => $config])</div>
-  @elseif (! config('live_chat.enabled') && ! $replay)
-    {{-- Наш чат выключен (LIVE_CHAT_ENABLED=false) — чат Kinescope, как на странице урока. --}}
+  @elseif (! $lesson->usesLiveChat() && ! $replay)
+    {{-- У урока чат Kinescope (lessons.live_chat или LIVE_CHAT_ENABLED=false) — как на странице урока. --}}
     <iframe src="https://kinescope.io/chat/{{ $lesson->meet_link }}" allow="fullscreen" frameborder="0" allowfullscreen
             class="w-full mt-4" style="min-height: 420px"></iframe>
   @endif

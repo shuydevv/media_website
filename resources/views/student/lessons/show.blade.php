@@ -49,7 +49,7 @@
     @if ($chatLive)
     <div>@include('live-chat.panel', ['config' => $chatLive])</div>
     @elseif (!$chatEnabled)
-    {{-- Откат на чат Kinescope: LIVE_CHAT_ENABLED=false --}}
+    {{-- Чат Kinescope: у старых уроков (lessons.live_chat = false) или LIVE_CHAT_ENABLED=false --}}
     <div class="md:col-span-2">
       <iframe src="https://kinescope.io/chat/{{$lesson->meet_link}}"
               allow="fullscreen"

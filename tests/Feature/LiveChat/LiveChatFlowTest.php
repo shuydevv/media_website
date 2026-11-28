@@ -233,6 +233,16 @@ class LiveChatFlowTest extends TestCase
             ->assertOk()->assertSee('kinescope.io/chat/live0abc123', false);
     }
 
+    public function test_old_lesson_keeps_kinescope_chat(): void
+    {
+        $this->actingAs($this->student)->get(route('student.lessons.show', $this->lesson))
+            ->assertOk()->assertSee('data-live-chat', false)->assertDontSee('kinescope.io/chat/', false);
+
+        $this->lesson->update(['live_chat' => false]); // урок до появления нашего чата
+        $this->actingAs($this->student)->get(route('student.lessons.show', $this->lesson))
+            ->assertOk()->assertSee('kinescope.io/chat/live0abc123', false)->assertDontSee('data-live-chat', false);
+    }
+
     public function test_console_is_for_team_only(): void
     {
         $this->actingAs($this->student)->get(route('live-chat.console.lesson', $this->lesson))->assertForbidden();

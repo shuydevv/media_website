@@ -26,6 +26,7 @@ class StoreRequest extends FormRequest
             'description' => ['nullable', 'string'],
             'meet_link' => ['nullable', 'string'],
             'recording_link' => ['nullable', 'string'],
+            'live_chat' => ['nullable', 'boolean'],
             'short_class' => ['nullable', 'string', 'max:255'],
             'notes_link' => ['nullable', 'url'],
             'homework_id' => ['nullable', 'exists:homeworks,id'],

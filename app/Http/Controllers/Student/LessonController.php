@@ -61,7 +61,7 @@ class LessonController extends Controller
             'course' => $course,
             'mySubmission' => $mySubmission,
             'homeworkUpcoming' => $homeworkUpcoming,
-            'chatEnabled' => (bool) config('live_chat.enabled'),
+            'chatEnabled' => $lesson->usesLiveChat(),
             'chatLive' => $chatLive,
             'chatReplay' => $chatReplay,
         ]);
@@ -74,7 +74,7 @@ class LessonController extends Controller
      */
     private function liveChat(Lesson $lesson): array
     {
-        if (!config('live_chat.enabled') || blank($lesson->meet_link) || !auth()->check()) {
+        if (!$lesson->usesLiveChat() || blank($lesson->meet_link) || !auth()->check()) {
             return [null, null];
         }
         $svc = app(LiveChatService::class);

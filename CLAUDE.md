@@ -180,7 +180,7 @@ row-lock промокодов на SQLite пропускается. Старые
   `kinescope_webhook_events`, формат не проверен — имена событий в `config/live_chat.php`) или
   `php artisan live-chat:signal`. Реакции — `chat_reaction_types` (Noto в
   `public/img/chat-reactions/noto`, свои — админка «Реакции чата»; не удаляются, выключаются).
-  По умолчанию выключен (`LIVE_CHAT_ENABLED`, на уроках — iframe Kinescope). Песочница
+  Включается `LIVE_CHAT_ENABLED` (выключен — везде iframe Kinescope) и у каждого урока `lessons.live_chat` (`Lesson::usesLiveChat()`): новые уроки — наш чат, уроки до 28.11.2026 оставлены с Kinescope, галочка в форме урока. Песочница
   `/live-chat/sandbox` (`SandboxController` + `public/js/live-chat-sandbox.js`): тот же
   live-chat.js, сервер подменён в браузере (fetch на `/__sandbox/…`), боты по сценарию — в базу
   ничего не пишется; при изменении JSON ленты правь и её. Пульт эфира, эмоции, «Пон / Не пон», перерыв, тишина, онлайн, итоги —

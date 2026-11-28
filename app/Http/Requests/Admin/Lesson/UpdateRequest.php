@@ -20,6 +20,7 @@ class UpdateRequest extends FormRequest
             'description' => ['nullable', 'string'],
             'meet_link' => ['nullable', 'string'],
             'recording_link' => ['nullable', 'string'],
+            'live_chat' => ['nullable', 'boolean'],
             'chat_shift_seconds' => ['nullable', 'integer', 'between:-3600,3600'],
             'short_class' => ['nullable', 'string', 'max:255'],
             'notes_link' => ['nullable', 'url'],

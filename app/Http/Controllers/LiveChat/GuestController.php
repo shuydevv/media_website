@@ -40,7 +40,7 @@ class GuestController extends Controller
         $hasMessages = ChatMessage::where('lesson_id', $lesson->id)->whereNull('deleted_at')->exists();
 
         $config = null;
-        if (config('live_chat.enabled') && (! $replay || $hasMessages)) {
+        if ($lesson->usesLiveChat() && (! $replay || $hasMessages)) {
             $config = $this->chat->clientConfig($lesson, $user, $replay ? 'replay' : 'live');
             $config['askName'] = true;
             $base = url('/live/'.$token);

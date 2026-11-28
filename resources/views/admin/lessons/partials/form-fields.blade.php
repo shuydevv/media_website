@@ -26,6 +26,12 @@
 
     <x-ui.input name="meet_link" label="Трансляция" value="{{ old('meet_link', $lesson?->meet_link) }}" :hint="$kinescopeHint" autocomplete="off" />
 
+    {{-- Наш чат или чат Kinescope (lessons.live_chat). Скрытый 0 — снятая галочка тоже уходит в форму. --}}
+    <div>
+        <input type="hidden" name="live_chat" value="0">
+        <x-ui.checkbox name="live_chat" :checked="(bool) old('live_chat', $lesson?->live_chat ?? true)">Наш чат трансляции (без галочки — чат Kinescope)</x-ui.checkbox>
+    </div>
+
     <x-ui.input name="recording_link" label="Запись" value="{{ old('recording_link', $lesson?->recording_link) }}" :hint="$kinescopeHint" autocomplete="off" />
 
     @if ($lesson)

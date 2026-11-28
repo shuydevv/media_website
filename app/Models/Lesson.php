@@ -20,12 +20,27 @@ protected $fillable = [
     'title',
     'description',
     'meet_link',
+    'live_chat',
     'recording_link',
     'short_class',
     'notes_link',
     'image',
     'lesson_type',
 ];
+
+    protected $casts = [
+        'live_chat' => 'boolean',
+    ];
+
+    /**
+     * Наш чат трансляции (иначе — iframe чата Kinescope). Новые уроки — наш,
+     * старые остались с Kinescope (lessons.live_chat); LIVE_CHAT_ENABLED=false
+     * выключает наш чат везде — откат.
+     */
+    public function usesLiveChat(): bool
+    {
+        return (bool) config('live_chat.enabled') && $this->live_chat !== false;
+    }
 
     public function session()
     {

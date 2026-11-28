@@ -342,6 +342,9 @@ cd /var/www/poltav/current && php artisan queue:retry all
 1. `php artisan migrate` — таблицы чата, набор реакций по умолчанию, пульт/эмоции/гости.
 2. В `.env`: `KINESCOPE_WEBHOOK_SECRET=<длинная случайная строка>`,
    `LIVE_CHAT_ENABLED=true` (по умолчанию чат выключен — на уроках чат Kinescope).
+   Наш чат получают только уроки, созданные после миграции `2026_11_28_000007`: уроки,
+   которые были до неё, остаются с чатом Kinescope. Переключить конкретный урок — галочка
+   «Наш чат трансляции» в форме урока.
    Затем `php artisan config:cache`.
 3. В Kinescope подписать уведомления об эфирах на адрес
    `https://<домен>/api/kinescope/webhook/<секрет>`.
