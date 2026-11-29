@@ -1963,6 +1963,20 @@
       host.style.minHeight = '0';
       host.style.height = Math.max(140, Math.floor(vv.height - video - 20)) + 'px';
       if (stick && !S.target) scrollBottom(false);
+      fixCaret();
+    }
+    // Safari на iPhone не двигает курсор вслед за полем, когда fixed-блок с полем
+    // в фокусе сдвигается (top/height выше): курсор оставался на строку ниже/выше
+    // текста. Повторная установка того же выделения заставляет перерисовать его.
+    let caretFrame = 0;
+    function fixCaret() {
+      if (document.activeElement !== input) return;
+      cancelAnimationFrame(caretFrame);
+      caretFrame = requestAnimationFrame(() => {
+        if (document.activeElement !== input) return;
+        const { selectionStart: s, selectionEnd: e, selectionDirection: d } = input;
+        input.setSelectionRange(s, e, d || 'none');
+      });
     }
     function pinLayout() {
       if (!touch || !phone || !layout || !host || !window.visualViewport || pinned || landscape.matches) return;
