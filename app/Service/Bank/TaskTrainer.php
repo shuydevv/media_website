@@ -176,14 +176,15 @@ class TaskTrainer
     }
 
     /**
-     * Чистый отбор: повтор → новые (перемешанные) → решённые. Задания одной
+     * Чистый отбор: повтор (не больше reviews_per_round) → новые
+     * (перемешанные) → решённые. Задания одной
      * темы подряд не идут, если есть чем разделить.
      *
      * @return int[]
      */
     public function pick(array $due, array $unseen, array $seen, int $size): array
     {
-        $chosen = array_slice(array_values($due), 0, $size);
+        $chosen = array_slice(array_values($due), 0, min($size, (int) config('task_trainer.reviews_per_round', $size)));
         foreach ([($this->shuffle)(array_values($unseen)), array_values($seen)] as $pool) {
             foreach ($pool as $item) {
                 if (count($chosen) >= $size) {

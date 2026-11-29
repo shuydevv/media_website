@@ -164,8 +164,8 @@ class TaskStationFlowTest extends TestCase
         $this->assertLessThan($round->max_score, $round->score);
         $this->assertSame(10, DB::table('task_attempts')->where('round_id', $round->id)->count());
 
-        // Ошибки — на повтор завтра.
-        $this->assertSame(2, UserTask::where('user_id', $user->id)->whereDate('due_on', '2026-11-08')->count());
+        // Ошибки — на повтор через неделю.
+        $this->assertSame(2, UserTask::where('user_id', $user->id)->whereDate('due_on', '2026-11-14')->count());
         $this->assertGreaterThan(0, $round->corm_awarded);
         $this->assertSame($round->corm_awarded, $user->fresh()->fish_corm_balance);
     }
