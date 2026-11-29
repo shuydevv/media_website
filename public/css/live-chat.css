@@ -413,18 +413,24 @@ button.lc-tr { cursor: pointer; }
 }
 
 /* ── Телефон повёрнут: видео на весь экран, чат поверх справа ── */
-@media (hover: none) and (orientation: landscape) and (max-height: 520px) {
-  html.lc-landscape, html.lc-landscape body { overflow: hidden; }
-  html.lc-landscape #student-bottom-nav, html.lc-landscape #student-bottom-nav-reveal { display: none !important; }
-  .lc-layout { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; z-index: 70; display: block; padding: 0 !important; background: #000; }
-  .lc-layout > :first-child { position: absolute; inset: 0; }
-  .lc-layout .lc-video { position: absolute !important; inset: 0; height: 100%; padding-top: 0 !important; border-width: 0 !important; border-radius: 0 !important; }
-  .lc-layout .lc-host { position: absolute; top: 8px; right: 8px; bottom: 8px; width: min(40%, 360px); height: auto !important; min-height: 0 !important; }
-  .lc-layout .lc-host.is-folded { top: auto; }
-  .lc-layout .lc { min-height: 0; background: rgba(255, 255, 255, .86); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); border: 0; border-radius: 12px; }
-  .lc-layout .lc-head, .lc-layout .lc-composer, .lc-layout .lc-pin { background: rgba(248, 250, 252, .7); }
-  .lc-layout .lc-msg.is-team { background: rgba(239, 246, 255, .8); }
-}
+html.lc-landscape, html.lc-landscape body { overflow: hidden; }
+html.lc-landscape #student-bottom-nav, html.lc-landscape #student-bottom-nav-reveal { display: none !important; }
+html.lc-landscape .lc-layout { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; z-index: 70; display: block; padding: 0 !important; background: #000; }
+html.lc-landscape .lc-layout > :first-child { position: absolute; inset: 0; }
+html.lc-landscape .lc-layout .lc-video { position: absolute !important; inset: 0; height: 100%; padding-top: 0 !important; border-width: 0 !important; border-radius: 0 !important; }
+html.lc-landscape .lc-layout .lc-host { position: absolute; top: 8px; right: 8px; bottom: 8px; width: min(40%, 360px); height: auto !important; min-height: 0 !important; }
+html.lc-landscape .lc-layout .lc-host.is-folded { top: auto; }
+html.lc-landscape .lc-layout .lc { min-height: 0; background: rgba(255, 255, 255, .86); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); border: 0; border-radius: 12px; }
+html.lc-landscape .lc-layout .lc-head, html.lc-landscape .lc-layout .lc-composer, html.lc-landscape .lc-layout .lc-pin { background: rgba(248, 250, 252, .7); }
+html.lc-landscape .lc-layout .lc-msg.is-team { background: rgba(239, 246, 255, .8); }
+/* Кнопка «Повернуть» на вертикальном телефоне (live-chat.js, setRotated): тот же
+   горизонтальный вид, только блок повёрнут на 90° по часовой — левый верхний угол
+   у правого края экрана. Ширину/высоту (= высоте/ширине экрана) ставит скрипт. */
+html.lc-rotated .lc-layout { left: 100%; right: auto; transform-origin: 0 0; transform: rotate(90deg); }
+.lc-rot { display: grid; place-items: center; padding: 2px 5px; }
+.lc-rot[hidden] { display: none; }
+.lc-rot.is-on { color: var(--lc-blue) !important; background: var(--lc-blue-100) !important; }
+
 
 /* ── Пульт эфира (команда) ── */
 .lc-console { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 6px 10px; background: #fafafa; border-bottom: 1px solid #f1f1f3; }
@@ -676,8 +682,28 @@ div.lc-menu > .lc-pop-names:only-child { padding: 8px 10px; max-width: 260px; }
 .lc-poll-opt.is-voted { animation: lc-voted2 .45s cubic-bezier(.22, 1, .36, 1); }
 @keyframes lc-voted2 { 0% { transform: translateY(1px); } 40% { transform: translateY(2px) scale(.98); } 100% { transform: none; } }
 @media (max-width: 640px) {
-  .lc .lc-poll-opt { height: 44px; }
+  /* на телефоне объём тоньше: полоса снизу 2px вместо 4px, блик — 1px */
+  .lc .lc-poll-opt, .lc .lc-poll-opt:not(:disabled):hover { height: 44px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -2px 0 var(--low); }
+  .lc .lc-poll-opt:not(:disabled):active { box-shadow: inset 0 1px 0 var(--low); }
 }
+
+/* «1 или 2» и свои варианты: без эмодзи, свой цвет у каждого варианта */
+.lc .lc-poll-opt.is-c0 { --fill: #EFF6FF; --hover: #DBEAFE; --line: #93C5FD; --low: #BFD7F5; --bar: #BFDBFE; --strong: #3B82F6; --ink: #1D4ED8; }
+.lc .lc-poll-opt.is-c1 { --fill: #F5F3FF; --hover: #EDE9FE; --line: #C4B5FD; --low: #D9CFF7; --bar: #DDD6FE; --strong: #8B5CF6; --ink: #6D28D9; }
+.lc .lc-poll-opt.is-c2 { --fill: #F0FDFA; --hover: #CCFBF1; --line: #5EEAD4; --low: #A7E3D8; --bar: #99F6E4; --strong: #14B8A6; --ink: #0F766E; }
+.lc .lc-poll-opt.is-c3 { --fill: #FDF2F8; --hover: #FCE7F3; --line: #F9A8D4; --low: #F2C4DD; --bar: #FBCFE8; --strong: #EC4899; --ink: #BE185D; }
+.lc-poll.is-custom .lc-poll-opt { padding-left: 12px; }
+.lc-poll-opts.is-many { flex-wrap: wrap; }
+.lc-poll-opts.is-many > .lc-poll-opt { flex: 1 1 calc(50% - 4px); min-width: 0; }
+.lc-poll-q { margin: -2px 0 8px; font-size: 14px; line-height: 1.35; color: #27272a; overflow-wrap: anywhere; }
+
+/* окно «Свой опрос» */
+.lc-cp-box { width: min(380px, 100%); }
+.lc-cp-list { display: flex; flex-direction: column; gap: 6px; }
+.lc-cp-row { display: flex; align-items: center; gap: 4px; }
+.lc-cp-row .lc-st-input { flex: 1; min-width: 0; }
+.lc-cp-row .lc-x[hidden] { display: inline-block; visibility: hidden; }
+.lc-cp-add { align-self: flex-start; }
 /* Тесно (чат поверх видео в горизонтальном режиме, узкая колонка): опрос
    ужимается по ширине самой полосы, а не экрана — эмодзи без плитки, мельче
    шрифт и отступы; подпись никогда не переносится. */
@@ -711,64 +737,66 @@ div.lc-menu > .lc-pop-names:only-child { padding: 8px 10px; max-width: 260px; }
 .lc-msg.is-team .lc-chip.is-mine:hover:not(:disabled) { background: #cfe0fc; }
 
 /* ── Телефон повёрнут: чат поверх видео узкий и низкий — всё мельче и плотнее,
-   чтобы за раз было видно больше сообщений. Поле ввода не меньше 16px нельзя
-   только на iOS при фокусе (зум) — здесь шрифт поля 14px, как и было. ── */
-@media (hover: none) and (orientation: landscape) and (max-height: 520px) {
-  .lc-layout .lc { font-size: 12px; }
-  .lc-layout .lc-namebox-label { display: none; }
-  .lc-layout .lc-namebox b { max-width: 120px; }
-  .lc-layout .lc-head { gap: 6px; padding: 4px 8px; }
-  .lc-layout .lc-title { font-size: 13px; gap: 6px; }
-  .lc-layout .lc-namebox { font-size: 11px; }
-  .lc-layout .lc-tab { padding: 2px 7px; font-size: 11px; }
-  .lc-layout .lc-console { gap: 4px; padding: 3px 6px; }
-  .lc-layout .lc-cbtn { padding: 2px 6px; font-size: 11px; }
-  .lc-layout .lc-pin, .lc-layout .lc-banner { padding: 3px 8px; font-size: 11px; }
-  .lc-layout .lc-body { padding: 2px 0 4px; }
+   чтобы за раз было видно больше сообщений. Шрифт поля здесь 14px, но на
+   сенсорных экранах его перебивает 16px (без зума iOS, см. конец файла). ── */
+html.lc-landscape .lc-layout .lc { font-size: 12px; }
+html.lc-landscape .lc-layout .lc-namebox-label { display: none; }
+html.lc-landscape .lc-layout .lc-namebox b { max-width: 120px; }
+html.lc-landscape .lc-layout .lc-head { gap: 6px; padding: 4px 8px; }
+html.lc-landscape .lc-layout .lc-title { font-size: 13px; gap: 6px; }
+html.lc-landscape .lc-layout .lc-namebox { font-size: 11px; }
+html.lc-landscape .lc-layout .lc-tab { padding: 2px 7px; font-size: 11px; }
+html.lc-landscape .lc-layout .lc-console { gap: 4px; padding: 3px 6px; }
+html.lc-landscape .lc-layout .lc-cbtn { padding: 2px 6px; font-size: 11px; }
+html.lc-landscape .lc-layout .lc-pin, html.lc-landscape .lc-layout .lc-banner { padding: 3px 8px; font-size: 11px; }
+html.lc-landscape .lc-layout .lc-body { padding: 2px 0 4px; }
 
-  .lc-layout .lc-msg { gap: 6px; padding: 2px 8px 2px 5px; }
-  .lc-layout .lc-msg > .lc-av { flex-basis: 22px; width: 22px; height: 22px; font-size: 10px; margin-top: 1px; }
-  .lc-layout .lc-msg.is-cont > .lc-av { height: 0; }
-  .lc-layout .lc-msg.is-reply > .lc-av { flex-basis: 18px; width: 18px; height: 18px; font-size: 9px; }
-  .lc-layout .lc-name { font-size: 11.5px; }
-  .lc-layout .lc-time, .lc-layout .lc-msg.is-cont > .lc-gtime { font-size: 9.5px; }
-  .lc-layout .lc-badge { font-size: 9.5px; padding: 0 5px; }
-  .lc-layout .lc-text { line-height: 1.3; margin-top: 0; }
-  .lc-layout .lc-quote { margin: 2px 0 1px; padding: 2px 6px; font-size: 11px; }
-  .lc-layout .lc-msg.is-root { padding-top: 4px; padding-bottom: 4px; }
-  .lc-layout .lc-chip { min-height: 18px; padding: 0 5px 0 3px; gap: 3px; font-size: 11px; }
-  .lc-layout .lc-chip .lc-rimg, .lc-layout .lc-chip .lc-lottie { width: 13px; height: 13px; }
-  .lc-layout .lc-thline { margin-top: 2px; padding: 1px 6px 1px 2px; font-size: 11px; }
-  .lc-layout .lc-thread-foot { padding: 1px 6px 2px; }
-  .lc-layout .lc-thline .lc-av--xs { flex-basis: 14px; width: 14px; height: 14px; font-size: 7.5px; }
+html.lc-landscape .lc-layout .lc-msg { gap: 6px; padding: 2px 8px 2px 5px; }
+html.lc-landscape .lc-layout .lc-msg > .lc-av { flex-basis: 22px; width: 22px; height: 22px; font-size: 10px; margin-top: 1px; }
+html.lc-landscape .lc-layout .lc-msg.is-cont > .lc-av { height: 0; }
+html.lc-landscape .lc-layout .lc-msg.is-reply > .lc-av { flex-basis: 18px; width: 18px; height: 18px; font-size: 9px; }
+html.lc-landscape .lc-layout .lc-name { font-size: 11.5px; }
+html.lc-landscape .lc-layout .lc-time, html.lc-landscape .lc-layout .lc-msg.is-cont > .lc-gtime { font-size: 9.5px; }
+html.lc-landscape .lc-layout .lc-badge { font-size: 9.5px; padding: 0 5px; }
+html.lc-landscape .lc-layout .lc-text { line-height: 1.3; margin-top: 0; }
+html.lc-landscape .lc-layout .lc-quote { margin: 2px 0 1px; padding: 2px 6px; font-size: 11px; }
+html.lc-landscape .lc-layout .lc-msg.is-root { padding-top: 4px; padding-bottom: 4px; }
+html.lc-landscape .lc-layout .lc-chip { min-height: 18px; padding: 0 5px 0 3px; gap: 3px; font-size: 11px; }
+html.lc-landscape .lc-layout .lc-chip .lc-rimg, html.lc-landscape .lc-layout .lc-chip .lc-lottie { width: 13px; height: 13px; }
+html.lc-landscape .lc-layout .lc-thline { margin-top: 2px; padding: 1px 6px 1px 2px; font-size: 11px; }
+html.lc-landscape .lc-layout .lc-thread-foot { padding: 1px 6px 2px; }
+html.lc-landscape .lc-layout .lc-thline .lc-av--xs { flex-basis: 14px; width: 14px; height: 14px; font-size: 7.5px; }
 
-  .lc-layout .lc-composer { padding: 4px 6px 5px; }
-  .lc-layout .lc-input { height: 30px; min-height: 30px; padding: 5px 8px; line-height: 18px; font-size: 14px; border-radius: 8px; }
-  .lc-layout .lc-send, .lc-layout .lc-clip { flex-basis: 30px; height: 30px; border-radius: 8px; }
-  .lc-layout .lc-send svg, .lc-layout .lc-clip svg { width: 16px; height: 16px; }
-  .lc-layout .lc-qbtn { flex-basis: 30px; height: 30px; font-size: 14px; }
+html.lc-landscape .lc-layout .lc-composer { padding: 4px 6px 5px; }
+html.lc-landscape .lc-layout .lc-input { height: 30px; min-height: 30px; padding: 5px 8px; line-height: 18px; font-size: 14px; border-radius: 8px; }
+html.lc-landscape .lc-layout .lc-send, html.lc-landscape .lc-layout .lc-clip { flex-basis: 30px; height: 30px; border-radius: 8px; }
+html.lc-landscape .lc-layout .lc-send svg, html.lc-landscape .lc-layout .lc-clip svg { width: 16px; height: 16px; }
+html.lc-landscape .lc-layout .lc-qbtn { flex-basis: 30px; height: 30px; font-size: 14px; }
 
-  .lc-layout .lc-strip, .lc-layout .lc-strip.is-poll { padding: 4px 6px 5px; }
-  .lc-layout .lc-emos { gap: 4px; }
-  .lc-layout .lc-emo { height: 24px; padding: 0 7px 0 4px; gap: 4px; border-radius: 8px; font-size: 11px; }
-  .lc-layout .lc-emo-img { width: 15px; height: 15px; font-size: 13px; line-height: 15px; }
-  /* опрос — одной строкой: кнопки, справа кольцо-таймер; вопрос и так ясен */
-  .lc-layout .lc-poll { display: flex; align-items: center; gap: 6px; }
-  .lc-layout .lc-poll-opts { flex: 1; min-width: 0; order: 1; }
-  .lc-layout .lc-poll-head { order: 2; margin: 0; flex-shrink: 0; }
-  .lc-layout .lc-poll-head > b, .lc-layout .lc-poll-count { display: none; }
-  .lc-layout .lc-poll.is-done .lc-poll-head { display: none; }
-  .lc-layout .lc-poll-no { order: 3; flex-basis: 100%; margin-top: 2px; font-size: 11px; }
-  .lc-layout .lc-poll { flex-wrap: wrap; }
-  .lc-layout .lc-poll-ring { width: 20px; height: 20px; }
-  .lc-layout .lc-poll-ring svg { width: 20px; height: 20px; }
-  .lc-layout .lc-poll-ring .lc-poll-time { font-size: 8.5px; }
-  .lc-layout .lc .lc-poll-opt { height: 32px; border-radius: 10px; font-size: 12px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -3px 0 var(--low); }
-  .lc-layout .lc .lc-poll-opt.is-res { box-shadow: none; }
-  .lc-layout .lc .lc-poll-opt.is-res.is-mine { box-shadow: 0 0 0 1px var(--strong); }
-  .lc-layout .lc-poll-emoji img { width: 15px; height: 15px; }
-  .lc-layout .lc-poll-pct { font-size: 12px; }
-}
+html.lc-landscape .lc-layout .lc-strip, html.lc-landscape .lc-layout .lc-strip.is-poll { padding: 4px 6px 5px; }
+html.lc-landscape .lc-layout .lc-emos { gap: 4px; }
+html.lc-landscape .lc-layout .lc-emo { height: 24px; padding: 0 7px 0 4px; gap: 4px; border-radius: 8px; font-size: 11px; }
+html.lc-landscape .lc-layout .lc-emo-img { width: 15px; height: 15px; font-size: 13px; line-height: 15px; }
+/* опрос — одной строкой: кнопки, справа кольцо-таймер; вопрос и так ясен */
+html.lc-landscape .lc-layout .lc-poll { display: flex; align-items: center; gap: 6px; }
+html.lc-landscape .lc-layout .lc-poll-opts { flex: 1; min-width: 0; order: 1; }
+html.lc-landscape .lc-layout .lc-poll-head { order: 2; margin: 0; flex-shrink: 0; }
+html.lc-landscape .lc-layout .lc-poll-head > b, html.lc-landscape .lc-layout .lc-poll-count { display: none; }
+html.lc-landscape .lc-layout .lc-poll.is-done .lc-poll-head { display: none; }
+html.lc-landscape .lc-layout .lc-poll-no { order: 3; flex-basis: 100%; margin-top: 2px; font-size: 11px; }
+html.lc-landscape .lc-layout .lc-poll { flex-wrap: wrap; }
+html.lc-landscape .lc-layout .lc-poll-ring { width: 20px; height: 20px; }
+html.lc-landscape .lc-layout .lc-poll-ring svg { width: 20px; height: 20px; }
+html.lc-landscape .lc-layout .lc-poll-ring .lc-poll-time { font-size: 8.5px; }
+html.lc-landscape .lc-layout .lc .lc-poll-opt { height: 32px; border-radius: 10px; font-size: 12px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -2px 0 var(--low); }
+html.lc-landscape .lc-layout .lc .lc-poll-opt:not(:disabled):active { box-shadow: inset 0 1px 0 var(--low); }
+html.lc-landscape .lc-layout .lc-poll-q { order: 0; flex-basis: 100%; margin: 0 0 3px; font-size: 12px; }
+html.lc-landscape .lc-layout .lc-poll-opts.is-many { gap: 4px; }
+html.lc-landscape .lc-layout .lc .lc-poll-opt.is-res { box-shadow: none; }
+html.lc-landscape .lc-layout .lc .lc-poll-opt.is-res.is-mine { box-shadow: 0 0 0 1px var(--strong); }
+html.lc-landscape .lc-layout .lc-poll-emoji img { width: 15px; height: 15px; }
+html.lc-landscape .lc-layout .lc-poll-pct { font-size: 12px; }
+
 
 /* ── Микро-детали ленты и отправки ── */
 .lc-msg.is-pending .lc-text { opacity: .55; }

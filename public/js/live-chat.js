@@ -60,7 +60,7 @@
       replayAll: false,
       room: { breakUntil: null, quietUntil: null },
       emo: [],                // эмоции над лентой
-      poll: null,             // «Пон / Не пон»
+      poll: null,             // опрос: «Пон / Не пон», «1 или 2», свои варианты
       online: null,           // сколько в чате (видит команда)
       videoTime: 0,
       replayShift: 0,
@@ -118,6 +118,11 @@
     zoomBtn.title = 'Размер текста';
     zoomBtn.setAttribute('aria-label', 'Размер текста');
     if (cfg.mode !== 'console') head.append(zoomBtn);
+    // «Повернуть»: телефон вертикально, рядом видео (страница урока) — см. setRotated().
+    const rotBtn = btn('lc-zoom lc-rot', '', () => setRotated(!rotated));
+    rotBtn.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="13" height="9" rx="2"/><path d="M14 3h2a5 5 0 0 1 5 5v1"/><path d="m19 7 2 2 2-2"/></svg>';
+    rotBtn.hidden = true;
+    if (cfg.mode !== 'console' && root.closest('.lc-layout')) head.append(rotBtn);
     function setZoom(z) {
       S.zoom = z;
       root.style.setProperty('--lc-zoom', String(z));
@@ -149,8 +154,9 @@
     onlineEl.title = 'Сейчас в чате';
     if (S.me.team && !isReplay) title.append(onlineEl);
     let pollBtn = null;
+    const POLL_IDLE = '👍 Опрос';
     if (S.me.admin && !isReplay) {
-      pollBtn = btn('lc-cbtn', '👍 Пон / Не пон', () => togglePoll());
+      pollBtn = btn('lc-cbtn', POLL_IDLE, (e) => pollMenu(e.currentTarget));
       consoleBar.append(
         pollBtn,
         btn('lc-cbtn', '☕ Перерыв', (e) => roomMenu(e.currentTarget, 'break')),
@@ -1994,6 +2000,7 @@
     }
     input.addEventListener('focus', () => {
       if (!touch) return;
+      if (rotated) setRotated(false); // клавиатура вертикальная — печатать в обычном виде
       document.body.classList.add('lc-typing');
       pinLayout();
     });
@@ -2536,25 +2543,60 @@
     // Телефон повёрнут: видео на весь экран, чат полупрозрачной колонкой
     // поверх (CSS — .lc-landscape). Страница под ним не прокручивается.
     const landscape = window.matchMedia('(hover: none) and (orientation: landscape) and (max-height: 520px)');
+    // Вертикальный телефон и «повёрнутый» вид по кнопке — см. setRotated() ниже.
+    const portraitPhone = window.matchMedia('(hover: none) and (orientation: portrait) and (max-width: 520px)');
+    let rotated = false;
     // Высота — по видимой области экрана: «inset: 0» у fixed в мобильных
     // браузерах считается от другой высоты, и низ чата уезжал за экран.
     function landFit() {
       if (!layout || pinned) return;
-      if (landscape.matches) {
-        const vv = window.visualViewport;
+      const vv = window.visualViewport;
+      if (rotated) {
+        // повёрнутый блок: ширина — высота экрана и наоборот (CSS — .lc-rotated)
+        layout.style.top = (vv ? vv.offsetTop : 0) + 'px';
+        layout.style.width = (vv ? vv.height : window.innerHeight) + 'px';
+        layout.style.height = (vv ? vv.width : window.innerWidth) + 'px';
+      } else if (landscape.matches) {
         layout.style.top = (vv ? vv.offsetTop : 0) + 'px';
         layout.style.height = (vv ? vv.height : window.innerHeight) + 'px';
+        layout.style.width = '';
       } else {
-        layout.style.top = layout.style.height = '';
+        layout.style.top = layout.style.height = layout.style.width = '';
       }
     }
     function onOrient() {
       if (!layout) return;
-      document.documentElement.classList.toggle('lc-landscape', landscape.matches);
+      const wide = landscape.matches || rotated;
+      document.documentElement.classList.toggle('lc-landscape', wide);
       landFit();
-      if (!landscape.matches) layout.scrollIntoView({ block: 'start' });
+      if (!wide) layout.scrollIntoView({ block: 'start' });
     }
     if (landscape.addEventListener) landscape.addEventListener('change', onOrient);
+
+    // Кнопка «Повернуть» (телефон вертикально). Safari на iPhone не даёт сайту
+    // повернуть экран, поэтому видео с чатом поворачиваются на 90° внутри
+    // страницы и показываются как в горизонтальном режиме (стили .lc-landscape):
+    // телефон кладут боком, блокировка поворота не мешает. Для набора текста
+    // поворот снимается (клавиатура остаётся вертикальной), при настоящем
+    // повороте телефона — тоже.
+    function setRotated(on) {
+      if (!layout) return;
+      rotated = !!on && portraitPhone.matches;
+      document.documentElement.classList.toggle('lc-rotated', rotated);
+      if (rotated) closeMenus();
+      onOrient();
+      renderRotate();
+    }
+    function renderRotate() {
+      rotBtn.hidden = !layout || !(portraitPhone.matches || rotated);
+      rotBtn.classList.toggle('is-on', rotated);
+      const label = rotated ? 'Вернуть вертикальный вид' : 'Повернуть: видео и чат горизонтально';
+      rotBtn.title = label;
+      rotBtn.setAttribute('aria-label', label);
+    }
+    const onPortrait = () => { if (rotated && !portraitPhone.matches) setRotated(false); else renderRotate(); };
+    if (portraitPhone.addEventListener) portraitPhone.addEventListener('change', onPortrait);
+    renderRotate();
     window.addEventListener('resize', landFit);
     if (window.visualViewport) window.visualViewport.addEventListener('resize', landFit);
     onOrient();
@@ -2575,16 +2617,90 @@
       if (active && left(active)) items.push([kind === 'break' ? 'Закончить перерыв' : 'Закончить тишину', () => set(0), { danger: true }]);
       popMenu(anchor, items);
     }
-    async function togglePoll() {
-      const active = S.poll && S.poll.active && left(S.poll.ends);
-      const res = active ? await api('DELETE', url('pollClose')) : await api('POST', url('pollStart'));
+    // Кнопка опроса: идёт опрос — закрыть; нет — выбрать, какой запустить.
+    function pollMenu(anchor) {
+      if (S.poll && S.poll.active && left(S.poll.ends)) { pollRequest('DELETE', url('pollClose')); return; }
+      popMenu(anchor, [
+        ['👍 Пон / Не пон', () => pollRequest('POST', url('pollStart'))],
+        ['1️⃣ 1 или 2', () => pollRequest('POST', url('pollStart'), { options: ['1', '2'] })],
+        ['✏️ Свой опрос…', () => customPoll()],
+      ]);
+    }
+    async function pollRequest(method, u, body) {
+      const res = await api(method, u, body).catch(() => ({ ok: false, json: {} }));
       if (!res.ok) toast(res.json.message || 'Не получилось');
       poll(true);
+      return res.ok;
+    }
+    // Свой опрос: вопрос (можно без него) и 2–4 варианта.
+    const POLL_MAX = 4;
+    function customPoll() {
+      closeMenus();
+      const back = el('div', 'lc-modal');
+      const box = el('div', 'lc-modal-box lc-cp-box');
+      const head = el('div', 'lc-modal-head');
+      head.append(el('b', '', 'Свой опрос'), btn('lc-x', '✕', () => back.remove()));
+      const field = (max, ph) => {
+        const i = document.createElement('input');
+        i.className = 'lc-st-input';
+        i.maxLength = max;
+        i.placeholder = ph;
+        return i;
+      };
+      const q = field(120, 'Вопрос — можно не писать');
+      const list = el('div', 'lc-cp-list');
+      const addBtn = btn('lc-ghost lc-cp-add', '+ Вариант', () => { addOpt(''); list.lastChild.firstChild.focus(); });
+      const draw = () => {
+        const rows = Array.from(list.children);
+        rows.forEach((r, i) => {
+          r.firstChild.placeholder = 'Вариант ' + (i + 1);
+          r.lastChild.hidden = rows.length <= 2;
+        });
+        addBtn.hidden = rows.length >= POLL_MAX;
+      };
+      const start = btn('lc-btn', 'Запустить', async () => {
+        const inputs = Array.from(list.querySelectorAll('input'));
+        const options = inputs.map((i) => i.value.trim()).filter(Boolean);
+        if (options.length < 2) {
+          toast('Нужно хотя бы 2 варианта');
+          const empty = inputs.find((i) => !i.value.trim());
+          if (empty) empty.focus();
+          return;
+        }
+        start.disabled = true;
+        const ok = await pollRequest('POST', url('pollStart'), { options, question: q.value.trim() || null });
+        start.disabled = false;
+        if (ok) back.remove();
+      });
+      function addOpt(v) {
+        const r = el('div', 'lc-cp-row');
+        const i = field(40, '');
+        i.value = v;
+        // Enter в последнем заполненном — ещё вариант (пока меньше 4), иначе — запуск.
+        i.addEventListener('keydown', (e) => {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          const rows = Array.from(list.children);
+          if (r === rows[rows.length - 1] && rows.length < POLL_MAX && i.value.trim()) { addOpt(''); list.lastChild.firstChild.focus(); } else start.click();
+        });
+        r.append(i, btn('lc-x', '✕', () => { r.remove(); draw(); }));
+        list.append(r);
+        draw();
+      }
+      addOpt('');
+      addOpt('');
+      const foot = el('div', 'lc-modal-foot');
+      foot.append(btn('lc-ghost', 'Отмена', () => back.remove()), start);
+      box.append(head, q, el('div', 'lc-modal-label', 'Варианты ответа'), list, addBtn, foot);
+      back.append(box);
+      back.addEventListener('click', (e) => { if (e.target === back) back.remove(); });
+      document.body.append(back);
+      q.focus();
     }
     function renderConsole() {
       if (!pollBtn) return;
       const active = S.poll && S.poll.active && left(S.poll.ends);
-      pollBtn.textContent = active ? '⏹ Закрыть · ' + mmss(left(S.poll.ends)) : '👍 Пон / Не пон';
+      pollBtn.textContent = active ? '⏹ Закрыть · ' + mmss(left(S.poll.ends)) : POLL_IDLE;
       pollBtn.classList.toggle('is-on', !!active);
     }
 
@@ -2848,16 +2964,26 @@
     // «Пон / Не пон» — как опрос в сторис: две большие кнопки, после ответа
     // (или конца опроса) — проценты. Кто как ответил — по наведению (ПК) или
     // долгому нажатию (телефон); у команды «не пон» видно сразу в пульте.
+    // Опрос в одном виде: варианты {t, c, names} и мой ответ (номер). Ответ
+    // сервера до опросов с вариантами — только yes/no/mine.
+    function pollView(P) {
+      const pon = P.kind !== 'custom';
+      const opts = P.opts || [{ t: 'Пон', c: P.yes, names: P.yesNames }, { t: 'Не пон', c: P.no, names: P.noNames }];
+      let my = P.my;
+      if (my === undefined) my = P.mine === null || P.mine === undefined ? null : (P.mine ? 0 : 1);
+      return { pon, opts, my, total: opts.reduce((a, o) => a + o.c, 0) };
+    }
     function renderPoll() {
       const P = S.poll;
+      const V = pollView(P);
       strip.hidden = false;
       strip.classList.add('is-poll');
       const active = P.active && left(P.ends) > 0;
-      const total = P.yes + P.no;
-      const showRes = !active || P.mine !== null || S.me.team;
+      const total = V.total;
+      const showRes = !active || V.my !== null || S.me.team;
       let card = strip.querySelector(':scope > .lc-poll');
       if (!card || Number(card.dataset.id) !== P.id) card = buildPoll(P);
-      card.classList.toggle('is-open', active && P.mine === null && !S.me.team);
+      card.classList.toggle('is-open', active && V.my === null && !S.me.team);
       card.classList.toggle('is-done', !active);
 
       // кольцо-таймер
@@ -2867,20 +2993,24 @@
       card._time.textContent = active ? String(left(P.ends)) : 'итог · ' + total + ' ' + plural(total, 'ответ', 'ответа', 'ответов');
       card._count.textContent = active ? total + ' ' + plural(total, 'ответ', 'ответа', 'ответов') : '';
 
+      const top = Math.max(0, ...V.opts.map((x) => x.c));
+      const oneTop = V.opts.filter((x) => x.c === top).length === 1;
       card._opts.forEach((o) => {
-        const n = o._choice ? P.yes : P.no;
-        const pct = total ? Math.round(n / total * 100) : 0;
-        o.classList.toggle('is-mine', P.mine === o._choice);
+        const x = V.opts[o._i] || { c: 0, names: [] };
+        const pct = total ? Math.round(x.c / total * 100) : 0;
+        o.classList.toggle('is-mine', V.my === o._i);
         o.classList.toggle('is-res', showRes);
-        o.classList.toggle('is-lead', showRes && total > 0 && n * 2 > total);
-        o.disabled = !active || P.mine !== null || S.me.team || S.me.demo;
+        // лидер: у «Пон / Не пон» — больше половины, у остальных — больше всех
+        o.classList.toggle('is-lead', showRes && total > 0 && (V.pon ? x.c * 2 > total : x.c === top && oneTop));
+        o.disabled = !active || V.my !== null || S.me.team || S.me.demo;
         o._fill.style.width = (showRes ? pct : 0) + '%';
         countTo(o._pct, showRes ? pct : null);
-        o._names = o._choice ? P.yesNames : P.noNames;
-        o.title = o._names && o._names.length ? o._names.join(', ') : '';
+        o._names = x.names;
+        o.title = o._names && o._names.length ? o._names.join(', ') : x.t;
       });
-      card._no.hidden = !(S.me.team && P.noNames && P.noNames.length);
-      card._no.textContent = 'Не пон: ' + (P.noNames || []).join(', ');
+      const noNames = V.pon ? V.opts[1].names || [] : [];
+      card._no.hidden = !(S.me.team && noNames.length);
+      card._no.textContent = 'Не пон: ' + noNames.join(', ');
     }
 
     const RING = 2 * Math.PI * 9;
@@ -2888,7 +3018,9 @@
       const card = el('div', 'lc-poll');
       card.dataset.id = P.id;
       const head = el('div', 'lc-poll-head');
-      const title = el('b', '', 'Пон или не пон?');
+      const V = pollView(P);
+      card.classList.toggle('is-custom', !V.pon);
+      const title = el('b', '', V.pon ? 'Пон или не пон?' : 'Опрос');
       const right = el('span', 'lc-poll-meta');
       card._count = el('span', 'lc-poll-count');
       const ringBox = el('span', 'lc-poll-ring');
@@ -2898,31 +3030,37 @@
       ringBox.append(card._time);
       right.append(card._count, ringBox);
       head.append(title, right);
-      const opts = el('div', 'lc-poll-opts');
-      card._opts = [[true, '1f44d', 'Пон'], [false, '1f914', 'Не пон']].map(([choice, noto, label]) => {
-        const o = btn('lc-poll-opt ' + (choice ? 'is-yes' : 'is-no'), '', () => vote(choice, o));
-        o._choice = choice;
+      const opts = el('div', 'lc-poll-opts' + (V.opts.length > 2 ? ' is-many' : ''));
+      const PON_ICONS = ['1f44d', '1f914'];
+      card._opts = V.opts.map((x, i) => {
+        const o = btn('lc-poll-opt ' + (V.pon ? (i === 0 ? 'is-yes' : 'is-no') : 'is-c' + i), '', () => vote(i, o));
+        o._i = i;
         o._fill = el('i', 'lc-poll-fill');
         o._pct = el('span', 'lc-poll-pct');
         const lab = el('span', 'lc-poll-label');
-        const em = el('span', 'lc-poll-emoji');
-        const img = document.createElement('img');
-        img.src = notoBase() + noto + '.svg';
-        img.alt = '';
-        img.draggable = false;
-        em.append(img);
-        lab.append(em, el('span', 'lc-poll-name', label));
+        if (V.pon) {
+          const em = el('span', 'lc-poll-emoji');
+          const img = document.createElement('img');
+          img.src = notoBase() + PON_ICONS[i] + '.svg';
+          img.alt = '';
+          img.draggable = false;
+          em.append(img);
+          lab.append(em);
+        }
+        lab.append(el('span', 'lc-poll-name', x.t));
         o._check = el('span', 'lc-poll-check', '✓');
         o.append(o._fill, lab, o._pct);
         lab.append(o._check);
         longPress(o, () => {
-          if (o._names && o._names.length) showPop(o, el('div', 'lc-pop-names', (choice ? 'Пон: ' : 'Не пон: ') + o._names.join(', ')));
+          if (o._names && o._names.length) showPop(o, el('div', 'lc-pop-names', x.t + ': ' + o._names.join(', ')));
         });
         opts.append(o);
         return o;
       });
       card._no = el('div', 'lc-poll-no');
-      card.append(head, opts, card._no);
+      card.append(head);
+      if (!V.pon && P.q) card.append(el('div', 'lc-poll-q', P.q));
+      card.append(opts, card._no);
       strip.replaceChildren(card);
       return card;
     }
@@ -2943,18 +3081,21 @@
       requestAnimationFrame(step);
     }
 
-    async function vote(choice, btnEl) {
-      if (!S.poll || S.poll.mine !== null) return;
-      S.poll = Object.assign({}, S.poll, { mine: choice, yes: S.poll.yes + (choice ? 1 : 0), no: S.poll.no + (choice ? 0 : 1) });
+    async function vote(i, btnEl) {
+      if (!S.poll) return;
+      const V = pollView(S.poll);
+      if (V.my !== null) return;
+      const opts = V.opts.map((x, k) => (k === i ? Object.assign({}, x, { c: x.c + 1 }) : x));
+      S.poll = Object.assign({}, S.poll, { opts, my: i, mine: V.pon ? i === 0 : null, yes: opts[0].c, no: opts[1].c });
       renderPoll();
       if (btnEl) {
         btnEl.classList.remove('is-voted');
         void btnEl.offsetWidth;
         btnEl.classList.add('is-voted');
-        floatText(btnEl, choice ? '👍' : '🤔');
+        floatText(btnEl, V.pon ? (i === 0 ? '👍' : '🤔') : '✓');
       }
       if (navigator.vibrate && touch) navigator.vibrate(12);
-      const res = await api('POST', url('vote'), { choice });
+      const res = await api('POST', url('vote'), { option: i });
       if (!res.ok) toast(res.json.message || 'Не получилось');
       poll(true);
     }
@@ -3012,7 +3153,22 @@
       if (S.me.admin && cfg.url.summary) parts.unshift(btn('lc-btn lc-stats-send', '📨 Отправить итоги в чат', () => openSummary()));
       if (d.top.length) parts.push(sec('Самые активные', ...d.top.map((t, i) => row((i + 1) + '. ' + t.name, String(t.c)))));
       if (d.polls.length) {
-        parts.push(sec('Пон / Не пон', ...d.polls.map((p) => {
+        parts.push(sec('Опросы', ...d.polls.map((p) => {
+          if (p.kind === 'custom') {
+            const V = pollView(p);
+            const box = el('div', 'lc-stats-poll');
+            box.append(row(hhmm(p.at) + ' · ' + (p.q || V.opts.map((x) => x.t).join(' / ')) + (p.active ? ' · идёт' : ''),
+              V.total ? String(V.total) : 'нет ответов'));
+            V.opts.forEach((x) => {
+              const pct = V.total ? Math.round(x.c / V.total * 100) : 0;
+              const bar = el('div', 'lc-stats-bar');
+              const f = el('i', 'is-yes');
+              f.style.width = pct + '%';
+              bar.append(f);
+              box.append(row(x.t, pct + '% · ' + x.c), bar);
+            });
+            return box;
+          }
           const tot = p.yes + p.no;
           const box = el('div', 'lc-stats-poll');
           const bar = el('div', 'lc-stats-bar');

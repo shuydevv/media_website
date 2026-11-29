@@ -183,9 +183,11 @@ row-lock промокодов на SQLite пропускается. Старые
   Включается `LIVE_CHAT_ENABLED` (выключен — везде iframe Kinescope) и у каждого урока `lessons.live_chat` (`Lesson::usesLiveChat()`): новые уроки — наш чат, уроки до 28.11.2026 оставлены с Kinescope, галочка в форме урока. Песочница
   `/live-chat/sandbox` (`SandboxController` + `public/js/live-chat-sandbox.js`): тот же
   live-chat.js, сервер подменён в браузере (fetch на `/__sandbox/…`), боты по сценарию — в базу
-  ничего не пишется; при изменении JSON ленты правь и её. Пульт эфира, эмоции, «Пон / Не пон», перерыв, тишина, онлайн, итоги —
+  ничего не пишется; при изменении JSON ленты правь и её. Пульт эфира, эмоции, опросы, перерыв, тишина, онлайн, итоги —
   `LiveChatRoom` (+ `LiveChat\RoomController`), в ленте — `room`/`emo`/`poll`/`online`; пульт встроен в
-  чат команды (страница урока, `/live-chat/console`). Эмоции — с 3-го уровня акулы, эмодзи в имени — с
+  чат команды (страница урока, `/live-chat/console`). Опросы — «Пон / Не пон» (`chat_polls.options = null`), «1 или 2» и
+  свои 2–4 варианта; голос — номер варианта `chat_poll_votes.option`, `choice` — только у «Пон / Не пон»: по нему (и только
+  по нему) итоги урока и «не понял» в отчёте по ученику. Эмоции — с 3-го уровня акулы, эмодзи в имени — с
   4-го (`FishFoodService::levelFor`), числа и набор эмоций — `config/live_chat.php`. Гостевая ссылка
   `/live/<код>` (`LiveChat\GuestController`, код — `lesson_chats.guest_token`, кнопка в форме урока):
   гость НЕ пользователь — `chat_guests`, в чате id = `LiveChatService::GUEST_BASE` + id гостя.

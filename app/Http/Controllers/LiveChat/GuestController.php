@@ -113,10 +113,10 @@ class GuestController extends Controller
     public function vote(Request $request, string $token, LiveChatRoom $room)
     {
         [$lesson, $user] = $this->actor($request, $token);
-        $choice = $request->validate(['choice' => ['required', 'boolean']])['choice'];
+        $option = LiveChatRoom::voteOption($request);
 
         try {
-            $room->vote($lesson, $user, (bool) $choice);
+            $room->vote($lesson, $user, $option);
         } catch (ChatRefused $e) {
             return $e->toResponse();
         }

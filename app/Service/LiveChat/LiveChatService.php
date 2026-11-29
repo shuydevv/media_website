@@ -193,6 +193,7 @@ class LiveChatService
             'id' => (int) $u->id,
             'name' => $team ? $this->teamName($u) : $this->studentName($u),
             'badge' => $team ? $this->teamBadge($u) : ($guest ? 'Гость' : null),
+            'av' => $guest ? null : $u->avatar_url, // своя аватарка у «отправляю…», до ответа сервера
             'team' => $team,
             'admin' => $u->isAdmin(),
             'guest' => $guest,

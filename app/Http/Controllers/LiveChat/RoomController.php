@@ -52,9 +52,9 @@ class RoomController extends Controller
     public function vote(Request $request, Lesson $lesson)
     {
         $this->authorizeLesson($lesson);
-        $choice = $request->validate(['choice' => ['required', 'boolean']])['choice'];
+        $option = LiveChatRoom::voteOption($request);
 
-        return $this->run(fn () => $this->room->vote($lesson, $request->user(), (bool) $choice));
+        return $this->run(fn () => $this->room->vote($lesson, $request->user(), $option));
     }
 
     // Корм за верный ответ — админ и куратор (LiveChatRewards сам проверяет команду).
@@ -113,7 +113,14 @@ class RoomController extends Controller
     {
         $this->authorizeAdmin($request, $lesson);
 
-        return $this->run(fn () => $this->room->startPoll($lesson, $request->user()));
+        $data = $request->validate([
+            'options' => ['nullable', 'array', 'min:2', 'max:4'],
+            'options.*' => ['required', 'string', 'max:40'],
+            'question' => ['nullable', 'string', 'max:120'],
+        ]);
+        $options = isset($data['options']) ? array_map(fn ($o) => trim($o), $data['options']) : null;
+
+        return $this->run(fn () => $this->room->startPoll($lesson, $request->user(), $options, isset($data['question']) ? trim($data['question']) : null));
     }
 
     public function closePoll(Request $request, Lesson $lesson)

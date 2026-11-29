@@ -71,7 +71,7 @@ class LiveChatSummary
     public function personal(int $lessonId, User $u): array
     {
         $votes = ChatPollVote::whereIn('poll_id', ChatPoll::where('lesson_id', $lessonId)->pluck('id'))
-            ->where('user_id', $u->id)->get(['choice']);
+            ->where('user_id', $u->id)->whereNotNull('choice')->get(['choice']); // только «Пон / Не пон»
 
         return [
             'msgs' => ChatMessage::where('lesson_id', $lessonId)->where('user_id', $u->id)->whereNull('deleted_at')->whereNull('card')->count(),
@@ -106,7 +106,8 @@ class LiveChatSummary
 
     private function polls(Lesson $lesson): ?array
     {
-        $polls = ChatPoll::where('lesson_id', $lesson->id)->with('votes:id,poll_id,choice')->orderBy('id')->get();
+        // Только «Пон / Не пон»: у «1 или 2» и своих вариантов нет «понял / не понял».
+        $polls = ChatPoll::where('lesson_id', $lesson->id)->whereNull('options')->with('votes:id,poll_id,choice')->orderBy('id')->get();
         $rated = $polls->map(fn ($p) => ['at' => $p->created_at->timestamp, 'n' => $p->votes->count(), 'yes' => $p->votes->where('choice', true)->count()])
             ->where('n', '>', 0)->values();
         if ($rated->isEmpty()) {

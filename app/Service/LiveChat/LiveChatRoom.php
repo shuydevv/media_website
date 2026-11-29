@@ -96,16 +96,26 @@ class LiveChatRoom
     {
         $votes = $p->votes()->orderBy('id')->get();
         $mine = $viewer ? $votes->firstWhere('user_id', $viewer->id) : null;
+        $opts = collect($p->labels())->map(fn (string $t, int $i) => [
+            't' => $t,
+            'c' => $votes->where('option', $i)->count(),
+            'names' => $votes->where('option', $i)->pluck('voter_name')->values(),
+        ])->all();
 
         return [
             'id' => $p->id,
+            'kind' => $p->isPon() ? 'pon' : 'custom',
+            'q' => $p->question,
+            'opts' => $opts,
+            'my' => $mine?->option,
             'ends' => ($p->closed_at && $p->closed_at->lt($p->ends_at) ? $p->closed_at : $p->ends_at)->timestamp,
             'active' => $p->isActive(),
-            'yes' => $votes->where('choice', true)->count(),
-            'no' => $votes->where('choice', false)->count(),
-            'mine' => $mine ? (bool) $mine->choice : null,
-            'yesNames' => $votes->where('choice', true)->pluck('voter_name')->values(),
-            'noNames' => $votes->where('choice', false)->pluck('voter_name')->values(),
+            // Поля «Пон / Не пон» — для итогов в пульте и старых вкладок.
+            'yes' => $opts[0]['c'],
+            'no' => $opts[1]['c'],
+            'mine' => $mine && $p->isPon() ? (bool) $mine->choice : null,
+            'yesNames' => $opts[0]['names'],
+            'noNames' => $opts[1]['names'],
             'at' => $p->created_at->timestamp,
         ];
     }
@@ -213,16 +223,25 @@ class LiveChatRoom
         $this->chat->mutate($this->chat->chatFor($lesson), fn () => $support->delete());
     }
 
-    // ── «Пон / Не пон» ────────────────────────────────────────────────
+    // ── Опросы: «Пон / Не пон», «1 или 2», свои варианты ──────────────
 
-    public function startPoll(Lesson $lesson, User $by): void
+    /**
+     * $options = null — «Пон / Не пон»; иначе 2–4 подписи (проверяет контроллер).
+     *
+     * @param  list<string>|null  $options
+     */
+    public function startPoll(Lesson $lesson, User $by, ?array $options = null, ?string $question = null): void
     {
         $chat = $this->chat->chatFor($lesson);
-        $this->chat->mutate($chat, function () use ($lesson, $by) {
+        $this->chat->mutate($chat, function () use ($lesson, $by, $options, $question) {
             ChatPoll::where('lesson_id', $lesson->id)->whereNull('closed_at')->update(['closed_at' => now()]);
             // Опрос важнее эмоций: висящие эмоции снимаются.
             ChatEmotion::where('lesson_id', $lesson->id)->where('ends_at', '>', now())->update(['ends_at' => now()]);
-            ChatPoll::create(['lesson_id' => $lesson->id, 'created_by' => $by->id, 'ends_at' => now()->addSeconds($this->cfg['poll_seconds'])]);
+            ChatPoll::create([
+                'lesson_id' => $lesson->id, 'created_by' => $by->id,
+                'options' => $options ? array_values($options) : null, 'question' => $question ?: null,
+                'ends_at' => now()->addSeconds($this->cfg['poll_seconds']),
+            ]);
         });
     }
 
@@ -232,8 +251,22 @@ class LiveChatRoom
             ->whereNull('closed_at')->update(['closed_at' => now()]));
     }
 
+    /**
+     * Номер варианта из запроса. Вкладки, открытые до опросов с вариантами,
+     * шлют choice (true — «пон») — это вариант 0 или 1.
+     */
+    public static function voteOption(\Illuminate\Http\Request $request): int
+    {
+        $data = $request->validate([
+            'option' => ['required_without:choice', 'integer', 'min:0', 'max:3'],
+            'choice' => ['required_without:option', 'boolean'],
+        ]);
+
+        return isset($data['option']) ? (int) $data['option'] : ($data['choice'] ? 0 : 1);
+    }
+
     /** @throws ChatRefused */
-    public function vote(Lesson $lesson, User $u, bool $choice): void
+    public function vote(Lesson $lesson, User $u, int $option): void
     {
         if ($u->is_demo) {
             throw new ChatRefused('demo', 'В демо-режиме голосовать нельзя');
@@ -242,11 +275,15 @@ class LiveChatRoom
         if (! $p || ! $p->isActive()) {
             throw new ChatRefused('poll', 'Опрос уже закончился');
         }
+        if ($option < 0 || $option >= count($p->labels())) {
+            throw new ChatRefused('option', 'Такого варианта нет');
+        }
         if (ChatPollVote::where('poll_id', $p->id)->where('user_id', $u->id)->exists()) {
             throw new ChatRefused('voted', 'Вы уже ответили');
         }
         $this->chat->mutate($this->chat->chatFor($lesson), fn () => ChatPollVote::create([
-            'poll_id' => $p->id, 'user_id' => $u->id, 'voter_name' => $this->chat->displayName($u), 'choice' => $choice,
+            'poll_id' => $p->id, 'user_id' => $u->id, 'voter_name' => $this->chat->displayName($u),
+            'option' => $option, 'choice' => $p->isPon() ? $option === 0 : null,
         ]));
     }
 

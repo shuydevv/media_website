@@ -438,7 +438,8 @@ class StudentReport
             ->where('r.user_id', $user->id)->whereIn('m.lesson_id', $lessonIds)
             ->groupBy('m.lesson_id')->selectRaw('m.lesson_id, count(*) as n')->pluck('n', 'lesson_id'), 'reactions');
         $votes = \Illuminate\Support\Facades\DB::table('chat_poll_votes as v')->join('chat_polls as p', 'p.id', '=', 'v.poll_id')
-            ->where('v.user_id', $user->id)->whereIn('p.lesson_id', $lessonIds);
+            ->where('v.user_id', $user->id)->whereIn('p.lesson_id', $lessonIds)
+            ->whereNotNull('v.choice'); // только «Пон / Не пон»: «1 или 2» и свои варианты — не про понимание
         $add((clone $votes)->groupBy('p.lesson_id')->selectRaw('p.lesson_id, count(*) as n')->pluck('n', 'lesson_id'), 'polls');
         $add((clone $votes)->where('v.choice', false)->groupBy('p.lesson_id')->selectRaw('p.lesson_id, count(*) as n')->pluck('n', 'lesson_id'), 'notGot');
         $add(\App\Models\ChatEmotion::where('user_id', $user->id)->whereIn('lesson_id', $lessonIds)->whereNull('withdrawn_at')

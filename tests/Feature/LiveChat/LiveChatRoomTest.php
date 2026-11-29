@@ -26,7 +26,7 @@ class LiveChatRoomTest extends TestCase
         config(['live_chat.enabled' => true]);
         $this->course = Course::create(['title' => 'Курс', 'description' => 'Тест', 'price_cents' => 100000]);
         $session = CourseSession::create([
-            'course_id' => $this->course->id, 'date' => now()->toDateString(),
+            'course_id' => $this->course->id, 'date' => now()->subMinutes(5)->toDateString(),
             'start_time' => now()->subMinutes(5)->format('H:i:s'), 'end_time' => now()->addMinutes(85)->format('H:i:s'),
             'duration_minutes' => 90, 'status' => 'active',
         ]);
@@ -201,6 +201,27 @@ class LiveChatRoomTest extends TestCase
         $this->assertFalse($this->feed($b)['poll']['active']);
         $this->travel(20)->seconds();
         $this->assertNull($this->feed($b)['poll']);
+    }
+
+    public function test_custom_poll_options_votes_and_not_in_understanding(): void
+    {
+        $a = $this->student('Аня');
+        $b = $this->student('Боря');
+        $this->as($this->admin, 'POST', 'live-chat.poll.start', ['options' => ['Только один']])->assertStatus(422);
+        $this->as($this->admin, 'POST', 'live-chat.poll.start', ['options' => ['Да', 'Нет', 'Не знаю'], 'question' => 'Было сложно?'])->assertOk();
+
+        $this->as($a, 'POST', 'live-chat.vote', ['option' => 2])->assertOk();
+        $this->as($b, 'POST', 'live-chat.vote', ['option' => 3])->assertStatus(422)->assertJsonPath('error', 'option');
+        $this->as($b, 'POST', 'live-chat.vote', ['option' => 0])->assertOk();
+
+        $p = $this->feed($a)['poll'];
+        $this->assertSame(['custom', 'Было сложно?', 2], [$p['kind'], $p['q'], $p['my']]);
+        $this->assertSame([1, 0, 1], array_column($p['opts'], 'c'));
+        $this->assertSame(['Аня Т.'], $p['opts'][2]['names']);
+        $this->assertNull($p['mine']);
+
+        // «пон / не пон» в отчёте и итогах — без своих опросов
+        $this->actingAs($this->admin)->get(route('admin.user.show', $a))->assertOk()->assertDontSee('«пон / не пон»', false);
     }
 
     public function test_break_quiet_online_and_stats(): void

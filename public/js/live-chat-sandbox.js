@@ -47,7 +47,7 @@
   const emotions = [];          // {id, code, uid, n, ends, supports: Map(uid → имя)}
   let emoId = 1;
   const lastEmo = new Map();    // uid → когда делился эмоцией
-  const polls = [];             // {id, at, ends, closed, votes: Map(uid → {choice, name})}
+  const polls = [];             // {id, at, ends, closed, options|null, q, votes: Map(uid → {opt, name})} — options null: «Пон / Не пон»
   let pollId = 1;
   let online = 46;
   let peak = 46;
@@ -157,7 +157,7 @@
     const got = mine.filter((m) => rewards.has(m.id));
     let yes = 0;
     let votes = 0;
-    polls.forEach((p) => { const x = p.votes.get(V.id); if (x) { votes++; if (x.choice) yes++; } });
+    polls.forEach((p) => { const x = p.votes.get(V.id); if (x && !p.options) { votes++; if (x.opt === 0) yes++; } });
     return { msgs: mine.length, answers: got.length, corm: got.length, yes, votes };
   }
   function buildSummary() {
@@ -166,7 +166,7 @@
     const roots = live.filter((m) => !m.th);
     const general = { min: Math.max(1, Math.round((now() - startedAt) * speed() / 60)), peak, msgs: live.length,
       qs: roots.filter((m) => m.q).length, ans: roots.filter((m) => m.q && m.ans).length };
-    const rated = polls.map((pl) => { const vs = Array.from(pl.votes.values()); return { at: pl.at, n: vs.length, yes: vs.filter((x) => x.choice).length }; }).filter((x) => x.n);
+    const rated = polls.filter((pl) => !pl.options).map((pl) => { const vs = Array.from(pl.votes.values()); return { at: pl.at, n: vs.length, yes: vs.filter((x) => x.opt === 0).length }; }).filter((x) => x.n);
     const worst = rated.filter((x) => x.n >= 3 && x.yes < x.n).sort((a, b) => (b.n - b.yes) / b.n - (a.n - a.yes) / a.n)[0];
     const pollsB = rated.length ? { n: rated.length, yes: Math.round(rated.reduce((a, x) => a + x.yes / x.n * 100, 0) / rated.length),
       worst: worst ? { at: worst.at, no: Math.round((worst.n - worst.yes) / worst.n * 100) } : null } : null;
@@ -224,10 +224,14 @@
     const end = p.closed && p.closed < p.ends ? p.closed : p.ends;
     const vs = Array.from(p.votes.entries());
     const mine = p.votes.get(V.id);
-    return { id: p.id, at: p.at, ends: end, active: pollActive(p), hideAt: end + SC.pollResult,
-      yes: vs.filter(([, x]) => x.choice).length, no: vs.filter(([, x]) => !x.choice).length,
-      mine: mine ? mine.choice : null,
-      yesNames: vs.filter(([, x]) => x.choice).map(([, x]) => x.name), noNames: vs.filter(([, x]) => !x.choice).map(([, x]) => x.name) };
+    const opts = (p.options || ['Пон', 'Не пон']).map((t, i) => {
+      const names = vs.filter(([, x]) => x.opt === i).map(([, x]) => x.name);
+      return { t, c: names.length, names };
+    });
+    return { id: p.id, kind: p.options ? 'custom' : 'pon', q: p.q, opts, my: mine ? mine.opt : null,
+      at: p.at, ends: end, active: pollActive(p), hideAt: end + SC.pollResult,
+      yes: opts[0].c, no: opts[1].c, mine: mine && !p.options ? mine.opt === 0 : null,
+      yesNames: opts[0].names, noNames: opts[1].names };
   }
   function snapshot() {
     const last = polls[polls.length - 1];
@@ -397,12 +401,12 @@
       return err ? json(err, 422) : json({ ok: true });
     }
     if (path === 'poll/vote') {
-      const err = votePoll(V.id, !!data.choice);
+      const err = votePoll(V.id, 'option' in data ? Number(data.option) : (data.choice ? 0 : 1));
       return err ? json(err, 422) : json({ ok: true });
     }
     if (path === 'poll') {
       if (!V.admin) return json({ error: 'forbidden' }, 403);
-      if (method === 'DELETE') closePoll(); else startPoll();
+      if (method === 'DELETE') closePoll(); else startPoll(data.options || null, data.question || null);
       return json({ ok: true });
     }
     if (path === 'break' || path === 'quiet') {
@@ -447,25 +451,28 @@
     ver++;
     return null;
   }
-  function startPoll() {
+  function startPoll(options, q) {
     polls.forEach((p) => { if (!p.closed) p.closed = now(); });
     emotions.forEach((e) => { if (e.ends > now()) e.ends = now(); }); // опрос важнее эмоций
-    const p = { id: pollId++, at: now(), ends: now() + SC.pollSeconds, closed: null, votes: new Map() };
+    const p = { id: pollId++, at: now(), ends: now() + SC.pollSeconds, closed: null, options, q, votes: new Map() };
     polls.push(p);
     ver++;
     free().forEach((w) => {
-      if (Math.random() < 0.85) later(rnd(2, SC.pollSeconds - 4), () => votePoll(w, Math.random() < 0.72));
+      // «Пон» — чаще (72 %), в остальных опросах — первый вариант чуть популярнее.
+      const opt = options ? (Math.random() < 0.45 ? 0 : Math.floor(Math.random() * options.length)) : (Math.random() < 0.72 ? 0 : 1);
+      if (Math.random() < 0.85) later(rnd(2, SC.pollSeconds - 4), () => votePoll(w, opt));
     });
   }
   function closePoll() {
     polls.forEach((p) => { if (!p.closed) p.closed = now(); });
     ver++;
   }
-  function votePoll(uid, choice) {
+  function votePoll(uid, opt) {
     const p = polls[polls.length - 1];
     if (!pollActive(p)) return { error: 'poll', message: 'Опрос уже закончился' };
+    if (!(opt >= 0 && opt < (p.options || [0, 1]).length)) return { error: 'option', message: 'Такого варианта нет' };
     if (p.votes.has(uid)) return { error: 'voted', message: 'Вы уже ответили' };
-    p.votes.set(uid, { choice, name: users.get(uid).n });
+    p.votes.set(uid, { opt, name: users.get(uid).n });
     ver++;
     return null;
   }

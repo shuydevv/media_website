@@ -29,7 +29,7 @@ class LiveChatFlowTest extends TestCase
         $course = Course::create(['title' => 'Курс', 'description' => 'Тест', 'price_cents' => 100000]);
         $session = CourseSession::create([
             'course_id' => $course->id,
-            'date' => now()->toDateString(),
+            'date' => now()->addMinutes(5)->toDateString(), // около полуночи урок — уже завтра
             'start_time' => now()->addMinutes(5)->format('H:i:s'),
             'end_time' => now()->addMinutes(95)->format('H:i:s'),
             'duration_minutes' => 90,

@@ -39,7 +39,7 @@ class SandboxController extends Controller
             'lesson' => 0,
             'csrf' => '',
             'me' => [
-                'id' => $viewer['id'], 'name' => $viewer['n'], 'badge' => $viewer['b'], 'team' => $viewer['team'],
+                'id' => $viewer['id'], 'name' => $viewer['n'], 'badge' => $viewer['b'], 'av' => $viewer['av'], 'team' => $viewer['team'],
                 'admin' => $viewer['admin'], 'demo' => false, 'muted' => null, 'write' => true,
                 'guest' => false, 'level' => $asStudent ? $level : 0,
                 'emotion' => $asStudent && $level >= config('live_chat.emotion_level'), 'emotionAt' => null,
