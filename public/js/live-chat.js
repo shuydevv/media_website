@@ -68,6 +68,7 @@
       editing: null,          // своё сообщение, которое сейчас правим
       question: false,
       slowUntil: 0,
+      votedAt: 0,             // когда ученик ответил на опрос (карточка над свёрнутым чатом)
       unseen: 0,
       unseenReplies: [],      // id веток, где ответили мне
       unseenMentions: [],     // упоминания меня, которых не видно: {id, th}
@@ -296,6 +297,7 @@
       if (hostEl) hostEl.classList.toggle('is-folded', on);
       fold.title = on ? 'Развернуть чат' : 'Свернуть чат';
       try { localStorage.setItem('lc-folded', on ? '1' : ''); } catch (e) { /* приватный режим */ }
+      if (S.poll) renderStrip(); // опрос — карточкой над свёрнутым чатом или обратно на место
       if (!on) {
         unreadFolded = 0;
         tickerCount.hidden = true;
@@ -1646,7 +1648,7 @@
       const cur = findMsg(m.id);
       if (cur) refresh(Object.assign({}, cur, { text, ed: true }));
       cancelEdit();
-      if (touch) input.blur();
+      if (touch) { backToRotated = rotBack; input.blur(); }
       poll(true);
     }
     // Последнее своё сообщение, которое ещё можно поправить.
@@ -1691,7 +1693,8 @@
       if (ok) {
         if (target) { input.value = ''; autosize(); }
         saveDraft();
-        if (touch) input.blur(); // телефон: после отправки клавиатура убирается
+        // телефон: после отправки клавиатура убирается, повёрнутый вид возвращается
+        if (touch) { backToRotated = rotBack; input.blur(); }
         clearTarget();
         if (payload.question) setQuestion(false);
       }
@@ -1976,6 +1979,10 @@
     const layout = root.closest('.lc-layout');
     const host = root.closest('.lc-host');
     let pinned = false;
+    // Печатали из повёрнутого вида (поворот снят на время набора) — после
+    // отправки повернуть обратно: rotBack — был поворот, backToRotated — пора.
+    let rotBack = false;
+    let backToRotated = false;
     function layoutPin() {
       if (!pinned) return;
       const vv = window.visualViewport;
@@ -2017,7 +2024,7 @@
     }
     input.addEventListener('focus', () => {
       if (!touch) return;
-      if (rotated) setRotated(false); // клавиатура вертикальная — печатать в обычном виде
+      if (rotated) { setRotated(false); rotBack = true; } // клавиатура вертикальная — печатать в обычном виде
       document.body.classList.add('lc-typing');
       pinLayout();
     });
@@ -2027,6 +2034,10 @@
         if (document.activeElement === input) return;
         document.body.classList.remove('lc-typing');
         unpinLayout();
+        if (backToRotated) {
+          backToRotated = rotBack = false;
+          setRotated(true);
+        }
       }, 200);
     });
     if (window.visualViewport && touch) {
@@ -2567,6 +2578,7 @@
     // браузерах считается от другой высоты, и низ чата уезжал за экран.
     function landFit() {
       if (!layout || pinned) return;
+      if (zoomed()) return; // щипок: раскладку не пересчитываем, см. zoomFix()
       const vv = window.visualViewport;
       const bs = document.body.style;
       if (rotated) {
@@ -2608,6 +2620,7 @@
     function setRotated(on) {
       if (!layout) return;
       rotated = !!on && portraitPhone.matches;
+      if (rotated) rotBack = false;
       closeMenus();
       closeSheet();
       document.documentElement.classList.toggle('lc-rotated', rotated);
@@ -2626,6 +2639,38 @@
     renderRotate();
     window.addEventListener('resize', landFit);
     if (window.visualViewport) window.visualViewport.addEventListener('resize', landFit);
+
+    // Горизонтальный вид, ученик приближает видео щипком. Масштабируется вся
+    // страница; раскладка остаётся прежней (landFit её не пересчитывает), а
+    // колонку чата уменьшаем обратно и держим на её месте видимой области —
+    // на экране чат не меняется, приближается только видео.
+    function zoomed() { return !!window.visualViewport && window.visualViewport.scale > 1.01; }
+    let zoomOn = false;
+    function zoomFix() {
+      if (!layout || !host) return;
+      const wide = document.documentElement.classList.contains('lc-landscape');
+      if (!wide || !zoomed()) {
+        if (zoomOn) { zoomOn = false; host.style.transform = host.style.transformOrigin = ''; landFit(); }
+        return;
+      }
+      const vv = window.visualViewport;
+      if (!zoomOn) { zoomOn = true; closeMenus(); closeSheet(); }
+      // левый верхний угол видимой области в координатах блока с видео
+      let x, y;
+      if (isRot()) {
+        x = vv.offsetTop;
+        y = rotW - (vv.offsetLeft + vv.width);
+      } else {
+        x = vv.offsetLeft;
+        y = vv.offsetTop - (parseFloat(layout.style.top) || 0);
+      }
+      host.style.transformOrigin = (-host.offsetLeft) + 'px ' + (-host.offsetTop) + 'px';
+      host.style.transform = 'translate(' + x + 'px, ' + y + 'px) scale(' + (1 / vv.scale) + ')';
+    }
+    if (window.visualViewport && touch) {
+      window.visualViewport.addEventListener('resize', zoomFix);
+      window.visualViewport.addEventListener('scroll', zoomFix);
+    }
     onOrient();
 
     // ── Пульт: перерыв, тишина, «Пон / Не пон» ─────────────────────
@@ -2790,7 +2835,7 @@
       }
       const list = activeEmo();
       strip.hidden = !list.length;
-      strip.classList.remove('is-poll');
+      strip.classList.remove('is-poll', 'is-float');
       if (!list.length) { strip.replaceChildren(); return; }
       // Эмоции по id — чтобы тающая полоска не начиналась заново при каждом опросе.
       const box = strip.querySelector(':scope > .lc-emos') || el('div', 'lc-emos');
@@ -3038,6 +3083,16 @@
       const noNames = V.pon ? V.opts[1].names || [] : [];
       card._no.hidden = !(S.me.team && noNames.length);
       card._no.textContent = 'Не пон: ' + noNames.join(', ');
+      floatPoll(active, V.my);
+    }
+    // Чат свёрнут (телефон, чаще всего — горизонтальный вид поверх видео):
+    // опрос всё равно показываем — карточкой над строкой чата, пока он идёт и
+    // ученик не ответил. После ответа карточка держится 2.5 с (видно, что голос
+    // принят) и пропадает; опрос закончился — тоже. Команда видит весь опрос.
+    function floatPoll(active, my) {
+      const on = root.classList.contains('is-folded') && active
+        && (S.me.team || my === null || Date.now() - S.votedAt < 2500);
+      strip.classList.toggle('is-float', on);
     }
 
     const RING = 2 * Math.PI * 9;
@@ -3112,6 +3167,7 @@
       if (!S.poll) return;
       const V = pollView(S.poll);
       if (V.my !== null) return;
+      S.votedAt = Date.now();
       const opts = V.opts.map((x, k) => (k === i ? Object.assign({}, x, { c: x.c + 1 }) : x));
       S.poll = Object.assign({}, S.poll, { opts, my: i, mine: V.pon ? i === 0 : null, yes: opts[0].c, no: opts[1].c });
       renderPoll();

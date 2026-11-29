@@ -47,7 +47,7 @@
         <div class="sb-live">
           <div class="sb-live-top"><span class="sb-dot">ЭФИР <span id="sb-timer">00:00</span></span>@unless ($asStudent)<span class="sb-viewers" title="Видит только команда">👁 <span id="sb-viewers">47</span></span>@endunless</div>
           <div class="sb-title">Типы обществ. Задание 6</div>
-          <div class="sb-sub">Здесь будет видео трансляции. Чтобы подставить запись — добавьте к адресу ?video=код из Kinescope</div>
+          <div class="sb-sub">Здесь будет видео трансляции</div>
         </div>
       @endif
     </div>

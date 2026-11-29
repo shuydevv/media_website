@@ -405,6 +405,9 @@ button.lc-tr { cursor: pointer; }
 .lc-ticker-count[hidden] { display: none; }
 .lc-host.is-folded { height: auto !important; min-height: 0 !important; }
 .lc-host.is-folded > .lc { position: static !important; min-height: 0; }
+/* Опрос при свёрнутом чате — карточкой над строкой чата (JS — floatPoll) */
+.lc.is-folded > .lc-strip.is-float:not([hidden]) { display: block !important; order: -1; border-bottom: 1px solid #eef0f4; animation: lc-float-in .28s ease-out; }
+@keyframes lc-float-in { from { opacity: 0; transform: translateY(8px); } }
 
 /* ── Время у сообщений внутри группы на телефоне — мелко справа ── */
 @media (hover: none) {

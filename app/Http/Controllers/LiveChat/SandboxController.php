@@ -16,6 +16,8 @@ use Illuminate\Http\Request;
  */
 class SandboxController extends Controller
 {
+    private const DEFAULT_VIDEO = 'eXXPwGCJcCSJJqWocf9LG8';
+
     public function __invoke(Request $request, LiveChatService $chat)
     {
         $user = $request->user();
@@ -89,7 +91,11 @@ class SandboxController extends Controller
                 ],
             ],
             'asStudent' => $asStudent,
-            'video' => preg_match('/^[A-Za-z0-9_-]{4,64}$/', (string) $request->query('video')) ? $request->query('video') : null,
+            // Видео по умолчанию — запись урока, чтобы пробовать чат поверх настоящего
+            // плеера (зум, горизонтальный вид); ?video=код подставляет другое.
+            'video' => preg_match('/^[A-Za-z0-9_-]{4,64}$/', (string) $request->query('video'))
+                ? $request->query('video')
+                : self::DEFAULT_VIDEO,
         ]);
     }
 }
