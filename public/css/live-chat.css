@@ -417,6 +417,21 @@ button.lc-tr { cursor: pointer; }
 .lc-layout > .lc-strip.is-out .lc-emos { flex: 1; min-width: 0; }
 .lc-layout > .lc-strip.is-out .lc-emo { box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
 .lc-layout > .lc-strip.is-out button { font: inherit; border: 0; cursor: pointer; }
+/* Время опроса — в меню опроса и в окне «Свой опрос» (JS — pollDurRow) */
+.lc-pdur { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 8px 8px; margin-bottom: 2px; border-bottom: 1px solid #f1f1f3; font-size: 12px; color: #71717a; }
+.lc-modal-box .lc-pdur { padding: 10px 0 0; border: 0; }
+.lc-pdur-label { margin-right: 2px; }
+.lc-pdur-opt { padding: 3px 8px; border-radius: 8px; border: 0; background: #f4f4f5; color: #3f3f46; font: inherit; cursor: pointer; }
+.lc-pdur-opt.is-on { background: #dbeafe; color: #1e3a8a; font-weight: 500; }
+/* Кто как проголосовал — команде по нажатию на число ответов (JS — votersPop) */
+button.lc-poll-count { padding: 1px 6px; border: 0; border-radius: 6px; background: #eef2ff; color: #3730a3; font: inherit; font-size: 11px; cursor: pointer; }
+.lc-voters { width: 260px; max-height: 320px; overflow-y: auto; padding: 10px 12px; gap: 8px; }
+.lc-voters-opt { display: flex; flex-direction: column; gap: 2px; }
+.lc-voters-opt:nth-child(2) { padding-right: 26px; } /* первый вариант — рядом с крестиком */
+.lc-voters-h { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: 13px; color: #18181b; }
+.lc-voters-h span { color: #71717a; font-weight: 500; }
+.lc-voters-names { font-size: 12px; line-height: 1.4; color: #3f3f46; }
+.lc-voters-none { font-size: 12px; color: #a1a1aa; }
 /* Опрос при свёрнутом чате — карточкой над строкой чата (JS — floatPoll) */
 .lc.is-folded > .lc-strip.is-float:not([hidden]) { display: block !important; order: -1; border-bottom: 1px solid #eef0f4; animation: lc-float-in .28s ease-out; }
 @keyframes lc-float-in { from { opacity: 0; transform: translateY(8px); } }
@@ -537,6 +552,10 @@ div.lc-menu > .lc-pop-names:only-child { padding: 8px 10px; max-width: 260px; }
 .lc-stats-bar { height: 6px; border-radius: 3px; background: #fde68a; overflow: hidden; }
 .lc-stats-bar i { display: block; height: 100%; background: var(--lc-blue); }
 .lc-stats-names { margin-top: 4px; font-size: 12px; color: #92400e; }
+.lc .lc-stats-open { display: block; width: 100%; text-align: left; padding: 6px 8px; margin-top: 4px; border-radius: 8px; background: #fafafa; font-size: 13px; line-height: 1.35; cursor: pointer; }
+.lc .lc-stats-open:hover { background: var(--lc-blue-50, #eff6ff); }
+.lc .lc-stats-open b { font-weight: 600; margin-right: 6px; }
+.lc .lc-stats-open span { color: #3f3f46; }
 
 /* Всплывашки живут в body, вне .lc — свои цвета и сброс кнопок */
 .lc-menu, .lc-picker, .lc-sheet, .lc-burst { --lc-blue: #2563eb; --lc-blue-50: #eff6ff; --lc-blue-100: #dbeafe; --lc-blue-200: #bfdbfe; --lc-muted: #71717a; }

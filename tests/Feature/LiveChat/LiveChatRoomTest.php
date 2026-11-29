@@ -145,18 +145,23 @@ class LiveChatRoomTest extends TestCase
         $this->as($b, 'POST', 'live-chat.send', ['text' => 'А почему так?', 'question' => true])->assertOk();
         $msg = \App\Models\ChatMessage::where('user_id', $a->id)->firstOrFail();
         $this->as($this->admin, 'POST', 'live-chat.reward', [], ['message' => $msg->id])->assertOk();
+        // Аня спросила больше всех, но она уже на пьедестале — «любопытный» достаётся Боре.
+        $this->as($a, 'POST', 'live-chat.send', ['text' => 'А это?', 'question' => true])->assertOk();
+        $this->as($a, 'POST', 'live-chat.send', ['text' => 'А то?', 'question' => true])->assertOk();
 
         $preview = $this->as($this->admin, 'GET', 'live-chat.summary')->assertOk()->json('blocks');
-        $this->assertSame(2, $preview['general']['msgs']);
+        $this->assertSame(['emotion', 'heroes', 'next'], array_keys($preview));
         $this->assertSame('Аня Т.', $preview['heroes']['top'][0]['n']);
-        $this->assertSame('Боря Т.', $preview['heroes']['curious']['n']);
-        $this->assertSame(1, $preview['next']['open']);
+        $this->assertNull($preview['heroes']['first']); // первый верный ответ — тоже Аня
+        $this->assertSame(['n' => 'Боря Т.', 'c' => 1], $preview['heroes']['curious']);
         $this->as($a, 'GET', 'live-chat.summary')->assertForbidden();
+        // Вопросы без ответа — списком только команде, во вкладке «Итоги».
+        $this->assertCount(3, app(\App\Service\LiveChat\LiveChatRoom::class)->stats($this->lesson)['open']);
 
         $this->as($this->admin, 'POST', 'live-chat.summary.send', ['blocks' => ['general', 'heroes', 'me'], 'note' => 'Молодцы!'])->assertOk();
         $card = collect($this->feed($a)['msgs'])->firstWhere('text', 'Молодцы!')['card'];
-        $this->assertSame(['general', 'heroes'], array_keys($card['blocks']));
-        $this->assertSame(['msgs' => 1, 'answers' => 1, 'corm' => 1, 'yes' => 0, 'votes' => 0], $card['mine']);
+        $this->assertSame(['heroes'], array_keys($card['blocks'])); // старый блок «general» больше не принимается
+        $this->assertSame(['answers' => 1, 'corm' => 1, 'yes' => 0, 'votes' => 0], $card['mine']);
         $this->assertSame(0, collect($this->feed($b)['msgs'])->firstWhere('text', 'Молодцы!')['card']['mine']['answers']);
         // у команды личной строки нет
         $this->assertArrayNotHasKey('mine', collect($this->feed($this->admin)['msgs'])->firstWhere('text', 'Молодцы!')['card']);
@@ -232,8 +237,12 @@ class LiveChatRoomTest extends TestCase
         $this->as($a, 'POST', 'live-chat.quiet', ['minutes' => 5])->assertForbidden();
 
         $this->as($a, 'POST', 'live-chat.send', ['text' => 'привет'])->assertStatus(422)->assertJsonPath('error', 'quiet');
-        $this->as($a, 'POST', 'live-chat.send', ['text' => 'А это будет на ЕГЭ?', 'question' => true])->assertOk();
-        $this->as($this->admin, 'POST', 'live-chat.send', ['text' => 'Тишина, работаем'])->assertOk();
+        $q = $this->as($a, 'POST', 'live-chat.send', ['text' => 'А это будет на ЕГЭ?', 'question' => true])->assertOk()->json('msg');
+        $t = $this->as($this->admin, 'POST', 'live-chat.send', ['text' => 'Тишина, работаем'])->assertOk()->json('msg');
+        // в тишине ученик отвечает в ветке вопроса, но не под обычным сообщением
+        $b = $this->student('Боря');
+        $this->as($b, 'POST', 'live-chat.send', ['text' => 'Будет, 100%', 'thread' => $q['id']])->assertOk();
+        $this->as($b, 'POST', 'live-chat.send', ['text' => 'ок', 'thread' => $t['id']])->assertStatus(422)->assertJsonPath('error', 'quiet');
 
         $room = $this->feed($a, 0, true)['room'];
         $this->assertNotNull($room['quietUntil']);
@@ -248,7 +257,7 @@ class LiveChatRoomTest extends TestCase
         $this->getJson(route('live-chat.stats', $this->lesson).'?k='.$k($a))->assertForbidden();
         $stats = $this->getJson(route('live-chat.stats', $this->lesson).'?k='.$k($this->admin))->assertOk()->json();
         $this->assertSame(1, $stats['questions']);
-        $this->assertSame([['name' => 'Аня Т.', 'c' => 2]], $stats['top']);
+        $this->assertSame(['name' => 'Аня Т.', 'c' => 2], $stats['top'][0]); // дальше — Боря с ответом в ветке
     }
 
     public function test_student_report_shows_chat_activity(): void

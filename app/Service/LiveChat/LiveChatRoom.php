@@ -230,17 +230,18 @@ class LiveChatRoom
      *
      * @param  list<string>|null  $options
      */
-    public function startPoll(Lesson $lesson, User $by, ?array $options = null, ?string $question = null): void
+    public function startPoll(Lesson $lesson, User $by, ?array $options = null, ?string $question = null, ?int $seconds = null): void
     {
         $chat = $this->chat->chatFor($lesson);
-        $this->chat->mutate($chat, function () use ($lesson, $by, $options, $question) {
+        $seconds = $seconds ?: $this->cfg['poll_seconds'];
+        $this->chat->mutate($chat, function () use ($lesson, $by, $options, $question, $seconds) {
             ChatPoll::where('lesson_id', $lesson->id)->whereNull('closed_at')->update(['closed_at' => now()]);
             // Опрос важнее эмоций: висящие эмоции снимаются.
             ChatEmotion::where('lesson_id', $lesson->id)->where('ends_at', '>', now())->update(['ends_at' => now()]);
             ChatPoll::create([
                 'lesson_id' => $lesson->id, 'created_by' => $by->id,
                 'options' => $options ? array_values($options) : null, 'question' => $question ?: null,
-                'ends_at' => now()->addSeconds($this->cfg['poll_seconds']),
+                'ends_at' => now()->addSeconds($seconds),
             ]);
         });
     }
@@ -349,6 +350,10 @@ class LiveChatRoom
             'messages' => (clone $msgs)->count(),
             'questions' => (clone $msgs)->whereNull('thread_id')->where('is_question', true)->count(),
             'unanswered' => (clone $msgs)->whereNull('thread_id')->where('is_question', true)->whereNull('answered_at')->count(),
+            // Список — только команде: в итогах для учеников его нет (обещание «разберём» — решение преподавателя).
+            'open' => (clone $msgs)->whereNull('thread_id')->where('is_question', true)->whereNull('answered_at')
+                ->orderBy('id')->limit(30)->get(['id', 'author_name', 'body'])
+                ->map(fn ($m) => ['id' => $m->id, 'n' => $m->author_name, 'text' => mb_strimwidth((string) $m->body, 0, 120, '…')])->values(),
             'people' => (clone $msgs)->distinct()->count('user_id'),
             'top' => $top,
             'emotions' => $emotions,

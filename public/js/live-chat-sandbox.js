@@ -74,7 +74,8 @@
     opts = opts || {};
     if (mutedNow(uid)) return null;
     const u = users.get(uid);
-    if (uid !== V.id && !u.team && quietNow() && (!opts.q || opts.thread)) return null;
+    // тишина: в ленту — только вопросы, в ветке — только под вопросом (как на сервере)
+    if (uid !== V.id && !u.team && quietNow() && (opts.thread ? !(msgs.get(opts.thread) || {}).q : !opts.q)) return null;
     let th = opts.thread || null;
     if (th && (!msgs.get(th) || msgs.get(th).del)) return null;
     const m = { id: nextId++, uid, n: u.n, b: u.b || null, text, q: !!opts.q && !th, ans: false, ansTs: null, ts: now(), reply: opts.reply || null, th, del: false };
@@ -158,50 +159,42 @@
     let yes = 0;
     let votes = 0;
     polls.forEach((p) => { const x = p.votes.get(V.id); if (x && !p.options) { votes++; if (x.opt === 0) yes++; } });
-    return { msgs: mine.length, answers: got.length, corm: got.length, yes, votes };
+    return { answers: got.length, corm: got.length, yes, votes };
   }
   function buildSummary() {
     const live = Array.from(msgs.values()).filter((m) => !m.del && !m.card);
     const stud = live.filter((m) => !(users.get(m.uid) || {}).team);
-    const roots = live.filter((m) => !m.th);
-    const general = { min: Math.max(1, Math.round((now() - startedAt) * speed() / 60)), peak, msgs: live.length,
-      qs: roots.filter((m) => m.q).length, ans: roots.filter((m) => m.q && m.ans).length };
-    const rated = polls.filter((pl) => !pl.options).map((pl) => { const vs = Array.from(pl.votes.values()); return { at: pl.at, n: vs.length, yes: vs.filter((x) => x.opt === 0).length }; }).filter((x) => x.n);
-    const worst = rated.filter((x) => x.n >= 3 && x.yes < x.n).sort((a, b) => (b.n - b.yes) / b.n - (a.n - a.yes) / a.n)[0];
-    const pollsB = rated.length ? { n: rated.length, yes: Math.round(rated.reduce((a, x) => a + x.yes / x.n * 100, 0) / rated.length),
-      worst: worst ? { at: worst.at, no: Math.round((worst.n - worst.yes) / worst.n * 100) } : null } : null;
     const byCode = new Map();
     emotions.filter((e) => !e.withdrawn).forEach((e) => byCode.set(e.code, (byCode.get(e.code) || 0) + 1 + e.supports.size));
     const topEmo = Array.from(byCode.entries()).sort((a, b) => b[1] - a[1])[0];
     const emoInfo = topEmo ? (catalog.find((c) => c.code === topEmo[0]) || {}) : null;
-    const minutes = new Map();
-    stud.forEach((m) => { const k = Math.floor(m.ts / 60); minutes.set(k, (minutes.get(k) || 0) + 1); });
-    const hotM = Array.from(minutes.entries()).sort((a, b) => b[1] - a[1])[0];
     const rw = Array.from(rewards.entries()).sort((a, b) => a[0] - b[0]);
     const name = (uid) => (users.get(uid) || {}).n;
     const byUser = new Map();
     rw.forEach(([id, r]) => { const m = msgs.get(id); if (m) byUser.set(m.uid, (byUser.get(m.uid) || 0) + r.c); });
+    // Один человек — одна награда (как в LiveChatSummary::heroes).
+    const taken = new Set();
+    const podium = Array.from(byUser.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    podium.forEach(([uid]) => taken.add(uid));
+    const firstMsg = rw.length ? msgs.get(rw[0][0]) : null;
+    const firstUid = firstMsg && !taken.has(firstMsg.uid) ? firstMsg.uid : null;
+    if (firstUid) taken.add(firstUid);
     const curious = new Map();
     stud.filter((m) => m.q && !m.th).forEach((m) => curious.set(m.uid, (curious.get(m.uid) || 0) + 1));
-    const cur = Array.from(curious.entries()).sort((a, b) => b[1] - a[1])[0];
+    const cur = Array.from(curious.entries()).sort((a, b) => b[1] - a[1]).find(([uid]) => !taken.has(uid));
+    if (cur) taken.add(cur[0]);
     const soulMap = new Map();
     stud.forEach((m) => { const r = rx.get(m.id); if (r) r.forEach((set) => set.forEach((uid) => { if (uid !== m.uid) soulMap.set(m.uid, (soulMap.get(m.uid) || 0) + 1); })); });
-    const soul = Array.from(soulMap.entries()).sort((a, b) => b[1] - a[1])[0];
-    const firstMsg = rw.length ? msgs.get(rw[0][0]) : null;
+    const soul = Array.from(soulMap.entries()).sort((a, b) => b[1] - a[1]).find(([uid, c]) => c >= 2 && !taken.has(uid));
     return {
-      general,
-      polls: pollsB,
       emotion: topEmo ? { code: topEmo[0], e: emoInfo.e, label: emoInfo.label, img: emoInfo.img, c: topEmo[1] } : null,
-      hot: hotM && hotM[1] >= 3 ? { at: hotM[0] * 60, c: hotM[1] } : null,
-      corm: rw.length ? { c: rw.reduce((a, [, r]) => a + r.c, 0), n: rw.length } : null,
       heroes: {
-        top: Array.from(byUser.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([uid, c]) => ({ n: name(uid), c })),
-        first: firstMsg ? { n: name(firstMsg.uid) } : null,
+        top: podium.map(([uid, c]) => ({ n: name(uid), c })),
+        first: firstUid ? { n: name(firstUid) } : null,
         curious: cur ? { n: name(cur[0]), c: cur[1] } : null,
-        soul: soul && soul[1] >= 2 ? { n: name(soul[0]), c: soul[1] } : null,
+        soul: soul ? { n: name(soul[0]), c: soul[1] } : null,
       },
-      next: { hw: { title: 'Типы обществ. Задание 6', due: now() + 2 * 86400, url: '#' }, lesson: { ts: now() + 3 * 86400 },
-        open: roots.filter((m) => m.q && !m.ans).length },
+      next: { hw: { title: 'Типы обществ. Задание 6', due: now() + 2 * 86400, url: '#' }, lesson: { ts: now() + 3 * 86400 } },
     };
   }
 
@@ -296,7 +289,9 @@
         sent.set(V.id, hist);
       }
       const thread = data.thread || null;
-      if (!V.team && quietNow() && (!data.question || thread)) return json({ error: 'quiet', message: 'Сейчас тишина — можно только задать вопрос преподавателю' }, 422);
+      if (!V.team && quietNow() && (thread ? !(msgs.get(thread) || {}).q : !data.question)) {
+        return json({ error: 'quiet', message: thread ? 'Сейчас тишина — отвечать можно только на вопросы' : 'Сейчас тишина — можно только задать вопрос преподавателю' }, 422);
+      }
       if (thread && (!msgs.get(thread) || msgs.get(thread).del)) return json({ error: 'thread', message: 'Сообщение, на которое вы отвечаете, удалено' }, 422);
       const quote = data.reply_to && msgs.get(data.reply_to) && msgs.get(data.reply_to).th === thread ? data.reply_to : null;
       m = add(V.id, text, { thread, reply: thread ? quote : null, q: !V.team && !!data.question });
@@ -406,7 +401,7 @@
     }
     if (path === 'poll') {
       if (!V.admin) return json({ error: 'forbidden' }, 403);
-      if (method === 'DELETE') closePoll(); else startPoll(data.options || null, data.question || null);
+      if (method === 'DELETE') closePoll(); else startPoll(data.options || null, data.question || null, Number(data.seconds) || null);
       return json({ ok: true });
     }
     if (path === 'break' || path === 'quiet') {
@@ -451,16 +446,17 @@
     ver++;
     return null;
   }
-  function startPoll(options, q) {
+  function startPoll(options, q, seconds) {
     polls.forEach((p) => { if (!p.closed) p.closed = now(); });
     emotions.forEach((e) => { if (e.ends > now()) e.ends = now(); }); // опрос важнее эмоций
-    const p = { id: pollId++, at: now(), ends: now() + SC.pollSeconds, closed: null, options, q, votes: new Map() };
+    const dur = seconds || SC.pollSeconds;
+    const p = { id: pollId++, at: now(), ends: now() + dur, closed: null, options, q, votes: new Map() };
     polls.push(p);
     ver++;
     free().forEach((w) => {
       // «Пон» — чаще (72 %), в остальных опросах — первый вариант чуть популярнее.
       const opt = options ? (Math.random() < 0.45 ? 0 : Math.floor(Math.random() * options.length)) : (Math.random() < 0.72 ? 0 : 1);
-      if (Math.random() < 0.85) later(rnd(2, SC.pollSeconds - 4), () => votePoll(w, opt));
+      if (Math.random() < 0.85) later(rnd(2, Math.min(dur, 40) - 4), () => votePoll(w, opt));
     });
   }
   function closePoll() {
@@ -485,6 +481,7 @@
     return {
       online, messages: live.length, people: new Set(live.map((m) => m.uid)).size,
       questions: roots.filter((m) => m.q).length, unanswered: roots.filter((m) => m.q && !m.ans).length, top,
+      open: roots.filter((m) => m.q && !m.ans).slice(0, 30).map((m) => ({ id: m.id, n: (users.get(m.uid) || {}).n, text: (m.text || '').slice(0, 120) })),
       polls: polls.slice().reverse().map(pollOut),
       emotions: emotions.filter((e) => !e.withdrawn).reverse().map((e) => {
         const c = catalog.find((x) => x.code === e.code) || {};

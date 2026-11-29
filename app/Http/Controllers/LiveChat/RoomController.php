@@ -117,10 +117,13 @@ class RoomController extends Controller
             'options' => ['nullable', 'array', 'min:2', 'max:4'],
             'options.*' => ['required', 'string', 'max:40'],
             'question' => ['nullable', 'string', 'max:120'],
+            // сколько идёт голосование: у учеников разная задержка эфира
+            'seconds' => ['nullable', 'integer', 'min:10', 'max:300'],
         ]);
         $options = isset($data['options']) ? array_map(fn ($o) => trim($o), $data['options']) : null;
 
-        return $this->run(fn () => $this->room->startPoll($lesson, $request->user(), $options, isset($data['question']) ? trim($data['question']) : null));
+        return $this->run(fn () => $this->room->startPoll($lesson, $request->user(), $options,
+            isset($data['question']) ? trim($data['question']) : null, $data['seconds'] ?? null));
     }
 
     public function closePoll(Request $request, Lesson $lesson)

@@ -187,7 +187,7 @@
     // (повторно — забрать). На эфире так быстрее, чем меню на каждом ответе.
     let rewardBtn = null;
     if (S.me.team && !isReplay && cfg.url.reward) {
-      rewardBtn = btn('lc-cbtn', '🐟 Награждать', () => setRewardMode(!S.rewardMode));
+      rewardBtn = btn('lc-cbtn', '🐟 Наградить', () => setRewardMode(!S.rewardMode));
       rewardBtn.title = 'Нажимайте на верные ответы учеников — каждому +' + 1 + ' корм';
       consoleBar.append(rewardBtn);
     }
@@ -234,7 +234,10 @@
     replyBar.hidden = true;
     const qTag = el('div', 'lc-qmode');
     qTag.hidden = true;
-    qTag.append(el('span', '', '❓ Вопрос преподавателю'), btn('lc-x', '✕', () => setQuestion(false)));
+    // Во время «Тишины» вопрос включён принудительно (applyRoom): вместо крестика —
+    // причина, плашка над лентой при открытой клавиатуре скрыта.
+    const qText = el('span', '', '❓ Вопрос преподавателю');
+    qTag.append(qText, btn('lc-x', '✕', () => setQuestion(false)));
     const notice = el('div', 'lc-notice');
     notice.hidden = true;
     const row = el('div', 'lc-row');
@@ -418,9 +421,17 @@
       S.threads.forEach((t) => t.forEach(add));
       return out;
     }
+    const isMe = (n) => !!(n && S.me.name && n.toLowerCase() === S.me.name.toLowerCase());
+    // Имена героев в карточке итогов — тоже упоминания (в тексте сообщения их нет).
+    function heroNames(card) {
+      const h = card && card.type === 'summary' && card.blocks && card.blocks.heroes;
+      if (!h) return [];
+      return (h.top || []).map((t) => t.n).concat([h.first, h.curious, h.soul].filter(Boolean).map((x) => x.n));
+    }
     function mentionsMe(m) {
-      if (!m || m.uid === S.me.id || !m.text || !S.me.name) return false;
-      return m.text.toLowerCase().includes('@' + S.me.name.toLowerCase());
+      if (!m || m.uid === S.me.id || !S.me.name) return false;
+      if (m.card) return heroNames(m.card).some(isMe);
+      return !!m.text && m.text.toLowerCase().includes('@' + S.me.name.toLowerCase());
     }
     const escRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     function textWithMentions(text) {
@@ -650,6 +661,9 @@
       const rootId = m.th || m.id;
       const rootMsg = m.th ? findMsg(m.th) : m;
       if (!rootMsg) return;
+      // «Тишина»: отвечать можно только в ветке вопроса (как на сервере) —
+      // говорим сразу, а не после набора текста
+      if (S.quietForced && !rootMsg.q) { toast('Сейчас тишина — отвечать можно только на вопросы'); return; }
       expand(rootId, false);
       setTarget(rootMsg, m.th ? m : null);
     }
@@ -1143,6 +1157,8 @@
       ], true);
     }
     function setQuestion(on) {
+      // во время «Тишины» вопрос не выключается (после отправки — тоже)
+      if (!on && S.quietForced && !S.target) on = true;
       S.question = on && !S.target;
       qTag.hidden = !S.question;
       clip.classList.toggle('is-on', S.question);
@@ -1289,7 +1305,7 @@
         const keep = new Map(Array.from(blk.querySelectorAll(':scope > .lc-msg')).map((x) => [Number(x.dataset.id), x]));
         const nodes = items.map((m) => (keep.has(m.id) ? morph(keep.get(m.id), renderMsg(m, 'thread')) : renderMsg(m, 'thread')));
         const foot = el('div', 'lc-thread-foot');
-        if (canWriteNow()) foot.append(btn('lc-link', 'Ответить', () => { const r = S.msgs.get(id) || S.qOnly.get(id); if (r) { setTarget(r, null); } }));
+        if (canWriteNow()) foot.append(btn('lc-link', 'Ответить', () => { const r = S.msgs.get(id) || S.qOnly.get(id); if (r) replyTo(r); }));
         foot.append(btn('lc-link lc-link--muted', 'Свернуть ответы', () => collapse(id)));
         if (!items.length) nodes.push(el('div', 'lc-thread-empty', S.threads.has(id) ? 'Ответов пока нет' : 'Загружаю…'));
         blk.replaceChildren(...nodes, foot);
@@ -1306,7 +1322,7 @@
       root.classList.toggle('is-reward', on);
       if (rewardBtn) {
         rewardBtn.classList.toggle('is-on', on);
-        rewardBtn.textContent = on ? '🐟 Награждаю · выкл' : '🐟 Награждать';
+        rewardBtn.textContent = on ? '🐟 Награждаю · выкл' : '🐟 Наградить';
       }
       if (on) toast('Нажимайте на верные ответы — каждому +1 корм');
     }
@@ -1415,26 +1431,6 @@
         c.append(x);
       };
       const line = (text) => el('div', 'lc-sum-row', text);
-      const g = B.general;
-      if (g) {
-        const parts = [];
-        if (g.min) parts.push('⏱ ' + g.min + ' мин');
-        if (g.peak) parts.push('👥 до ' + g.peak + ' в эфире');
-        parts.push('💬 ' + g.msgs + ' ' + plural(g.msgs, 'сообщение', 'сообщения', 'сообщений'));
-        if (g.qs) parts.push('❓ ' + g.qs + ' ' + plural(g.qs, 'вопрос', 'вопроса', 'вопросов') + (g.ans ? ', ' + g.ans + ' с ответом' : ''));
-        const chips = el('div', 'lc-sum-chips');
-        parts.forEach((t) => chips.append(el('span', 'lc-sum-chip', t)));
-        sec('📌', 'Урок в цифрах', chips);
-      }
-      const p = B.polls;
-      if (p) {
-        const bar = el('div', 'lc-sum-bar');
-        const y = el('i');
-        y.style.width = p.yes + '%';
-        bar.append(y);
-        sec('👍', 'Пон / Не пон', line('В среднем ' + p.yes + '% «пон» за ' + p.n + ' ' + plural(p.n, 'опрос', 'опроса', 'опросов')), bar,
-          p.worst ? line('Сложнее всего было в ' + hhmm(p.worst.at) + ' — ' + p.worst.no + '% «не пон»') : null);
-      }
       const e = B.emotion;
       if (e) {
         const r = el('div', 'lc-sum-row lc-sum-emo');
@@ -1443,20 +1439,21 @@
         r.append(img, el('b', '', info.label || e.label), el('span', '', '× ' + e.c));
         sec('🎭', 'Эмоция урока', r);
       }
-      if (B.hot) sec('🔥', 'Самый жаркий момент', line(hhmm(B.hot.at) + ' — ' + B.hot.c + ' сообщений и эмоций за минуту'));
-      if (B.corm) sec('🐟', 'Корм', line('Раздали ' + B.corm.c + ' корма за ' + B.corm.n + ' ' + plural(B.corm.n, 'верный ответ', 'верных ответа', 'верных ответов')));
       const h = B.heroes;
       if (h) {
         const rows = [];
         const medals = ['🥇', '🥈', '🥉'];
+        // Герои — через @: у них загорается «@ Вас упомянули» (см. mentionsMe).
+        const at = (n) => el('span', 'lc-at' + (isMe(n) ? ' is-me' : ''), '@' + n);
+        const hero = (pre, n, post) => { const r = el('div', 'lc-sum-row'); r.append(document.createTextNode(pre), at(n), document.createTextNode(post || '')); return r; };
         if (h.top && h.top.length) {
           const podium = el('div', 'lc-sum-podium');
-          h.top.forEach((t, i) => { const x = el('div', 'lc-sum-place'); x.append(el('span', 'lc-sum-medal', medals[i]), el('b', '', t.n), el('span', '', '+' + t.c)); podium.append(x); });
+          h.top.forEach((t, i) => { const x = el('div', 'lc-sum-place'); x.append(el('span', 'lc-sum-medal', medals[i]), at(t.n), el('span', '', '+' + t.c)); podium.append(x); });
           rows.push(podium);
         }
-        if (h.first) rows.push(line('⚡ Первый верный ответ — ' + h.first.n));
-        if (h.curious) rows.push(line('🧐 Самый любопытный — ' + h.curious.n + ' (' + h.curious.c + ' ' + plural(h.curious.c, 'вопрос', 'вопроса', 'вопросов') + ')'));
-        if (h.soul) rows.push(line('💛 Душа чата — ' + h.soul.n + ' (' + h.soul.c + ' ' + plural(h.soul.c, 'реакция', 'реакции', 'реакций') + ')'));
+        if (h.first) rows.push(hero('⚡ Первый верный ответ — ', h.first.n));
+        if (h.curious) rows.push(hero('🧐 Самый любопытный — ', h.curious.n, ' (' + h.curious.c + ' ' + plural(h.curious.c, 'вопрос', 'вопроса', 'вопросов') + ')'));
+        if (h.soul) rows.push(hero('💛 Душа чата — ', h.soul.n, ' (' + h.soul.c + ' ' + plural(h.soul.c, 'реакция', 'реакции', 'реакций') + ')'));
         sec('🏆', 'Герои урока', ...rows);
       }
       const nx = B.next;
@@ -1474,29 +1471,26 @@
           rows.push(r);
         }
         if (nx.lesson) rows.push(line('📅 Следующий урок — ' + dayTime(nx.lesson.ts)));
-        if (nx.open) rows.push(line('❗ ' + nx.open + ' ' + plural(nx.open, 'вопрос', 'вопроса', 'вопросов') + ' без ответа — разберём в следующий раз'));
         sec('➡️', 'Что дальше', ...rows);
       }
+      // Личная строка: без числа сообщений (подталкивало спамить); пустая — не показываем.
       const me = card.mine;
-      if (me || preview === 'me') {
+      const meParts = [];
+      if (me) {
+        if (me.answers) meParts.push(me.answers + ' ' + plural(me.answers, 'верный ответ', 'верных ответа', 'верных ответов'));
+        if (me.corm) meParts.push('+' + me.corm + ' корма');
+        if (me.votes) meParts.push('пон ' + me.yes + ' из ' + me.votes);
+      }
+      if (meParts.length || preview === 'me') {
         const x = el('div', 'lc-sum-me');
-        if (me) {
-          const parts = [me.msgs + ' ' + plural(me.msgs, 'сообщение', 'сообщения', 'сообщений')];
-          if (me.answers) parts.push(me.answers + ' ' + plural(me.answers, 'верный ответ', 'верных ответа', 'верных ответов'));
-          if (me.corm) parts.push('+' + me.corm + ' корма');
-          if (me.votes) parts.push('пон ' + me.yes + ' из ' + me.votes);
-          x.append(el('b', '', 'Вы: '), document.createTextNode(parts.join(' · ')));
-        } else {
-          x.append(el('b', '', 'Вы: '), document.createTextNode('у каждого ученика — своя строка: сообщения, верные ответы, корм, «пон»'));
-        }
+        x.append(el('b', '', 'Вы: '), document.createTextNode(meParts.length ? meParts.join(' · ') : 'у каждого ученика — своя строка: верные ответы, корм, «пон»'));
         c.append(x);
       }
       return c;
     }
 
     // ── Итоги урока: окно отправки (админ) ───────────────────────
-    const SUM_BLOCKS = [['general', 'Урок в цифрах'], ['polls', 'Пон / Не пон'], ['emotion', 'Эмоция урока'], ['hot', 'Самый жаркий момент'],
-      ['corm', 'Корм'], ['heroes', 'Герои урока'], ['next', 'Что дальше'], ['me', 'Личная строка каждому ученику']];
+    const SUM_BLOCKS = [['emotion', 'Эмоция урока'], ['heroes', 'Герои урока'], ['next', 'Что дальше'], ['me', 'Личная строка каждому ученику']];
     async function openSummary() {
       closeMenus();
       let data;
@@ -1591,6 +1585,7 @@
       S.target = null;
       replyBar.hidden = true;
       replyBar.classList.remove('is-gone');
+      if (S.quietForced) setQuestion(true); // тишина: из ветки — обратно в режим вопроса
       setTimeout(release, 0);
     }
 
@@ -2800,10 +2795,35 @@
     function pollMenu(anchor) {
       if (S.poll && S.poll.active && left(S.poll.ends)) { pollRequest('DELETE', url('pollClose')); return; }
       popMenu(anchor, [
-        ['👍 Пон / Не пон', () => pollRequest('POST', url('pollStart'))],
-        ['1️⃣ 1 или 2', () => pollRequest('POST', url('pollStart'), { options: ['1', '2'] })],
+        ['👍 Пон / Не пон', () => pollRequest('POST', url('pollStart'), { seconds: pollSec() })],
+        ['1️⃣ 1 или 2', () => pollRequest('POST', url('pollStart'), { options: ['1', '2'], seconds: pollSec() })],
         ['✏️ Свой опрос…', () => customPoll()],
       ]);
+      const menu = document.querySelector('.lc-menu');
+      if (menu) menu.prepend(pollDurRow());
+    }
+    // Сколько идёт голосование — выбирает преподаватель: у учеников разная
+    // задержка эфира, кто-то увидит вопрос на 20–30 с позже. Выбор помнится.
+    const POLL_DURS = [[30, '30 с'], [60, '1 мин'], [120, '2 мин'], [180, '3 мин'], [300, '5 мин']];
+    function pollSec() {
+      let s = 0;
+      try { s = Number(localStorage.getItem('lc-poll-sec')) || 0; } catch (e) { /* приватный режим */ }
+      return POLL_DURS.some(([v]) => v === s) ? s : (cfg.pollSeconds || 30);
+    }
+    function pollDurRow() {
+      const row = el('div', 'lc-pdur');
+      row.append(el('span', 'lc-pdur-label', '⏱ Время'));
+      const draw = () => row.querySelectorAll('.lc-pdur-opt').forEach((b) => b.classList.toggle('is-on', Number(b.dataset.s) === pollSec()));
+      POLL_DURS.forEach(([v, label]) => {
+        const b = btn('lc-pdur-opt', label, () => {
+          try { localStorage.setItem('lc-poll-sec', String(v)); } catch (e) { /* приватный режим */ }
+          draw();
+        });
+        b.dataset.s = v;
+        row.append(b);
+      });
+      draw();
+      return row;
     }
     async function pollRequest(method, u, body) {
       const res = await api(method, u, body).catch(() => ({ ok: false, json: {} }));
@@ -2847,7 +2867,7 @@
           return;
         }
         start.disabled = true;
-        const ok = await pollRequest('POST', url('pollStart'), { options, question: q.value.trim() || null });
+        const ok = await pollRequest('POST', url('pollStart'), { options, question: q.value.trim() || null, seconds: pollSec() });
         start.disabled = false;
         if (ok) back.remove();
       });
@@ -2870,7 +2890,7 @@
       addOpt('');
       const foot = el('div', 'lc-modal-foot');
       foot.append(btn('lc-ghost', 'Отмена', () => back.remove()), start);
-      box.append(head, q, el('div', 'lc-modal-label', 'Варианты ответа'), list, addBtn, foot);
+      box.append(head, q, el('div', 'lc-modal-label', 'Варианты ответа'), list, addBtn, pollDurRow(), foot);
       back.append(box);
       back.addEventListener('click', (e) => { if (e.target === back) back.remove(); });
       document.body.append(back);
@@ -2904,6 +2924,7 @@
         S.quietForced = forced;
         if (forced) setQuestion(true); else setQuestion(false);
         qTag.querySelector('.lc-x').hidden = forced;
+        qText.textContent = forced ? '🤫 Тишина — можно только вопрос преподавателю' : '❓ Вопрос преподавателю';
       }
     }
 
@@ -2957,6 +2978,7 @@
       strip.hidden = !list.length;
       strip.classList.remove('is-poll', 'is-float');
       placeStrip();
+      if (voters && voters.pop.isConnected) { closeMenus(); voters = null; } // опрос ушёл с экрана
       if (!list.length) { strip.replaceChildren(); refreshEmoCard(); return; }
       // Эмоции по id — чтобы тающая полоска не начиналась заново при каждом опросе.
       const box = strip.querySelector(':scope > .lc-emos') || el('div', 'lc-emos');
@@ -3219,7 +3241,8 @@
       card._ring.style.strokeDashoffset = String(RING * (1 - left(P.ends) / dur));
       card._ring.parentNode.parentNode.hidden = !active;
       card._time.textContent = active ? String(left(P.ends)) : 'итог · ' + total + ' ' + plural(total, 'ответ', 'ответа', 'ответов');
-      card._count.textContent = active ? total + ' ' + plural(total, 'ответ', 'ответа', 'ответов') : '';
+      card._count.textContent = active || S.me.team ? total + ' ' + plural(total, 'ответ', 'ответа', 'ответов') : '';
+      if (S.me.team) card._count.title = 'Кто как ответил';
 
       const top = Math.max(0, ...V.opts.map((x) => x.c));
       const oneTop = V.opts.filter((x) => x.c === top).length === 1;
@@ -3241,6 +3264,31 @@
       card._no.textContent = 'Не пон: ' + noNames.join(', ');
       floatPoll(active, V.my);
       refreshEmoCard();
+      if (voters && voters.pop.isConnected) fillVoters(voters.pop);
+    }
+    // Команде: кто за какой вариант проголосовал. Окно обновляется вместе с
+    // опросом, пока открыто; опрос пропал — закрывается.
+    let voters = null; // {pop, id}
+    function votersPop(anchor) {
+      const pop = el('div', 'lc-pop lc-voters');
+      fillVoters(pop);
+      showPop(anchor, pop);
+      voters = pop.isConnected ? { pop, id: S.poll && S.poll.id } : null;
+    }
+    function fillVoters(pop) {
+      if (!S.poll || !pollVisible() || (voters && voters.pop === pop && voters.id !== S.poll.id)) { closeMenus(); voters = null; return; }
+      const V = pollView(S.poll);
+      pop.replaceChildren(btn('lc-pop-x', '×', () => closeMenus()));
+      V.opts.forEach((o) => {
+        const box = el('div', 'lc-voters-opt');
+        const h = el('div', 'lc-voters-h');
+        h.append(el('b', '', o.t), el('span', '', String(o.c)));
+        box.append(h);
+        const names = o.names || [];
+        box.append(names.length ? el('div', 'lc-voters-names', names.join(', ') + (o.c > names.length ? ' и ещё ' + (o.c - names.length) : ''))
+          : el('div', 'lc-voters-none', o.c ? o.c + ' без имён' : 'никто'));
+        pop.append(box);
+      });
     }
     // Чат свёрнут (телефон, чаще всего — горизонтальный вид поверх видео):
     // опрос всё равно показываем — карточкой над строкой чата, пока он идёт и
@@ -3261,7 +3309,8 @@
       card.classList.toggle('is-custom', !V.pon);
       const title = el('b', '', V.pon ? 'Пон или не пон?' : 'Опрос');
       const right = el('span', 'lc-poll-meta');
-      card._count = el('span', 'lc-poll-count');
+      // команде число ответов — кнопка: кто за какой вариант (votersPop)
+      card._count = S.me.team ? btn('lc-poll-count', '', () => votersPop(card._count)) : el('span', 'lc-poll-count');
       const ringBox = el('span', 'lc-poll-ring');
       ringBox.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="9" class="lc-ring-bg"/><circle cx="12" cy="12" r="9" class="lc-ring-fg" stroke-dasharray="' + RING + '"/></svg>';
       card._ring = ringBox.querySelector('.lc-ring-fg');
@@ -3393,7 +3442,10 @@
       if (S.me.admin && cfg.url.summary) parts.unshift(btn('lc-btn lc-stats-send', '📨 Отправить итоги в чат', () => openSummary()));
       if (d.top.length) parts.push(sec('Самые активные', ...d.top.map((t, i) => row((i + 1) + '. ' + t.name, String(t.c)))));
       if (d.polls.length) {
-        parts.push(sec('Опросы', ...d.polls.map((p) => {
+        // Средний «пон» — раньше был в итогах для учеников, теперь только здесь.
+        const rated = d.polls.filter((p) => p.kind !== 'custom' && p.yes + p.no > 0);
+        const avg = rated.length ? Math.round(rated.reduce((a, p) => a + p.yes / (p.yes + p.no) * 100, 0) / rated.length) : null;
+        parts.push(sec('Опросы', ...(avg === null ? [] : [row('В среднем «пон» за ' + rated.length + ' ' + plural(rated.length, 'опрос', 'опроса', 'опросов'), avg + '%')]), ...d.polls.map((p) => {
           if (p.kind === 'custom') {
             const V = pollView(p);
             const box = el('div', 'lc-stats-poll');
@@ -3418,6 +3470,13 @@
           box.append(row(hhmm(p.at) + (p.active ? ' · идёт' : ''), tot ? Math.round(p.yes / tot * 100) + '% пон · ' + tot : 'нет ответов'), bar);
           if (p.noNames.length) box.append(el('div', 'lc-stats-names', 'Не пон: ' + p.noNames.join(', ')));
           return box;
+        })));
+      }
+      if (d.open && d.open.length) {
+        parts.push(sec('Вопросы без ответа', ...d.open.map((q) => {
+          const r = btn('lc-stats-open', '', () => { setView('questions'); setTimeout(() => flash(q.id), 60); });
+          r.append(el('b', '', q.n), el('span', '', q.text));
+          return r;
         })));
       }
       if (d.emotions.length) parts.push(sec('Эмоции', ...d.emotions.map((e) => row(e.e + ' ' + e.label + ' · ' + e.n, '+' + e.c))));

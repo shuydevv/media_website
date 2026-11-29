@@ -249,9 +249,7 @@ class LiveChatService
         $this->assertCanWrite($u, $lesson, $state);
 
         $team = self::isTeam($u);
-        if (! $team && $chat->quiet_until && $chat->quiet_until->isFuture() && (! $question || $threadId || $replyTo)) {
-            throw new ChatRefused('quiet', 'Сейчас тишина — можно только задать вопрос преподавателю');
-        }
+        $quiet = ! $team && $chat->quiet_until && $chat->quiet_until->isFuture();
         $slow = ['slow' => false, 'wait' => 0];
         if (! $team) {
             $recent = ChatMessage::where('lesson_id', $lesson->id)->where('user_id', $u->id)
@@ -278,6 +276,13 @@ class LiveChatService
         }
         if ($reply && $root && ($reply->id === $root->id || (int) $reply->thread_id !== $root->id)) {
             $reply = null;
+        }
+        // «Тишина»: в общую ленту — только вопрос преподавателю; в ветке под
+        // вопросом отвечать можно (ученики помогают друг другу, лента не шумит).
+        if ($quiet && ($root ? ! $root->is_question : ! $question)) {
+            throw new ChatRefused('quiet', $root
+                ? 'Сейчас тишина — отвечать можно только на вопросы'
+                : 'Сейчас тишина — можно только задать вопрос преподавателю');
         }
 
         $msg = $this->change($chat, function ($v) use ($lesson, $u, $team, $text, $reply, $root, $question) {
