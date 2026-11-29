@@ -140,7 +140,7 @@
 .lc-jumps { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 6px; pointer-events: none; z-index: 4; }
 .lc-jumps[hidden] { display: none; }
 .lc-jump { pointer-events: auto; padding: 4px 10px; white-space: nowrap; border-radius: 999px; background: #dbeafe !important; color: #1e40af !important; font-size: 11px; font-weight: 500; box-shadow: 0 2px 8px rgba(30, 64, 175, .12); }
-.lc-jump--reply { background: #f59e0b !important; box-shadow: 0 4px 14px rgba(245, 158, 11, .35); }
+.lc-jump--reply { background: #e0e7ff !important; color: #3730a3 !important; box-shadow: 0 2px 8px rgba(55, 48, 163, .14); }
 .lc-jump[hidden] { display: none; }
 
 /* Поле ввода */
@@ -405,6 +405,18 @@ button.lc-tr { cursor: pointer; }
 .lc-ticker-count[hidden] { display: none; }
 .lc-host.is-folded { height: auto !important; min-height: 0 !important; }
 .lc-host.is-folded > .lc { position: static !important; min-height: 0; }
+/* Горизонтальный вид, чат свёрнут: эмоции — слева внизу поверх видео, на одной
+   линии со свёрнутым чатом справа (JS — placeStrip переносит полоску в блок с
+   видео; цвета и сброс кнопок — как внутри .lc) */
+.lc-layout > .lc-strip.is-out {
+  --lc-blue: #2563eb; --lc-blue-50: #eff6ff; --lc-blue-100: #dbeafe; --lc-blue-200: #bfdbfe; --lc-ink: #18181b; --lc-muted: #71717a; --lc-line: #e4e4e7;
+  position: absolute; left: 8px; bottom: 8px; z-index: 3; width: calc(100% - min(40%, 360px) - 32px); height: 36px;
+  display: flex; align-items: center; padding: 0 !important; background: none; border: 0; font-size: 14px; color: var(--lc-ink);
+}
+.lc-layout > .lc-strip.is-out[hidden] { display: none; }
+.lc-layout > .lc-strip.is-out .lc-emos { flex: 1; min-width: 0; }
+.lc-layout > .lc-strip.is-out .lc-emo { box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+.lc-layout > .lc-strip.is-out button { font: inherit; border: 0; cursor: pointer; }
 /* Опрос при свёрнутом чате — карточкой над строкой чата (JS — floatPoll) */
 .lc.is-folded > .lc-strip.is-float:not([hidden]) { display: block !important; order: -1; border-bottom: 1px solid #eef0f4; animation: lc-float-in .28s ease-out; }
 @keyframes lc-float-in { from { opacity: 0; transform: translateY(8px); } }
@@ -426,6 +438,19 @@ html.lc-landscape .lc-layout .lc-host.is-folded { top: auto; }
 html.lc-landscape .lc-layout .lc { min-height: 0; background: rgba(255, 255, 255, .86); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); border: 0; border-radius: 12px; }
 html.lc-landscape .lc-layout .lc-head, html.lc-landscape .lc-layout .lc-composer, html.lc-landscape .lc-layout .lc-pin { background: rgba(248, 250, 252, .7); }
 html.lc-landscape .lc-layout .lc-msg.is-team { background: rgba(239, 246, 255, .8); }
+/* Страница под видео не прокручивается вовсе (в Safari overflow не держит
+   прокрутку пальцем, а прокрученная страница сдвигала места нажатий), щипок
+   страницы выключен — приближает видео лупа (live-chat.js, setLupa). */
+html.lc-landscape:not(.lc-rotated) body { position: fixed; top: 0; left: 0; right: 0; }
+html.lc-landscape .lc-layout { touch-action: pan-x pan-y; }
+html.lc-landscape .lc-layout .lc-video { overflow: hidden; }
+.lc-lupa, .lc-lupa-pad { display: none; }
+html.lc-landscape .lc-lupa { display: grid; place-items: center; position: absolute; top: 10px; left: 10px; z-index: 3; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
+  background: rgba(15, 23, 42, .5); color: #fff; -webkit-tap-highlight-color: transparent; }
+html.lc-landscape .lc-lupa.is-on { background: rgba(255, 255, 255, .9); color: #0f172a; }
+html.lc-landscape .lc-lupa-pad:not([hidden]) { display: block; position: absolute; inset: 0; z-index: 2; touch-action: none; }
+.lc-lupa-hint { position: absolute; top: 14px; left: 56px; padding: 5px 10px; border-radius: 8px; background: rgba(15, 23, 42, .6); color: #fff; font-size: 12px; transition: opacity .4s; pointer-events: none; }
+.lc-lupa-hint.is-gone { opacity: 0; }
 /* Кнопка «Повернуть» на вертикальном телефоне (live-chat.js, setRotated): тот же
    горизонтальный вид, что при автоповороте. Повёрнута вся страница (body) на 90°
    по часовой — вместе с меню, листами и окнами чата, которые живут в body;

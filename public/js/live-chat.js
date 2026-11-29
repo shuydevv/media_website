@@ -297,7 +297,8 @@
       if (hostEl) hostEl.classList.toggle('is-folded', on);
       fold.title = on ? 'Развернуть чат' : 'Свернуть чат';
       try { localStorage.setItem('lc-folded', on ? '1' : ''); } catch (e) { /* приватный режим */ }
-      if (S.poll) renderStrip(); // опрос — карточкой над свёрнутым чатом или обратно на место
+      // опрос — карточкой над свёрнутым чатом, эмоции — слева внизу (или обратно)
+      if (S.poll || S.emo.length) renderStrip();
       if (!on) {
         unreadFolded = 0;
         tickerCount.hidden = true;
@@ -1648,7 +1649,7 @@
       const cur = findMsg(m.id);
       if (cur) refresh(Object.assign({}, cur, { text, ed: true }));
       cancelEdit();
-      if (touch) { backToRotated = rotBack; input.blur(); }
+      if (touch) input.blur();
       poll(true);
     }
     // Последнее своё сообщение, которое ещё можно поправить.
@@ -1694,7 +1695,7 @@
         if (target) { input.value = ''; autosize(); }
         saveDraft();
         // телефон: после отправки клавиатура убирается, повёрнутый вид возвращается
-        if (touch) { backToRotated = rotBack; input.blur(); }
+        if (touch) input.blur();
         clearTarget();
         if (payload.question) setQuestion(false);
       }
@@ -1980,9 +1981,21 @@
     const host = root.closest('.lc-host');
     let pinned = false;
     // Печатали из повёрнутого вида (поворот снят на время набора) — после
-    // отправки повернуть обратно: rotBack — был поворот, backToRotated — пора.
+    // клавиатура закрылась — повернуть обратно, отправлено сообщение или нет.
+    // Открыто меню скрепки, лист или окно — ждём, пока закроют (поворот их
+    // закрыл бы), и пока поле снова не в фокусе.
     let rotBack = false;
-    let backToRotated = false;
+    let rotBackTimer = 0;
+    function tryRotBack() {
+      clearTimeout(rotBackTimer);
+      if (!rotBack || document.activeElement === input) return;
+      if (sheetEl || document.querySelector('.lc-menu, .lc-modal')) {
+        rotBackTimer = setTimeout(tryRotBack, 400);
+        return;
+      }
+      rotBack = false;
+      setRotated(true);
+    }
     function layoutPin() {
       if (!pinned) return;
       const vv = window.visualViewport;
@@ -2034,10 +2047,7 @@
         if (document.activeElement === input) return;
         document.body.classList.remove('lc-typing');
         unpinLayout();
-        if (backToRotated) {
-          backToRotated = rotBack = false;
-          setRotated(true);
-        }
+        tryRotBack();
       }, 200);
     });
     if (window.visualViewport && touch) {
@@ -2578,7 +2588,6 @@
     // браузерах считается от другой высоты, и низ чата уезжал за экран.
     function landFit() {
       if (!layout || pinned) return;
-      if (zoomed()) return; // щипок: раскладку не пересчитываем, см. zoomFix()
       const vv = window.visualViewport;
       const bs = document.body.style;
       if (rotated) {
@@ -2606,8 +2615,19 @@
       if (!layout) return;
       const wide = landscape.matches || rotated;
       document.documentElement.classList.toggle('lc-landscape', wide);
+      placeStrip();
+      // Страница под видео зафиксирована (CSS: body fixed) — без прокрутки:
+      // в Safari прокрученная под fixed-блоком страница сдвигала места нажатий,
+      // и кнопки «не нажимались».
+      if (wide) window.scrollTo(0, 0);
       landFit();
-      if (!wide) layout.scrollIntoView({ block: 'start' });
+      // Размер экрана после поворота браузер отдаёт не сразу (панели адреса
+      // прячутся позже) — без повторной подгонки внизу оставалась пустая полоса.
+      [150, 450, 1000].forEach((t) => setTimeout(landFit, t));
+      if (!wide) {
+        setLupa(false);
+        layout.scrollIntoView({ block: 'start' });
+      }
     }
     if (landscape.addEventListener) landscape.addEventListener('change', onOrient);
 
@@ -2644,32 +2664,104 @@
     // страница; раскладка остаётся прежней (landFit её не пересчитывает), а
     // колонку чата уменьшаем обратно и держим на её месте видимой области —
     // на экране чат не меняется, приближается только видео.
-    function zoomed() { return !!window.visualViewport && window.visualViewport.scale > 1.01; }
-    let zoomOn = false;
-    function zoomFix() {
-      if (!layout || !host) return;
-      const wide = document.documentElement.classList.contains('lc-landscape');
-      if (!wide || !zoomed()) {
-        if (zoomOn) { zoomOn = false; host.style.transform = host.style.transformOrigin = ''; landFit(); }
-        return;
-      }
-      const vv = window.visualViewport;
-      if (!zoomOn) { zoomOn = true; closeMenus(); closeSheet(); }
-      // левый верхний угол видимой области в координатах блока с видео
-      let x, y;
-      if (isRot()) {
-        x = vv.offsetTop;
-        y = rotW - (vv.offsetLeft + vv.width);
-      } else {
-        x = vv.offsetLeft;
-        y = vv.offsetTop - (parseFloat(layout.style.top) || 0);
-      }
-      host.style.transformOrigin = (-host.offsetLeft) + 'px ' + (-host.offsetTop) + 'px';
-      host.style.transform = 'translate(' + x + 'px, ' + y + 'px) scale(' + (1 / vv.scale) + ')';
+    // ── Лупа: приблизить видео в горизонтальном виде ──
+    // Плеер Kinescope — чужая страница во фрейме и сам запрещает щипок, а жесты
+    // над фреймом до нас не доходят. Кнопка-лупа кладёт поверх плеера прозрачный
+    // слой: два пальца — приблизить, один — двигать, двойное касание — ×2.5 /
+    // обратно. Масштабируется только фрейм, чат не меняется. Кнопки плеера в это
+    // время закрыты слоем — лупа (✕) возвращает обычный вид. Щипок страницы в
+    // горизонтальном виде выключен (CSS touch-action) — раскладка не прыгает.
+    const vbox = layout ? layout.querySelector('.lc-video') : null;
+    const Z = { on: false, s: 1, x: 0, y: 0 };
+    let lupaBtn = null, lupaPad = null, lupaHint = null;
+    const LUPA_IN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6M10.5 7.8v5.4M7.8 10.5h5.4"/></svg>';
+    const LUPA_OFF = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+    function lupaFrame() { return vbox ? vbox.querySelector('iframe') : null; }
+    function lupaApply() {
+      const W = vbox.clientWidth, H = vbox.clientHeight;
+      Z.s = Math.min(4, Math.max(1, Z.s));
+      Z.x = Math.min(0, Math.max(W - W * Z.s, Z.x));
+      Z.y = Math.min(0, Math.max(H - H * Z.s, Z.y));
+      const f = lupaFrame();
+      if (!f) return;
+      f.style.transformOrigin = '0 0';
+      f.style.transform = Z.s > 1 ? 'translate(' + Z.x + 'px, ' + Z.y + 'px) scale(' + Z.s + ')' : '';
     }
-    if (window.visualViewport && touch) {
-      window.visualViewport.addEventListener('resize', zoomFix);
-      window.visualViewport.addEventListener('scroll', zoomFix);
+    function setLupa(on) {
+      if (!lupaBtn) return;
+      Z.on = !!on;
+      lupaPad.hidden = !Z.on;
+      lupaBtn.classList.toggle('is-on', Z.on);
+      lupaBtn.innerHTML = Z.on ? LUPA_OFF : LUPA_IN;
+      const label = Z.on ? 'Обычный вид видео' : 'Приблизить видео';
+      lupaBtn.title = label;
+      lupaBtn.setAttribute('aria-label', label);
+      if (!Z.on) { Z.s = 1; Z.x = Z.y = 0; }
+      lupaApply();
+      if (Z.on) {
+        lupaHint.classList.remove('is-gone');
+        clearTimeout(lupaHint._t);
+        lupaHint._t = setTimeout(() => lupaHint.classList.add('is-gone'), 2500);
+      }
+    }
+    if (vbox && touch) {
+      lupaBtn = btn('lc-lupa', '', () => setLupa(!Z.on));
+      lupaPad = el('div', 'lc-lupa-pad');
+      lupaHint = el('div', 'lc-lupa-hint', 'Два пальца — приблизить, один — двигать');
+      lupaPad.append(lupaHint);
+      vbox.append(lupaPad, lupaBtn);
+      const pts = new Map();
+      let prev = null, lastTap = 0;
+      // точка в координатах блока с видео (в повёрнутом виде — тоже, см. rectOf)
+      const local = (e) => { const r = rectOf(vbox); return { x: ptX(e) - r.left, y: ptY(e) - r.top }; };
+      const snap = () => {
+        const p = Array.from(pts.values());
+        if (p.length >= 2) {
+          return { n: 2, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 };
+        }
+        return p.length ? { n: 1, x: p[0].x, y: p[0].y } : null;
+      };
+      lupaPad.addEventListener('pointerdown', (e) => {
+        lupaPad.setPointerCapture(e.pointerId);
+        pts.set(e.pointerId, local(e));
+        prev = snap();
+        if (pts.size === 1) {
+          const t = Date.now();
+          if (t - lastTap < 300) {
+            // двойное касание: приблизить к этой точке или вернуть
+            const p = local(e), ns = Z.s > 1 ? 1 : 2.5;
+            Z.x = p.x - (p.x - Z.x) * (ns / Z.s);
+            Z.y = p.y - (p.y - Z.y) * (ns / Z.s);
+            Z.s = ns;
+            lupaApply();
+            lastTap = 0;
+          } else lastTap = t;
+        }
+      });
+      lupaPad.addEventListener('pointermove', (e) => {
+        if (!pts.has(e.pointerId)) return;
+        pts.set(e.pointerId, local(e));
+        const cur = snap();
+        if (!cur || !prev || cur.n !== prev.n) { prev = cur; return; }
+        if (cur.n === 2) {
+          const ns = Math.min(4, Math.max(1, Z.s * cur.d / prev.d));
+          Z.x = cur.x - (prev.x - Z.x) * (ns / Z.s);
+          Z.y = cur.y - (prev.y - Z.y) * (ns / Z.s);
+          Z.s = ns;
+        } else {
+          Z.x += cur.x - prev.x;
+          Z.y += cur.y - prev.y;
+        }
+        lupaApply();
+        prev = snap();
+      });
+      const up = (e) => { pts.delete(e.pointerId); prev = snap(); };
+      lupaPad.addEventListener('pointerup', up);
+      lupaPad.addEventListener('pointercancel', up);
+      // Safari: свои жесты масштаба — не отдаём их странице
+      lupaPad.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+      lupaPad.addEventListener('gesturestart', (e) => e.preventDefault());
+      setLupa(false);
     }
     onOrient();
 
@@ -2827,15 +2919,29 @@
       return S.poll && (S.poll.active && left(S.poll.ends) > 0 || left(S.poll.hideAt) > 0);
     }
 
+    // Горизонтальный вид, чат свёрнут: эмоции — слева внизу поверх видео, на
+    // линии со свёрнутым чатом (CSS .lc-strip.is-out). Полоску переносим в блок
+    // с видео: внутри колонки чата она бы осталась справа. Опрос — не здесь, он
+    // карточкой над свёрнутым чатом (floatPoll).
+    function placeStrip() {
+      const out = !!layout && root.classList.contains('is-folded') && !strip.classList.contains('is-poll')
+        && document.documentElement.classList.contains('lc-landscape');
+      strip.classList.toggle('is-out', out);
+      if (out && strip.parentNode !== layout) layout.append(strip);
+      else if (!out && strip.parentNode !== root) root.insertBefore(strip, banner);
+    }
+
     function renderStrip() {
       if (isReplay) { strip.hidden = true; return; }
       if (pollVisible()) {
         renderPoll();
+        placeStrip();
         return;
       }
       const list = activeEmo();
       strip.hidden = !list.length;
       strip.classList.remove('is-poll', 'is-float');
+      placeStrip();
       if (!list.length) { strip.replaceChildren(); return; }
       // Эмоции по id — чтобы тающая полоска не начиналась заново при каждом опросе.
       const box = strip.querySelector(':scope > .lc-emos') || el('div', 'lc-emos');
