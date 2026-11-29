@@ -1994,6 +1994,9 @@
         return;
       }
       rotBack = false;
+      window.scrollTo(0, 0); // Safari оставляет страницу прокрученной после клавиатуры
+      // Поворачиваем сразу, хотя клавиатура ещё уезжает: размер повёрнутой
+      // страницы landFit возьмёт полный, запомненный до набора (rotFull).
       setRotated(true);
     }
     function layoutPin() {
@@ -2584,6 +2587,8 @@
     // Вертикальный телефон и «повёрнутый» вид по кнопке — см. setRotated() ниже.
     const portraitPhone = window.matchMedia('(hover: none) and (orientation: portrait) and (max-width: 520px)');
     let rotated = false;
+    let fitRetry = 0;
+    let rotFull = null; // полный размер экрана в повёрнутом виде {w, h}
     // Высота — по видимой области экрана: «inset: 0» у fixed в мобильных
     // браузерах считается от другой высоты, и низ чата уезжал за экран.
     function landFit() {
@@ -2593,13 +2598,23 @@
       if (rotated) {
         // повёрнута вся страница (CSS — .lc-rotated): её ширина — высота экрана
         // и наоборот; блок с видео — fixed внутри неё, на всю её площадь
-        const w = Math.round(vv ? vv.width : window.innerWidth);
-        const h = Math.round(vv ? vv.height : window.innerHeight);
+        let w = Math.round(vv ? vv.width : window.innerWidth);
+        let h = Math.round(vv ? vv.height : window.innerHeight);
+        // iPhone: после набора клавиатура уезжает дольше, чем длится blur, и
+        // видимая высота — примерно полэкрана; по ней страница ложилась на
+        // половину экрана. Пока высота не полная — берём полный размер,
+        // запомненный раньше (или высоту окна: клавиатура её не уменьшает),
+        // и пересчитываем, пока она не станет полной.
+        const short = h < screen.height * 0.7;
+        if (short) {
+          if (rotFull) { w = rotFull.w; h = rotFull.h; } else h = Math.max(h, window.innerHeight);
+        } else rotFull = { w, h };
         rotW = w;
         bs.left = w + 'px';
         bs.width = h + 'px';
         bs.height = w + 'px';
         layout.style.top = layout.style.height = layout.style.width = '';
+        if (short && fitRetry < 10) { fitRetry++; setTimeout(landFit, 300); } else if (!short) fitRetry = 0;
         return;
       }
       rotW = 0;
@@ -2934,7 +2949,7 @@
     function renderStrip() {
       if (isReplay) { strip.hidden = true; return; }
       if (pollVisible()) {
-        renderPoll();
+        renderPoll(); // опрос заменил эмоции — карточка эмоции закроется (refreshEmoCard)
         placeStrip();
         return;
       }
@@ -2942,7 +2957,7 @@
       strip.hidden = !list.length;
       strip.classList.remove('is-poll', 'is-float');
       placeStrip();
-      if (!list.length) { strip.replaceChildren(); return; }
+      if (!list.length) { strip.replaceChildren(); refreshEmoCard(); return; }
       // Эмоции по id — чтобы тающая полоска не начиналась заново при каждом опросе.
       const box = strip.querySelector(':scope > .lc-emos') || el('div', 'lc-emos');
       const keep = new Map(Array.from(box.children).map((x) => [Number(x.dataset.id), x]));
@@ -2982,6 +2997,7 @@
       Array.from(box.children).forEach((c) => { if (!ids.has(Number(c.dataset.id))) c.remove(); });
       nodes.forEach((b) => { if (b.parentNode !== box) box.append(b); });
       if (!box.isConnected) strip.replaceChildren(box);
+      refreshEmoCard();
     }
 
     // Нажатие на эмоцию — карточка: чья, кто поддержал и одна кнопка —
@@ -3048,16 +3064,47 @@
       setTimeout(() => f.remove(), 900);
     }
 
+    // Открытая карточка эмоции обновляется на месте с каждым опросом: пока
+    // она открыта, могли прийти поддержки (иначе висело «Пока никто не
+    // поддержал»). Эмоция исчезла — карточка закрывается.
+    let emoCard = null; // {chip, pop, sig}
+    const emoSig = (x) => JSON.stringify([x.c, x.names || [], !!x.mine]);
+    function refreshEmoCard() {
+      if (!emoCard) return;
+      const { chip, pop } = emoCard;
+      if (!pop.isConnected) { emoCard = null; return; }
+      if (!chip.isConnected || !chip._e) { closeMenus(); emoCard = null; return; }
+      const sig = emoSig(chip._e);
+      if (sig === emoCard.sig) return;
+      emoCard.sig = sig;
+      fillEmoCard(pop, chip);
+      // карточка могла вырасти — не даём ей уйти за низ экрана
+      const r = rectOf(chip);
+      pop.style.top = Math.max(8, Math.min(r.bottom + 6, viewH() - pop.offsetHeight - 8)) + 'px';
+    }
+
     function emotionPop(chip) {
+      const pop = el('div', 'lc-pop lc-emo-card');
+      fillEmoCard(pop, chip);
+      showPop(chip, pop);
+      emoCard = pop.isConnected ? { chip, pop, sig: emoSig(chip._e) } : null;
+    }
+
+    function fillEmoCard(pop, chip) {
       const x = chip._e;
       const info = emotionOf(x.code);
       const own = x.uid === S.me.id;
-      const pop = el('div', 'lc-pop lc-emo-card');
+      pop.replaceChildren();
       pop.dataset.code = x.code;
+      // Закрыть — крестиком: в горизонтальном виде мимо карточки — плеер, а
+      // нажатия по нему до страницы не доходят.
+      pop.append(btn('lc-pop-x', '×', () => closeMenus()));
       const big = el('div', 'lc-pop-emo');
       const icon = el('span', 'lc-pop-icon');
-      const live = emojiImg(info, 'lc-pop-img');
-      if (info.anim && live.tagName === 'IMG' && !calm()) live.src = info.anim;
+      // при обновлении карточки — та же картинка, иначе анимация начнётся заново
+      const live = pop._img || emojiImg(info, 'lc-pop-img');
+      if (!pop._img && info.anim && live.tagName === 'IMG' && !calm()) live.src = info.anim;
+      pop._img = live;
       icon.append(live);
       const txt = el('div', 'lc-pop-emo-text');
       txt.append(el('b', '', info.label), el('span', '', own ? 'Ваша эмоция' : x.n));
@@ -3083,11 +3130,14 @@
           });
           list.classList.toggle('is-all', all);
         };
-        fill(false);
+        fill(!!pop._all);
         who.append(list);
         const hidden = x.c - Math.min(names.length, SHORT);
-        if (hidden > 0) {
+        if (pop._all) {
+          if (x.c > names.length) who.append(el('div', 'lc-pop-who-rest', 'и ещё ' + (x.c - names.length)));
+        } else if (hidden > 0) {
           const more = btn('lc-pop-who-more', 'Показать всех · ещё ' + hidden, () => {
+            pop._all = true;
             fill(true);
             const rest = x.c - names.length;
             if (rest > 0) more.replaceWith(el('div', 'lc-pop-who-rest', 'и ещё ' + rest));
@@ -3103,8 +3153,9 @@
       const can = !!cfg.url.support && canReact() && !S.me.team;
       let action = null;
       if (own) {
-        if (x.c) pop.append(el('div', 'lc-pop-hint', 'Эмоцию уже поддержали — она исчезнет сама'));
-        else action = btn('lc-btn lc-btn--sm lc-btn--ghost', 'Убрать эмоцию', () => { closeMenus(); withdrawEmotion(chip); });
+        // уже поддержали — убрать нельзя, и ничего не показываем: подсказка
+        // выглядела как кнопка, которая ничего не делает
+        if (!x.c) action = btn('lc-btn lc-btn--sm lc-btn--ghost', 'Убрать эмоцию', () => { closeMenus(); withdrawEmotion(chip); });
       } else if (x.mine) {
         action = btn('lc-btn lc-btn--sm lc-btn--ghost', 'Убрать поддержку', () => { closeMenus(); unsupportEmotion(chip); });
       } else {
@@ -3112,7 +3163,6 @@
         action.append(el('b', '', '+1'), el('span', '', 'Я тоже'));
       }
       if (action && can) pop.append(action);
-      showPop(chip, pop);
     }
 
     // Папка картинок Noto — та же, где лежат картинки эмоций.
@@ -3190,6 +3240,7 @@
       card._no.hidden = !(S.me.team && noNames.length);
       card._no.textContent = 'Не пон: ' + noNames.join(', ');
       floatPoll(active, V.my);
+      refreshEmoCard();
     }
     // Чат свёрнут (телефон, чаще всего — горизонтальный вид поверх видео):
     // опрос всё равно показываем — карточкой над строкой чата, пока он идёт и

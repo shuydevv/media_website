@@ -410,8 +410,8 @@ button.lc-tr { cursor: pointer; }
    видео; цвета и сброс кнопок — как внутри .lc) */
 .lc-layout > .lc-strip.is-out {
   --lc-blue: #2563eb; --lc-blue-50: #eff6ff; --lc-blue-100: #dbeafe; --lc-blue-200: #bfdbfe; --lc-ink: #18181b; --lc-muted: #71717a; --lc-line: #e4e4e7;
-  position: absolute; left: 8px; bottom: 8px; z-index: 3; width: calc(100% - min(40%, 360px) - 32px); height: 36px;
-  display: flex; align-items: center; padding: 0 !important; background: none; border: 0; font-size: 14px; color: var(--lc-ink);
+  position: absolute; left: 8px; bottom: 8px; z-index: 3; width: calc(100% - min(40%, 360px) - 32px);
+  display: flex; align-items: flex-end; padding: 0 !important; background: none; border: 0; font-size: 14px; color: var(--lc-ink);
 }
 .lc-layout > .lc-strip.is-out[hidden] { display: none; }
 .lc-layout > .lc-strip.is-out .lc-emos { flex: 1; min-width: 0; }
@@ -648,6 +648,10 @@ div.lc-menu > .lc-pop-names:only-child { padding: 8px 10px; max-width: 260px; }
 .lc-emo.is-out { transition: opacity .2s ease, transform .2s ease; opacity: 0; transform: scale(.9); pointer-events: none; }
 
 .lc-emo-card { width: 270px; padding: 12px; gap: 10px; }
+.lc-emo-card .lc-pop-emo { padding-right: 26px; }
+.lc-pop-x { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px;
+  background: transparent; color: #71717a; font: 400 22px/1 system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lc-pop-x:hover, .lc-pop-x:active { background: rgba(0, 0, 0, .06); color: #18181b; }
 .lc-pop-emo { gap: 10px; }
 .lc-pop-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--emo, #f4f4f5); flex-shrink: 0; }
 .lc-pop-icon .lc-pop-img { width: 30px; height: 30px; font-size: 26px; line-height: 30px; animation: lc-emo-icon-in .6s cubic-bezier(.22, 1, .36, 1) both; }
