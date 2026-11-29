@@ -919,5 +919,16 @@ div.lc-menu > .lc-pop-names:only-child { padding: 8px 10px; max-width: 260px; }
 .lc.is-folded .lc-zoom { display: none; }
 .lc.is-zoomed .lc-feed, .lc.is-zoomed .lc-qlist { zoom: var(--lc-zoom, 1); }
 
+/* ── iOS: без зума при фокусе поля ──
+   Safari на iPhone приближает страницу, если у поля шрифт меньше 16px (у чата 12–14px).
+   maximum-scale в viewport не ставим: на Android он запрещает зум пальцами. На сенсорных
+   экранах поля чата — 16px; стоит в конце и с !important, чтобы перебить компактные режимы. */
+@media (hover: none) and (pointer: coarse) {
+  .lc input, .lc textarea, .lc select,
+  .lc-modal input, .lc-modal textarea, .lc-modal select,
+  .lc-sheet input, .lc-sheet textarea,
+  .lc-menu input, .lc-menu textarea { font-size: 16px !important; }
+}
+
 /* ── «Мои вопросы» у ученика ── */
 .lc-tabs[hidden] { display: none; }
