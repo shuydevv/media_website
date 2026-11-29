@@ -424,9 +424,13 @@ html.lc-landscape .lc-layout .lc { min-height: 0; background: rgba(255, 255, 255
 html.lc-landscape .lc-layout .lc-head, html.lc-landscape .lc-layout .lc-composer, html.lc-landscape .lc-layout .lc-pin { background: rgba(248, 250, 252, .7); }
 html.lc-landscape .lc-layout .lc-msg.is-team { background: rgba(239, 246, 255, .8); }
 /* Кнопка «Повернуть» на вертикальном телефоне (live-chat.js, setRotated): тот же
-   горизонтальный вид, только блок повёрнут на 90° по часовой — левый верхний угол
-   у правого края экрана. Ширину/высоту (= высоте/ширине экрана) ставит скрипт. */
-html.lc-rotated .lc-layout { left: 100%; right: auto; transform-origin: 0 0; transform: rotate(90deg); }
+   горизонтальный вид, что при автоповороте. Повёрнута вся страница (body) на 90°
+   по часовой — вместе с меню, листами и окнами чата, которые живут в body;
+   left/width/height (ширина экрана / высота / ширина) ставит скрипт. Блок с
+   видео — fixed внутри повёрнутой страницы, на всю её площадь. */
+html.lc-rotated, html.lc-rotated body { overflow: hidden; }
+html.lc-rotated body { position: fixed; top: 0; margin: 0; padding: 0 !important; transform-origin: 0 0; transform: rotate(90deg); }
+html.lc-rotated .lc-layout { top: 0 !important; bottom: 0; height: auto !important; }
 .lc-rot { display: grid; place-items: center; padding: 2px 5px; }
 .lc-rot[hidden] { display: none; }
 .lc-rot.is-on { color: var(--lc-blue) !important; background: var(--lc-blue-100) !important; }

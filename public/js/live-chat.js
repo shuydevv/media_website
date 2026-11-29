@@ -36,6 +36,23 @@
     const isConsole = cfg.mode === 'console';
     const touch = window.matchMedia('(hover: none)').matches;
     const phone = window.matchMedia('(max-width: 767px)').matches;
+    // Повёрнутый вид (кнопка «Повернуть», setRotated): вся страница повёрнута
+    // на 90° по часовой. Всплывашки живут в body и тоже повёрнуты, а экранные
+    // координаты (clientX/Y, getBoundingClientRect) — нет: переводим их в
+    // координаты страницы. rotW — ширина экрана, на которую сдвинута страница.
+    let rotW = 0;
+    const isRot = () => rotW > 0;
+    const viewW = () => (isRot() ? document.body.offsetWidth : window.innerWidth);
+    const viewH = () => (isRot() ? document.body.offsetHeight : window.innerHeight);
+    function rectOf(elm) {
+      const r = elm.getBoundingClientRect();
+      if (!isRot()) return r;
+      const left = r.top, top = rotW - r.right;
+      return { left, top, width: r.height, height: r.width, right: left + r.height, bottom: top + r.width };
+    }
+    // точка касания/мыши в координатах страницы
+    const ptX = (t) => (isRot() ? t.clientY : t.clientX);
+    const ptY = (t) => (isRot() ? rotW - t.clientX : t.clientY);
 
     const S = {
       v: 0,
@@ -644,7 +661,7 @@
         if (!m || m.del || m.card) return false;
         const sel = window.getSelection ? window.getSelection() : null;
         if (sel) sel.removeAllRanges(); // двойной клик выделил слово — убираем
-        const at = { isConnected: true, getBoundingClientRect: () => ({ left: x, top: y, width: 0, height: 0 }) };
+        const at = { isConnected: true, getBoundingClientRect: () => ({ left: x, top: y, right: x, bottom: y, width: 0, height: 0 }) };
         react(m, firstMain().id, at);
         return true;
       };
@@ -661,7 +678,7 @@
         const now = Date.now();
         if (now - last < 300 && Math.abs(p.clientX - lx) < 30 && Math.abs(p.clientY - ly) < 30) {
           last = 0;
-          if (go(e, p.clientX, p.clientY)) e.preventDefault();
+          if (go(e, p.clientX, p.clientY)) e.preventDefault(); // экранные: rectOf переведёт
         } else {
           last = now; lx = p.clientX; ly = p.clientY;
         }
@@ -830,10 +847,10 @@
         };
         // Свайп влево по реакциям — раскрыть, вправо — свернуть.
         let x0 = null;
-        p.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+        p.addEventListener('touchstart', (e) => { x0 = ptX(e.touches[0]); }, { passive: true });
         p.addEventListener('touchmove', (e) => {
           if (x0 === null) return;
-          const dx = e.touches[0].clientX - x0;
+          const dx = ptX(e.touches[0]) - x0;
           if (dx < -30) { x0 = null; setAll(true); } else if (dx > 30) { x0 = null; setAll(false); }
         }, { passive: true });
         p.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > 20) setAll(e.deltaX > 0); }, { passive: true });
@@ -879,7 +896,7 @@
       const chip = node && node.querySelector('.lc-chip.is-mine[data-rid="' + rid + '"], .lc-tr.is-mine[data-rid="' + rid + '"]');
       const anchor = (chip && chip.isConnected ? chip : (fromEl && fromEl.isConnected ? fromEl : null)) || node;
       if (!anchor || !anchor.getBoundingClientRect) return;
-      const rect = anchor.getBoundingClientRect();
+      const rect = rectOf(anchor);
       const kind = BURSTS.filter((k) => k !== lastBurst)[Math.floor(Math.random() * (BURSTS.length - 1))];
       lastBurst = kind;
       const fx = el('div', 'lc-burst lc-burst--' + kind);
@@ -978,10 +995,10 @@
         menu.append(b);
       });
       document.body.append(menu);
-      const r = anchor.getBoundingClientRect();
+      const r = rectOf(anchor);
       const top = above ? r.top - menu.offsetHeight - 6 : r.bottom + 4;
-      menu.style.top = Math.max(8, Math.min(top, window.innerHeight - menu.offsetHeight - 8)) + 'px';
-      menu.style.left = Math.max(8, Math.min(above ? r.left : r.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 8)) + 'px';
+      menu.style.top = Math.max(8, Math.min(top, viewH() - menu.offsetHeight - 8)) + 'px';
+      menu.style.left = Math.max(8, Math.min(above ? r.left : r.right - menu.offsetWidth, viewW() - menu.offsetWidth - 8)) + 'px';
       if (menu.querySelector('[data-until]')) {
         hintTimer = setInterval(() => {
           menu.querySelectorAll('[data-until]').forEach((h) => {
@@ -1147,10 +1164,10 @@
 
     function swipeReply(n, fn) {
       let x0 = null, y0 = 0, dx = 0;
-      n.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; }, { passive: true });
+      n.addEventListener('touchstart', (e) => { x0 = ptX(e.touches[0]); y0 = ptY(e.touches[0]); dx = 0; }, { passive: true });
       n.addEventListener('touchmove', (e) => {
         if (x0 === null) return;
-        const ddx = e.touches[0].clientX - x0, ddy = e.touches[0].clientY - y0;
+        const ddx = ptX(e.touches[0]) - x0, ddy = ptY(e.touches[0]) - y0;
         if (Math.abs(ddy) > Math.abs(ddx)) { x0 = null; n.style.transform = ''; return; }
         dx = Math.min(0, Math.max(-70, ddx));
         n.style.transform = 'translateX(' + dx + 'px)';
@@ -1361,7 +1378,7 @@
 
     // Крупинки корма разлетаются от плашки.
     function cormBurst(anchor) {
-      const r = anchor.getBoundingClientRect();
+      const r = rectOf(anchor);
       const fx = el('div', 'lc-crumbs');
       fx.style.left = r.left + 12 + 'px';
       fx.style.top = r.top + r.height / 2 + 'px';
@@ -2551,17 +2568,26 @@
     function landFit() {
       if (!layout || pinned) return;
       const vv = window.visualViewport;
+      const bs = document.body.style;
       if (rotated) {
-        // повёрнутый блок: ширина — высота экрана и наоборот (CSS — .lc-rotated)
-        layout.style.top = (vv ? vv.offsetTop : 0) + 'px';
-        layout.style.width = (vv ? vv.height : window.innerHeight) + 'px';
-        layout.style.height = (vv ? vv.width : window.innerWidth) + 'px';
-      } else if (landscape.matches) {
+        // повёрнута вся страница (CSS — .lc-rotated): её ширина — высота экрана
+        // и наоборот; блок с видео — fixed внутри неё, на всю её площадь
+        const w = Math.round(vv ? vv.width : window.innerWidth);
+        const h = Math.round(vv ? vv.height : window.innerHeight);
+        rotW = w;
+        bs.left = w + 'px';
+        bs.width = h + 'px';
+        bs.height = w + 'px';
+        layout.style.top = layout.style.height = layout.style.width = '';
+        return;
+      }
+      rotW = 0;
+      bs.left = bs.width = bs.height = '';
+      if (landscape.matches) {
         layout.style.top = (vv ? vv.offsetTop : 0) + 'px';
         layout.style.height = (vv ? vv.height : window.innerHeight) + 'px';
-        layout.style.width = '';
       } else {
-        layout.style.top = layout.style.height = layout.style.width = '';
+        layout.style.top = layout.style.height = '';
       }
     }
     function onOrient() {
@@ -2582,8 +2608,9 @@
     function setRotated(on) {
       if (!layout) return;
       rotated = !!on && portraitPhone.matches;
+      closeMenus();
+      closeSheet();
       document.documentElement.classList.toggle('lc-rotated', rotated);
-      if (rotated) closeMenus();
       onOrient();
       renderRotate();
     }
@@ -2862,7 +2889,7 @@
     // «+1» и эмодзи, улетающие вверх от элемента.
     function floatText(anchor, text) {
       if (!anchor.isConnected || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const r = anchor.getBoundingClientRect();
+      const r = rectOf(anchor);
       const f = el('div', 'lc-float', text);
       f.style.left = r.left + r.width / 2 + 'px';
       f.style.top = r.top + 'px';
@@ -2955,9 +2982,9 @@
       closeMenus();
       pop.classList.add('lc-menu');
       document.body.append(pop);
-      const r = anchor.getBoundingClientRect();
-      pop.style.top = Math.max(8, Math.min(r.bottom + 6, window.innerHeight - pop.offsetHeight - 8)) + 'px';
-      pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - pop.offsetWidth - 8)) + 'px';
+      const r = rectOf(anchor);
+      pop.style.top = Math.max(8, Math.min(r.bottom + 6, viewH() - pop.offsetHeight - 8)) + 'px';
+      pop.style.left = Math.max(8, Math.min(r.left, viewW() - pop.offsetWidth - 8)) + 'px';
       armMenu(pop, anchor);
     }
 
@@ -3128,7 +3155,7 @@
       });
       pop.append(grid);
       showPop(anchor, pop);
-      const r = anchor.getBoundingClientRect();
+      const r = rectOf(anchor);
       pop.style.top = Math.max(8, r.top - pop.offsetHeight - 8) + 'px';
     }
 
