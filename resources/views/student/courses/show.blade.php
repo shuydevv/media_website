@@ -109,9 +109,9 @@
           <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
             <div class="text-sm md:text-base tracking-wide opacity-60 text-blue-800">
               <x-icon name="calendar" class="inline-block relative bottom-0.5 mr-1 w-4 h-4 md:w-5 md:h-5" />
-              @if($s->display_date)
-                {{ \Illuminate\Support\Carbon::parse($s->display_date)->translatedFormat('j F') }}
-                @if($s->display_time) в {{ \Illuminate\Support\Str::substr($s->display_time, 0, 5) }} @endif
+              {{-- $s->_local — старт в часовом поясе ученика (CourseController) --}}
+              @if($s->_local)
+                {{ $s->_local->translatedFormat('j F') }} в {{ $s->_local->format('H:i') }}
               @else
                 Дата не указана
               @endif
@@ -243,9 +243,8 @@
                     <div class="text-base text-zinc-600">
                       {{-- Дата занятия: --}}
                       <x-icon name="calendar" class="inline-block opacity-50 relative bottom-0.5 mr-1 w-4 h-4 md:w-5 md:h-5" />
-                      @if($s->display_date)
-                        {{ \Carbon\Carbon::parse($s->display_date)->locale('ru')->isoFormat('D MMMM') }}
-                        @if($s->display_time) в {{ \Illuminate\Support\Str::substr($s->display_time, 0, 5) }} @endif
+                      @if($s->_local)
+                        {{ $s->_local->locale('ru')->isoFormat('D MMMM') }} в {{ $s->_local->format('H:i') }}
                       @else
                         Дата не указана
                       @endif

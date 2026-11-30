@@ -20,6 +20,7 @@ class ProfileUpdateRequest extends FormRequest
             // Onboarding\ProfileRequest) — "name" там подписан как "Логин
             // в телеграм", сюда переносим то же самое под тем же ярлыком.
             'name' => ['required', 'string', 'max:100'],
+            'timezone' => ['nullable', \Illuminate\Validation\Rule::in(\App\Support\UserTimezone::ids())],
         ];
 
         // Смена пароля необязательна — валидируем текущий/новый пароль,

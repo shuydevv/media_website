@@ -20,6 +20,9 @@
             <span class="break-all">{{ $user->email }}</span>
         @endif
         <span>на платформе с {{ $user->created_at?->format('d.m.Y') ?: '—' }}</span>
+        @if(\App\Support\UserTimezone::for($user) !== config('app.timezone'))
+            <span title="Часовой пояс ученика: время уроков он видит в нём">{{ \App\Support\UserTimezone::shortLabel(\App\Support\UserTimezone::for($user)) }}</span>
+        @endif
         @unless($user->isStudent())
             <x-ui.badge tone="orange">{{ \App\Models\User::getRoles()[$user->role] ?? 'Роль '.$user->role }}</x-ui.badge>
         @endunless

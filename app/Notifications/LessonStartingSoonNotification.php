@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Mail\NotificationMail;
 use App\Models\CourseSession;
+use App\Support\UserTimezone;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -38,7 +39,7 @@ class LessonStartingSoonNotification extends Notification implements ShouldQueue
             [
                 'studentName' => $notifiable->first_name ?? $notifiable->name,
                 'courseTitle' => $this->session->course->title ?? 'Курс',
-                'startAt' => $this->session->start_date_time,
+                'startAt' => UserTimezone::local($this->session->start_date_time, $notifiable),
                 'actionUrl' => $this->actionUrl(),
             ]
         ))->to($notifiable->email);
@@ -52,7 +53,7 @@ class LessonStartingSoonNotification extends Notification implements ShouldQueue
             'body' => sprintf(
                 'Урок по курсу «%s» начнётся в %s',
                 $this->session->course->title ?? 'Курс',
-                $this->session->start_date_time?->format('H:i')
+                UserTimezone::local($this->session->start_date_time, $notifiable)?->format('H:i')
             ),
             'action_url' => $this->actionUrl(),
             'session_id' => $this->session->id,

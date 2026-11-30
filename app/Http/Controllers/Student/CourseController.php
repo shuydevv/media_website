@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Models\Homework;
 use App\Models\HomeworkTask;
 use App\Models\User;
+use App\Support\UserTimezone;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -24,6 +25,9 @@ class CourseController extends Controller
         $tz  = config('app.timezone', 'Europe/Moscow'); // у тебя уже MSK
         $now = now();                                   // MSK
         $user = $request->user();
+        // Пояс ученика — только для показа (дата/время на карточках, месяц
+        // архива). Сравнения с $now идут по абсолютному моменту, пояс не важен.
+        $userTz = UserTimezone::for($user);
 
         // Тянем все сессии (без фильтра по start_date_time!)
         $all = $course->sessions()
@@ -39,7 +43,7 @@ class CourseController extends Controller
                 },
             ])
             ->get()
-            ->map(function ($s) use ($tz, $user) {
+            ->map(function ($s) use ($tz, $user, $userTz) {
                 // Нормализуем дату и время
                 $day = $s->date instanceof CarbonInterface
                     ? $s->date->format('Y-m-d')
@@ -80,6 +84,7 @@ class CourseController extends Controller
                 // Сохраняем вычисленное — будем использовать и для «ближайшего», и для «прошедших»
                 $s->_start = $start;
                 $s->_end   = $end;
+                $s->_local = $start->copy()->setTimezone($userTz);
 
                 // $s — уже полностью загруженная CourseSession для этого урока;
                 // проставляем обратные relations вручную, чтобы isLessonBeforeEnrollment()
@@ -110,7 +115,7 @@ class CourseController extends Controller
             ->values();
 
         // Группируем по месяцу по корректному старту
-        $pastByMonth = $pastAll->groupBy(fn ($s) => $s->_start->locale('ru')->isoFormat('MMMM'));
+        $pastByMonth = $pastAll->groupBy(fn ($s) => $s->_local->locale('ru')->isoFormat('MMMM'));
 
         // Сколько прошло, но скрыто (без урока)
         $pastHiddenCount = $all

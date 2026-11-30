@@ -147,6 +147,7 @@
 
         @if(request()->routeIs('student.*'))
             @include('partials.student-bottom-nav')
+            @include('partials.timezone-prompt')
         @endif
 
         {{-- Тост-уведомления (например, «Верно!» после авто-перехода на следующий вопрос).

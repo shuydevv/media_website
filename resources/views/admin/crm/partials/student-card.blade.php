@@ -31,6 +31,14 @@
                             {{ $student->email }}
                         </span>
                     @endif
+                    {{-- Часовой пояс — только если не московский: время уроков ученик видит в нём --}}
+                    @if(\App\Support\UserTimezone::for($student) !== config('app.timezone'))
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-zinc-200 text-xs text-zinc-600 sans"
+                              title="Часовой пояс ученика">
+                            <x-icon name="clock" class="w-3 h-3 shrink-0" />
+                            {{ \App\Support\UserTimezone::shortLabel(\App\Support\UserTimezone::for($student)) }}
+                        </span>
+                    @endif
                 </div>
                 @if($student->phone)
                     <div class="sans text-sm text-zinc-500 mt-1">{{ $student->phone }}</div>

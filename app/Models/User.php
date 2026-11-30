@@ -642,6 +642,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'email_verified_at' => 'datetime',
         'phone_verified_at' => 'datetime',
         'profile_completed_at' => 'datetime',
+        'timezone_confirmed_at' => 'datetime',
         'invite_sent_at' => 'datetime',
         'notification_preferences' => 'array',
         'is_demo' => 'boolean',

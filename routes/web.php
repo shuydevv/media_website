@@ -434,6 +434,9 @@ Route::middleware(['auth'])->prefix('student')->name('student.')->group(function
         ->name('profile.show');
     Route::post('/profile', [\App\Http\Controllers\Student\ProfileController::class, 'update'])
         ->name('profile.update');
+    // Ответ на всплывающее окно «у вас другой часовой пояс?» (partials/timezone-prompt)
+    Route::post('/profile/timezone', [\App\Http\Controllers\Student\ProfileController::class, 'confirmTimezone'])
+        ->name('profile.timezone.confirm');
     Route::post('/profile/notifications', [\App\Http\Controllers\Student\ProfileController::class, 'updateNotifications'])
         ->name('profile.notifications.update');
     Route::post('/profile/character', [\App\Http\Controllers\Student\ProfileController::class, 'updateCharacter'])

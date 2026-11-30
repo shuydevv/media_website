@@ -12,6 +12,7 @@ use App\Models\Homework;
 use App\Models\Submission;
 use App\Service\BillingService;
 use App\Service\FishFoodService;
+use App\Support\UserTimezone;
 
 
 class DashboardController extends Controller
@@ -164,25 +165,23 @@ $homeworks = Homework::query()
             ];
         }
 
+// Старт сессии в поясе ученика (окно дней $daysMap — по Москве, это
+// сознательно: границы дня на платформе московские).
+$toLocal = fn (CourseSession $session) => UserTimezone::local($session->start_date_time, $user);
+
 // Вебинары (уроки)
 foreach ($lessons as $lesson) {
     $session = $lesson->courseSession;
     if (!$session) continue;
 
-    // Ключ дня
-    $dateStr = $session->start_date ?? $session->date ?? null;
-    if (!$dateStr && !empty($session->start_at)) {
-        try { $dateStr = Carbon::parse($session->start_at)->toDateString(); } catch (\Throwable $e) { $dateStr = null; }
-    }
-    if (!$dateStr) continue;
-    $dKey = Carbon::parse($dateStr)->toDateString();
+    // День и время — в часовом поясе ученика: урок в 23:00 по Москве у
+    // ученика из Владивостока стоит в следующем дне, в 06:00.
+    $localStart = $toLocal($session);
+    if (!$localStart) continue;
+    $dKey = $localStart->toDateString();
     if (!isset($daysMap[$dKey])) continue;
 
-    // Время
-    $time = $session->start_time ?? $session->time ?? null;
-    if (!$time && !empty($session->start_at)) {
-        try { $time = Carbon::parse($session->start_at)->format('H:i'); } catch (\Throwable $e) { $time = null; }
-    }
+    $time = $session->start_time ? $localStart->format('H:i') : null;
 
     // Тип и цвет — ключи семантические (theory/practice/...), сама
     // Apple-палитра под ними — в dashboard.blade.php ($bgMap/$borderMap/$textMap).
@@ -206,7 +205,9 @@ foreach ($lessons as $lesson) {
 
 // Сессии без урока — занятие назначено, но тема ещё не заведена
 foreach ($sessionsWithoutLesson as $session) {
-    $dKey = Carbon::parse($session->date)->toDateString();
+    $localStart = $toLocal($session);
+    if (!$localStart) continue;
+    $dKey = $localStart->toDateString();
     if (!isset($daysMap[$dKey])) continue;
 
     $courseTitle = optional($session->course)->title ?? 'Курс';
@@ -216,7 +217,7 @@ foreach ($sessionsWithoutLesson as $session) {
         'type'    => 'Урок',
         'subject' => $subject,
         'title'   => 'Тема пока неизвестна',
-        'time'    => $session->start_time ? mb_substr($session->start_time, 0, 5) : '—:—',
+        'time'    => $session->start_time ? $localStart->format('H:i') : '—:—',
         'color'   => 'theory',
         'status'  => null,
         // Ни lesson, ни homework — Blade отрисует обычный текст без ссылки
@@ -229,7 +230,7 @@ foreach ($sessionsWithoutLesson as $session) {
 
         // Домашки/Пробники
         foreach ($homeworks as $hw) {
-            $due = $hw->due_at ? Carbon::parse($hw->due_at) : null;
+            $due = UserTimezone::local($hw->due_at, $user);
             if (!$due) continue;
 
             $dKey = $due->toDateString();

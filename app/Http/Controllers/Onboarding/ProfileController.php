@@ -10,11 +10,7 @@ class ProfileController extends Controller
 public function show() {
     $user = auth()->user();
 
-    // Только часовые пояса РФ
-    $timezones = \DateTimeZone::listIdentifiers(\DateTimeZone::PER_COUNTRY, 'RU');
-    $currentTz = $user->timezone ?: 'Europe/Moscow';
-
-    return view('onboarding.profile', compact('user', 'timezones', 'currentTz'));
+    return view('onboarding.profile', compact('user'));
 }
 
     public function save(ProfileRequest $request) {
@@ -31,9 +27,11 @@ public function show() {
         if (!$user->locale) {
             $user->locale = app()->getLocale();
         }
-        // timezone остаётся опциональным — сохраняем только если пришёл
+        // Часовой пояс выбран в анкете — всплывающее окно «у вас другой
+        // пояс?» (partials/timezone-prompt) этому ученику уже не нужно.
         if ($request->filled('timezone')) {
             $user->timezone = $request->input('timezone');
+            $user->timezone_confirmed_at = now();
         }
 
         // Гейт EnsureProfileCompleted пускает дальше по этому полю — именно

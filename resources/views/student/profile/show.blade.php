@@ -693,6 +693,15 @@
                             <x-ui.button type="submit" size="sm">
                                 Создать ссылку для входа
                             </x-ui.button>
+                    <label class="block">
+                        <span class="text-sm text-zinc-700">Часовой пояс</span>
+                        @include('partials.timezone-select', ['selected' => $user->timezone])
+                        <span class="mt-1 block text-xs text-zinc-500">По нему показываем время уроков и сроки домашек — на сайте и в письмах.</span>
+                        @error('timezone')
+                            <span class="mt-1 block text-xs text-red-600">{{ $message }}</span>
+                        @enderror
+                    </label>
+
                         </form>
                     @endif
                 </x-ui.card>

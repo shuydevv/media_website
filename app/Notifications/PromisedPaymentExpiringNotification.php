@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Mail\NotificationMail;
 use App\Models\Course;
+use App\Support\UserTimezone;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -32,7 +33,7 @@ class PromisedPaymentExpiringNotification extends Notification implements Should
             [
                 'studentName' => $notifiable->first_name ?? $notifiable->name,
                 'courseTitle' => $this->course->title,
-                'expiresAt' => $this->expiresAt,
+                'expiresAt' => UserTimezone::local($this->expiresAt, $notifiable),
                 'actionUrl' => route('student.billing.show'),
             ]
         ))->to($notifiable->email);
@@ -46,7 +47,7 @@ class PromisedPaymentExpiringNotification extends Notification implements Should
             'body' => sprintf(
                 'Доступ к «%s» по обещанному платежу истекает %s',
                 $this->course->title,
-                $this->expiresAt->format('d.m.Y H:i')
+                UserTimezone::local($this->expiresAt, $notifiable)->format('d.m.Y H:i')
             ),
             'action_url' => route('student.billing.show'),
             'course_id' => $this->course->id,

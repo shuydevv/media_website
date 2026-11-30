@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Mail\NotificationMail;
 use App\Models\Homework;
+use App\Support\UserTimezone;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -33,7 +34,7 @@ class HomeworkDueSoonNotification extends Notification implements ShouldQueue
             [
                 'studentName' => $notifiable->first_name ?? $notifiable->name,
                 'homeworkTitle' => $this->homework->title,
-                'dueAt' => $this->homework->due_at,
+                'dueAt' => UserTimezone::local($this->homework->due_at, $notifiable),
                 'actionUrl' => route('student.submissions.create', $this->homework),
             ]
         ))->to($notifiable->email);
@@ -47,7 +48,7 @@ class HomeworkDueSoonNotification extends Notification implements ShouldQueue
             'body' => sprintf(
                 '«%s» — сдать до %s',
                 $this->homework->title,
-                $this->homework->due_at?->format('d.m.Y H:i')
+                UserTimezone::local($this->homework->due_at, $notifiable)?->format('d.m.Y H:i')
             ),
             'action_url' => route('student.submissions.create', $this->homework),
             'homework_id' => $this->homework->id,

@@ -43,27 +43,16 @@
         @error('password_confirmation') <p class="text-red-600 text-sm">{{ $message }}</p> @enderror
     </div>
 
-    {{-- <div class="mb-7">
-      <label class="block text-sm mb-1">
-        <span class="text-sm">Часовой пояс (только РФ)</span>
-  <input
-      list="timezone-list"
-      name="timezone"
-      class="input"
-      required
-      value="{{ old('timezone', $currentTz ?? ($user->timezone ?? 'Europe/Moscow')) }}"
-      placeholder="Europe/Moscow" />
-
-  <datalist id="timezone-list">
-    @foreach(($timezones ?? []) as $tz)
-      <option value="{{ $tz }}"></option>
-    @endforeach
-  </datalist>
-
-  @error('timezone') <p class="text-red-600 text-sm">{{ $message }}</p> @enderror
-      </label>
-
-    </div> --}}
+    <div class="mb-7">
+      <label class="block text-sm mb-1" for="timezone-select">Часовой пояс</label>
+      @include('partials.timezone-select', [
+          'selected' => $user->timezone,
+          'autodetect' => true,
+          'class' => 'w-full border rounded-lg px-3 py-2 bg-white',
+      ])
+      <p class="text-xs text-zinc-500 mt-1">По нему показываем время уроков и сроки домашек.</p>
+      @error('timezone') <p class="text-red-600 text-sm">{{ $message }}</p> @enderror
+    </div>
     <button class="w-full px-3 py-3 rounded-lg bg-zinc-900 text-white">Сохранить</button>
   </form>
 </div>

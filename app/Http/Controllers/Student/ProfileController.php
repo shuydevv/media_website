@@ -7,6 +7,7 @@ use App\Http\Requests\Student\ProfileUpdateRequest;
 use App\Notifications\NotificationPreferenceRegistry;
 use App\Service\FishFoodService;
 use App\Service\ImageCompressor;
+use App\Support\UserTimezone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -83,6 +84,11 @@ class ProfileController extends Controller
         $user->save();
 
         return back()->with('success', 'Данные сохранены.');
+        if (!empty($data['timezone'])) {
+            $user->timezone = $data['timezone'];
+            $user->timezone_confirmed_at = now();
+        }
+
     }
 
     /**
@@ -96,6 +102,27 @@ class ProfileController extends Controller
 
         $hadLink = (bool) $user->login_token_hash;
         $user->issueLoginToken();
+    /**
+     * Ответ на всплывающее окно о часовом поясе: «да» присылает пояс браузера,
+     * «нет» — текущий. В обоих случаях окно больше не показывается.
+     */
+    public function confirmTimezone(Request $request)
+    {
+        $data = $request->validate([
+            'timezone' => ['required', Rule::in(UserTimezone::ids())],
+        ]);
+
+        $user = $request->user();
+        // Вход админа под учеником — ничего не меняем за ученика.
+        if (!session('impersonator_id')) {
+            $user->timezone = $data['timezone'];
+            $user->timezone_confirmed_at = now();
+            $user->save();
+        }
+
+        return response()->noContent();
+    }
+
 
         return back()->with('success', $hadLink
             ? 'Ссылка для входа перевыпущена, старая больше не работает.'
