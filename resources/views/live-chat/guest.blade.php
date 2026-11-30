@@ -37,9 +37,11 @@
 
 {{-- Плеер через IFrame API Kinescope — чату в записи нужна позиция видео
      (событие kinescope-player, как у watch-tracker на странице урока). --}}
+@include('live-chat.no-native-fullscreen')
 <script>
 (function () {
   const frame = document.getElementById('kinescope-guest');
+  window.lcNoNativeFullscreen(frame);
   const kind = @json($replay ? 'recording' : 'live');
   const embed = () => { if (!frame.getAttribute('src')) frame.src = 'https://kinescope.io/embed/' + frame.dataset.kinescopeId; };
   const fallback = setTimeout(embed, 5000);

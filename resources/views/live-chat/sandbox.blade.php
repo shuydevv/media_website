@@ -41,8 +41,16 @@
   <div>
     <div class="lc-video border-4 rounded-2xl border-blue-200" style="position: relative; padding-top: 56.25%; width: 100%">
       @if ($video)
-        <iframe src="https://kinescope.io/embed/{{ $video }}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media;" frameborder="0" allowfullscreen
+        <iframe id="sb-video" data-src="https://kinescope.io/embed/{{ $video }}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media;" frameborder="0" allowfullscreen
                 style="position: absolute; width: 100%; height: 100%; top: 0; left: 0;"></iframe>
+        @include('live-chat.no-native-fullscreen')
+        <script>
+          (function () {
+            const f = document.getElementById('sb-video');
+            window.lcNoNativeFullscreen(f);
+            f.src = f.dataset.src;
+          })();
+        </script>
       @else
         <div class="sb-live">
           <div class="sb-live-top"><span class="sb-dot">ЭФИР <span id="sb-timer">00:00</span></span>@unless ($asStudent)<span class="sb-viewers" title="Видит только команда">👁 <span id="sb-viewers">47</span></span>@endunless</div>

@@ -42,6 +42,11 @@
     // координаты страницы. rotW — ширина экрана, на которую сдвинута страница.
     let rotW = 0;
     const isRot = () => rotW > 0;
+    // Видео с чатом на весь экран (ПК, кнопка в углу видео — setFullscreen):
+    // на экране только блок .lc-layout, поэтому всплывашки кладём в него —
+    // из body их не было бы видно.
+    let fsRoot = null;
+    const popRoot = () => fsRoot || document.body;
     const viewW = () => (isRot() ? document.body.offsetWidth : window.innerWidth);
     const viewH = () => (isRot() ? document.body.offsetHeight : window.innerHeight);
     function rectOf(elm) {
@@ -810,7 +815,7 @@
         floatPicker._heart = heart;
         document.addEventListener('mousemove', floatCorridor);
         floatPicker.classList.add('is-float');
-        document.body.append(floatPicker);
+        popRoot().append(floatPicker);
         const r = heart.getBoundingClientRect();
         floatPicker.style.left = Math.max(8, Math.min(r.right - floatPicker.offsetWidth, window.innerWidth - floatPicker.offsetWidth - 8)) + 'px';
         const top = r.top - floatPicker.offsetHeight - 6;
@@ -961,7 +966,7 @@
           fx.append(p);
         }
       }
-      document.body.append(fx);
+      popRoot().append(fx);
       setTimeout(() => fx.remove(), 1300);
       const n = chip && chip.querySelector('.lc-chip-n');
       if (n) n.classList.add('is-bump');
@@ -1011,7 +1016,7 @@
         }
         menu.append(b);
       });
-      document.body.append(menu);
+      popRoot().append(menu);
       const r = rectOf(anchor);
       const top = above ? r.top - menu.offsetHeight - 6 : r.bottom + 4;
       menu.style.top = Math.max(8, Math.min(top, viewH() - menu.offsetHeight - 8)) + 'px';
@@ -1118,7 +1123,7 @@
       box.append(head, preview, input, presets, colors, scope, foot);
       back.append(box);
       back.addEventListener('click', (e) => { if (e.target === back) back.remove(); });
-      document.body.append(back);
+      popRoot().append(back);
       draw();
       input.focus();
     }
@@ -1223,7 +1228,7 @@
       else if (canDelete(m)) item('Удалить', () => del(m), { danger: true });
       wrap.append(menu);
       sheetEl.append(back, wrap);
-      document.body.append(sheetEl);
+      popRoot().append(sheetEl);
       requestAnimationFrame(() => sheetEl && sheetEl.classList.add('is-on'));
     }
     function closeSheet() {
@@ -1408,7 +1413,7 @@
         c.style.animationDelay = i * 25 + 'ms';
         fx.append(c);
       }
-      document.body.append(fx);
+      popRoot().append(fx);
       setTimeout(() => fx.remove(), 1100);
     }
     function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -1541,7 +1546,7 @@
       box.append(head, el('div', 'lc-modal-label', 'Что показать'), toggles, note, el('div', 'lc-modal-label', 'Так увидят ученики'), prev, foot);
       back.append(box);
       back.addEventListener('click', (e) => { if (e.target === back) back.remove(); });
-      document.body.append(back);
+      popRoot().append(back);
       draw();
     }
 
@@ -2670,6 +2675,59 @@
     window.addEventListener('resize', landFit);
     if (window.visualViewport) window.visualViewport.addEventListener('resize', landFit);
 
+    // ── Видео с чатом на весь экран (ПК) ──
+    // Кнопка полного экрана в плеере Kinescope разворачивает только его фрейм —
+    // наш чат пропадал, а поверх чужого полноэкранного фрейма браузер ничего
+    // нажимать не даёт. Поэтому на ПК плееру с чатом полный экран не разрешён
+    // (watch-tracker.blade.php — тогда Kinescope свою кнопку прячет), а вместо
+    // неё наша кнопка в углу видео: на весь экран уходит видео вместе с чатом —
+    // вид как в горизонтальном телефоне (полупрозрачная колонка справа,
+    // сворачивается). Выход — та же кнопка, Esc или двойной щелчок по ней.
+    const FS_IN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+    const FS_OUT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+    const fsVideo = layout ? layout.querySelector('.lc-video') : null;
+    const fsAllowed = !!(fsVideo && !touch && (layout.requestFullscreen || layout.webkitRequestFullscreen));
+    let fsBtn = null;
+    const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+    function renderFsBtn() {
+      if (!fsBtn) return;
+      const on = !!fsRoot;
+      fsBtn.innerHTML = on ? FS_OUT : FS_IN;
+      const label = on ? 'Выйти из полного экрана' : 'На весь экран вместе с чатом';
+      fsBtn.title = label;
+      fsBtn.setAttribute('aria-label', label);
+    }
+    function toggleFullscreen() {
+      if (fsElement()) {
+        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        return;
+      }
+      const req = layout.requestFullscreen || layout.webkitRequestFullscreen;
+      const r = req.call(layout);
+      if (r && r.catch) r.catch(() => toast('Браузер не дал развернуть на весь экран'));
+    }
+    function onFullscreen() {
+      const on = !!layout && fsElement() === layout;
+      if (on === !!fsRoot) return;
+      closeMenus();
+      closeSheet();
+      document.querySelectorAll('.lc-modal').forEach((x) => x.remove());
+      fsRoot = on ? layout : null;
+      document.documentElement.classList.toggle('lc-fs', on);
+      renderFsBtn();
+      // после смены размера — к последним сообщениям, если их и читали
+      requestAnimationFrame(() => { if (!held()) feed.scrollTop = feed.scrollHeight; });
+    }
+    if (fsAllowed) {
+      fsBtn = el('button', 'lc-fsbtn');
+      fsBtn.type = 'button';
+      fsBtn.addEventListener('click', toggleFullscreen);
+      fsVideo.append(fsBtn);
+      renderFsBtn();
+      document.addEventListener('fullscreenchange', onFullscreen);
+      document.addEventListener('webkitfullscreenchange', onFullscreen);
+    }
+
     // Горизонтальный вид, ученик приближает видео щипком. Масштабируется вся
     // страница; раскладка остаётся прежней (landFit её не пересчитывает), а
     // колонку чата уменьшаем обратно и держим на её месте видимой области —
@@ -2893,7 +2951,7 @@
       box.append(head, q, el('div', 'lc-modal-label', 'Варианты ответа'), list, addBtn, pollDurRow(), foot);
       back.append(box);
       back.addEventListener('click', (e) => { if (e.target === back) back.remove(); });
-      document.body.append(back);
+      popRoot().append(back);
       q.focus();
     }
     function renderConsole() {
@@ -3082,7 +3140,7 @@
       const f = el('div', 'lc-float', text);
       f.style.left = r.left + r.width / 2 + 'px';
       f.style.top = r.top + 'px';
-      document.body.append(f);
+      popRoot().append(f);
       setTimeout(() => f.remove(), 900);
     }
 
@@ -3204,7 +3262,7 @@
       if (toggleSame(anchor)) return;
       closeMenus();
       pop.classList.add('lc-menu');
-      document.body.append(pop);
+      popRoot().append(pop);
       const r = rectOf(anchor);
       pop.style.top = Math.max(8, Math.min(r.bottom + 6, viewH() - pop.offsetHeight - 8)) + 'px';
       pop.style.left = Math.max(8, Math.min(r.left, viewW() - pop.offsetWidth - 8)) + 'px';

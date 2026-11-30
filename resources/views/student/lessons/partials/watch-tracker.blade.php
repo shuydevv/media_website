@@ -5,10 +5,12 @@
      currentTime между событиями TimeUpdate (скачок от перемотки в сумму
      не попадает), для эфира — обычное время, пока плеер играет (у эфира
      нет осмысленной позиции/длительности). --}}
+@include('live-chat.no-native-fullscreen')
 <script>
 (function () {
   const frames = Array.from(document.querySelectorAll('iframe[data-kinescope-id]'));
   if (!frames.length) return;
+  frames.forEach((frame) => window.lcNoNativeFullscreen(frame));
 
   const WATCH_URL = @json(route('student.lessons.watch', $lesson));
   const CSRF = @json(csrf_token());
