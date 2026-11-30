@@ -463,6 +463,8 @@ html.lc-landscape .lc-layout .lc-host.is-folded { top: auto; }
 .lc-layout:fullscreen .lc-video iframe { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; z-index: auto !important; }
 .lc-layout:fullscreen .lc-host { position: absolute; top: 12px; right: 12px; bottom: 64px; width: min(30%, 400px); height: auto !important; min-height: 0 !important; z-index: 4; }
 .lc-layout:fullscreen .lc-host.is-folded { top: auto; }
+/* чат свёрнут — эмоции слева внизу поверх видео, на одной линии со строкой чата */
+.lc-layout:fullscreen > .lc-strip.is-out { left: 12px; bottom: 64px; width: calc(100% - min(30%, 400px) - 36px); }
 /* стрелка «свернуть» — как на телефоне (на обычной странице ПК её нет) */
 .lc-layout:fullscreen .lc-fold { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--lc-muted) !important; flex-shrink: 0; }
 .lc-layout:fullscreen .lc-fold svg { transition: transform .2s ease; }

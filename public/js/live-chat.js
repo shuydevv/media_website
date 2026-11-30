@@ -2741,6 +2741,8 @@
       if (!on && fsPlayer && fsPlayerOn) fsPlayer.setFullscreen(false).catch(() => {});
       // на обычной странице ПК стрелки нет — свёрнутый чат иначе не раскрыть
       if (!on && root.classList.contains('is-folded')) setFolded(false);
+      // эмоции при свёрнутом чате — поверх видео слева внизу, как на телефоне
+      placeStrip();
       // после смены размера — к последним сообщениям, если их и читали
       requestAnimationFrame(() => { if (!held()) feed.scrollTop = feed.scrollHeight; });
     }
@@ -3048,8 +3050,9 @@
     // с видео: внутри колонки чата она бы осталась справа. Опрос — не здесь, он
     // карточкой над свёрнутым чатом (floatPoll).
     function placeStrip() {
+      // горизонтальный телефон или видео с чатом на весь экран на ПК
       const out = !!layout && root.classList.contains('is-folded') && !strip.classList.contains('is-poll')
-        && document.documentElement.classList.contains('lc-landscape');
+        && (document.documentElement.classList.contains('lc-landscape') || !!fsRoot);
       strip.classList.toggle('is-out', out);
       if (out && strip.parentNode !== layout) layout.append(strip);
       else if (!out && strip.parentNode !== root) root.insertBefore(strip, banner);
