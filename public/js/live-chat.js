@@ -2626,6 +2626,9 @@
         feed.append(renderMsg(m, 'feed'));
       }
       shown = visible.length;
+      // свёрнутый чат — в строке последнее прозвучавшее сообщение, как на эфире
+      const lastMsg = visible[visible.length - 1];
+      tickerText.textContent = lastMsg ? lastMsg.n + ': ' + lastMsg.text : 'Чат свёрнут';
       S.open.forEach((id) => syncThread(id));
       regroup(feed);
       updateEmpty();
