@@ -36,8 +36,10 @@ class GuestController extends Controller
         $user = LiveChatService::guestUser($guest);
 
         $state = $this->chat->state($lesson, $this->chat->chatFor($lesson))['state'];
-        $replay = $state === ChatState::CLOSED && filled($lesson->recording_link);
         $hasMessages = ChatMessage::where('lesson_id', $lesson->id)->whereNull('deleted_at')->exists();
+        // После эфира — чат по времени видео: у записи, а без отдельной записи —
+        // у плеера эфира (в нём Kinescope проигрывает запись трансляции).
+        $replay = $state === ChatState::CLOSED && (filled($lesson->recording_link) || $hasMessages);
 
         $config = null;
         if ($lesson->usesLiveChat() && (! $replay || $hasMessages)) {

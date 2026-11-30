@@ -2611,7 +2611,10 @@
     }
     if (isReplay) {
       window.addEventListener('kinescope-player', (e) => {
-        if (e.detail.kind !== 'recording') return;
+        // плеер рядом с этим чатом: запись или (если её нет) плеер эфира
+        const box = root.closest('.lc-layout');
+        const mine = e.detail.frame && box && box.contains(e.detail.frame);
+        if (!mine && e.detail.kind !== 'recording') return;
         S.player = e.detail.player;
         const E = S.player.Events;
         S.player.on(E.TimeUpdate, (ev) => {

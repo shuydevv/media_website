@@ -16,7 +16,7 @@
   </p>
 </div>
 
-@php $videoId = $replay ? $lesson->recording_link : $lesson->meet_link; @endphp
+@php $videoId = $replay && filled($lesson->recording_link) ? $lesson->recording_link : $lesson->meet_link; @endphp
 <div class="{{ $config ? 'lc-layout px-3 md:px-4' : 'max-w-6xl mx-auto md:px-6 px-4' }} mb-10">
   <div>
     <div class="lc-video border-4 rounded-2xl border-blue-200" style="position: relative; padding-top: 56.25%; width: 100%">

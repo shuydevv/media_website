@@ -80,10 +80,17 @@ class LessonController extends Controller
         $svc = app(LiveChatService::class);
         $state = $svc->state($lesson, $svc->chatFor($lesson))['state'];
 
-        if ($state === ChatState::CLOSED && filled($lesson->recording_link)) {
+        // После эфира чат — по времени видео: рядом с записью, а если отдельной
+        // записи нет — рядом с плеером эфира (Kinescope проигрывает в нём запись
+        // трансляции с начала).
+        if ($state === ChatState::CLOSED) {
             $hasMessages = ChatMessage::where('lesson_id', $lesson->id)->whereNull('deleted_at')->exists();
-
-            return [null, $hasMessages ? $svc->clientConfig($lesson, auth()->user(), 'replay') : null];
+            if ($hasMessages) {
+                return [null, $svc->clientConfig($lesson, auth()->user(), 'replay')];
+            }
+            if (filled($lesson->recording_link)) {
+                return [null, null];
+            }
         }
 
         return [$svc->clientConfig($lesson, auth()->user(), 'live'), null];

@@ -35,19 +35,22 @@
 </div>
 
   @if ($lesson->meet_link)
+  {{-- Чат у плеера эфира: во время эфира — живой; после эфира без отдельной
+       записи — по времени видео (в плеере эфира Kinescope проигрывает запись). --}}
+  @php $chatSide = $chatLive ?: ($lesson->recording_link ? null : $chatReplay); @endphp
   {{-- С нашим чатом — видео и чат во всю ширину экрана (.lc-layout, public/css/live-chat.css). --}}
-  <div class="{{ $chatLive ? 'lc-layout px-3 md:px-4 mb-6' : 'grid grid-cols-1 md:grid-cols-7 gap-4 md:px-12 px-4 mb-6' }}">
+  <div class="{{ $chatSide ? 'lc-layout px-3 md:px-4 mb-6' : 'grid grid-cols-1 md:grid-cols-7 gap-4 md:px-12 px-4 mb-6' }}">
    
     {{-- Чат уже в записи выше — здесь только плеер эфира на всю ширину. --}}
-    <div class="{{ $chatLive ? '' : 'md:col-span-5' }}" @if ($chatEnabled && !$chatLive) style="grid-column: 1 / -1" @endif>
+    <div class="{{ $chatSide ? '' : 'md:col-span-5' }}" @if ($chatEnabled && !$chatSide) style="grid-column: 1 / -1" @endif>
       <div class="">
         <div class="lc-video border-4 rounded-2xl border-blue-200" style="position: relative; padding-top: 56.25%; width: 100%">@include('student.lessons.partials.kinescope-player', ['videoId' => $lesson->meet_link, 'kind' => 'live'])</div>
 
       </div>
     </div>
 
-    @if ($chatLive)
-    <div>@include('live-chat.panel', ['config' => $chatLive])</div>
+    @if ($chatSide)
+    <div>@include('live-chat.panel', ['config' => $chatSide])</div>
     @elseif (!$chatEnabled)
     {{-- Чат Kinescope: у старых уроков (lessons.live_chat = false) или LIVE_CHAT_ENABLED=false --}}
     <div class="md:col-span-2">

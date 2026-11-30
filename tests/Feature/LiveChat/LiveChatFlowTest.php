@@ -242,6 +242,9 @@ class LiveChatFlowTest extends TestCase
         $signals->start($this->lesson);
         $signals->end($this->lesson);
         $this->travel(11)->minutes();
+        // отдельной записи нет — чат по времени видео у плеера эфира
+        $this->actingAs($this->student)->get(route('student.lessons.show', $this->lesson))
+            ->assertOk()->assertSee('&quot;mode&quot;:&quot;replay&quot;', false)->assertDontSee('&quot;mode&quot;:&quot;live&quot;', false);
         $this->lesson->update(['recording_link' => 'rec0abc123']);
 
         $this->actingAs($this->student)->get(route('student.lessons.show', $this->lesson))
