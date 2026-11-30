@@ -46,9 +46,23 @@
         @include('live-chat.no-native-fullscreen')
         <script>
           (function () {
+            // плеер через IFrame API, как на уроке: кнопка «Во весь экран»
+            // Kinescope разворачивает видео вместе с чатом (live-chat.js)
             const f = document.getElementById('sb-video');
             window.lcNoNativeFullscreen(f);
-            f.src = f.dataset.src;
+            const embed = () => { if (!f.getAttribute('src')) f.src = f.dataset.src; };
+            const fallback = setTimeout(embed, 5000);
+            window.onKinescopeIframeAPIReady = function (factory) {
+              clearTimeout(fallback);
+              factory.create(f.id, { url: f.dataset.src.replace('/embed/', '/'), size: { width: '100%', height: '100%' }, behavior: window.lcPlayerBehavior(f) })
+                .then((player) => window.dispatchEvent(new CustomEvent('kinescope-player', { detail: { kind: 'live', player, frame: f } })))
+                .catch(embed);
+            };
+            const s = document.createElement('script');
+            s.src = 'https://player.kinescope.io/latest/iframe.player.js';
+            s.async = true;
+            s.onerror = embed;
+            document.head.appendChild(s);
           })();
         </script>
       @else

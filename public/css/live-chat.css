@@ -452,15 +452,15 @@ html.lc-landscape .lc-layout > :first-child { position: absolute; inset: 0; }
 html.lc-landscape .lc-layout .lc-video { position: absolute !important; inset: 0; height: 100%; padding-top: 0 !important; border-width: 0 !important; border-radius: 0 !important; }
 html.lc-landscape .lc-layout .lc-host { position: absolute; top: 8px; right: 8px; bottom: 8px; width: min(40%, 360px); height: auto !important; min-height: 0 !important; }
 html.lc-landscape .lc-layout .lc-host.is-folded { top: auto; }
-/* ПК: видео с чатом на весь экран (кнопка .lc-fsbtn в углу видео, live-chat.js
-   toggleFullscreen). Чат — полупрозрачная колонка поверх видео справа, как в
-   горизонтальном телефоне; снизу отступ под панель плеера. */
-.lc-fsbtn { position: absolute; top: 10px; right: 10px; z-index: 3; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px;
-  background: rgba(15, 23, 42, .45); color: #fff; cursor: pointer; opacity: .6; transition: opacity .15s, background .15s; }
-.lc-fsbtn:hover, .lc-fsbtn:focus-visible { opacity: 1; background: rgba(15, 23, 42, .7); }
+/* ПК: видео с чатом на весь экран (кнопка «Во весь экран» плеера, live-chat.js
+   onFullscreen). Чат — полупрозрачная колонка поверх видео справа, как в
+   горизонтальном телефоне; снизу отступ — видна панель плеера. Псевдо-полный
+   экран Kinescope ставит фрейму fixed и z-index 99999 — внутри нашего блока
+   фрейм обычный, иначе он закрыл бы чат. */
 .lc-layout:fullscreen { display: block; width: 100%; height: 100%; margin: 0 !important; padding: 0 !important; background: #000; }
 .lc-layout:fullscreen > :first-child { position: absolute; inset: 0; }
 .lc-layout:fullscreen .lc-video { position: absolute !important; inset: 0; height: 100%; padding-top: 0 !important; border-width: 0 !important; border-radius: 0 !important; }
+.lc-layout:fullscreen .lc-video iframe { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; z-index: auto !important; }
 .lc-layout:fullscreen .lc-host { position: absolute; top: 12px; right: 12px; bottom: 64px; width: min(30%, 400px); height: auto !important; min-height: 0 !important; z-index: 4; }
 .lc-layout:fullscreen .lc-host.is-folded { top: auto; }
 /* стрелка «свернуть» — как на телефоне (на обычной странице ПК её нет) */
@@ -469,8 +469,6 @@ html.lc-landscape .lc-layout .lc-host.is-folded { top: auto; }
 .lc-layout:fullscreen .lc { min-height: 0; background: rgba(255, 255, 255, .86); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); border: 0; border-radius: 12px; }
 .lc-layout:fullscreen .lc-head, .lc-layout:fullscreen .lc-composer, .lc-layout:fullscreen .lc-pin { background: rgba(248, 250, 252, .7); }
 .lc-layout:fullscreen .lc-msg.is-team { background: rgba(239, 246, 255, .8); }
-/* кнопка выхода — левее колонки чата, чтобы её не закрывать */
-.lc-layout:fullscreen .lc-fsbtn { right: calc(min(30%, 400px) + 24px); }
 html.lc-landscape .lc-layout .lc { min-height: 0; background: rgba(255, 255, 255, .86); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); border: 0; border-radius: 12px; }
 html.lc-landscape .lc-layout .lc-head, html.lc-landscape .lc-layout .lc-composer, html.lc-landscape .lc-layout .lc-pin { background: rgba(248, 250, 252, .7); }
 html.lc-landscape .lc-layout .lc-msg.is-team { background: rgba(239, 246, 255, .8); }

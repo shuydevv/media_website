@@ -42,7 +42,7 @@
     // координаты страницы. rotW — ширина экрана, на которую сдвинута страница.
     let rotW = 0;
     const isRot = () => rotW > 0;
-    // Видео с чатом на весь экран (ПК, кнопка в углу видео — setFullscreen):
+    // Видео с чатом на весь экран (ПК, кнопка «Во весь экран» плеера):
     // на экране только блок .lc-layout, поэтому всплывашки кладём в него —
     // из body их не было бы видно.
     let fsRoot = null;
@@ -2676,35 +2676,26 @@
     if (window.visualViewport) window.visualViewport.addEventListener('resize', landFit);
 
     // ── Видео с чатом на весь экран (ПК) ──
-    // Кнопка полного экрана в плеере Kinescope разворачивает только его фрейм —
-    // наш чат пропадал, а поверх чужого полноэкранного фрейма браузер ничего
-    // нажимать не даёт. Поэтому на ПК плееру с чатом полный экран не разрешён
-    // (watch-tracker.blade.php — тогда Kinescope свою кнопку прячет), а вместо
-    // неё наша кнопка в углу видео: на весь экран уходит видео вместе с чатом —
-    // вид как в горизонтальном телефоне (полупрозрачная колонка справа,
-    // сворачивается). Выход — та же кнопка, Esc или двойной щелчок по ней.
-    const FS_IN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
-    const FS_OUT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
-    const fsVideo = layout ? layout.querySelector('.lc-video') : null;
-    const fsAllowed = !!(fsVideo && !touch && (layout.requestFullscreen || layout.webkitRequestFullscreen));
-    let fsBtn = null;
+    // Полный экран Kinescope разворачивает только фрейм плеера — наш чат
+    // пропадал, а поверх чужого полноэкранного фрейма браузер ничего нажимать
+    // не даёт. Поэтому на ПК фрейму настоящий полный экран не разрешён, а плеер
+    // создан с fullscreenFallback 'pseudo' (live-chat/no-native-fullscreen):
+    // его кнопка «Во весь экран» остаётся и сообщает о нажатии событием
+    // FullscreenChange — по нему на весь экран уходит блок .lc-layout: видео
+    // вместе с чатом, вид как в горизонтальном телефоне. Нажатие было только
+    // что, поэтому браузер разрешает. Выход — той же кнопкой плеера или Esc.
     const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
-    function renderFsBtn() {
-      if (!fsBtn) return;
-      const on = !!fsRoot;
-      fsBtn.innerHTML = on ? FS_OUT : FS_IN;
-      const label = on ? 'Выйти из полного экрана' : 'На весь экран вместе с чатом';
-      fsBtn.title = label;
-      fsBtn.setAttribute('aria-label', label);
+    let fsPlayer = null;
+    let fsPlayerOn = false; // плеер считает, что он «во весь экран»
+    function fsExit() {
+      if (fsElement() === layout) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     }
-    function toggleFullscreen() {
-      if (fsElement()) {
-        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-        return;
-      }
+    function fsEnter() {
       const req = layout.requestFullscreen || layout.webkitRequestFullscreen;
-      const r = req.call(layout);
-      if (r && r.catch) r.catch(() => toast('Браузер не дал развернуть на весь экран'));
+      const r = req ? req.call(layout) : null;
+      // не дали — возвращаем плеер, иначе он растянут по окну без чата
+      const fail = () => { if (fsPlayer && fsPlayerOn) fsPlayer.setFullscreen(false).catch(() => {}); };
+      if (r && r.catch) r.catch(fail); else if (!req) fail();
     }
     function onFullscreen() {
       const on = !!layout && fsElement() === layout;
@@ -2714,18 +2705,23 @@
       document.querySelectorAll('.lc-modal').forEach((x) => x.remove());
       fsRoot = on ? layout : null;
       document.documentElement.classList.toggle('lc-fs', on);
+      // вышли по Esc — плеер ещё «во весь экран», выводим и его
+      if (!on && fsPlayer && fsPlayerOn) fsPlayer.setFullscreen(false).catch(() => {});
       // на обычной странице ПК стрелки нет — свёрнутый чат иначе не раскрыть
       if (!on && root.classList.contains('is-folded')) setFolded(false);
-      renderFsBtn();
       // после смены размера — к последним сообщениям, если их и читали
       requestAnimationFrame(() => { if (!held()) feed.scrollTop = feed.scrollHeight; });
     }
-    if (fsAllowed) {
-      fsBtn = el('button', 'lc-fsbtn');
-      fsBtn.type = 'button';
-      fsBtn.addEventListener('click', toggleFullscreen);
-      fsVideo.append(fsBtn);
-      renderFsBtn();
+    if (layout) {
+      window.addEventListener('kinescope-player', (e) => {
+        const d = e.detail || {};
+        if (!d.player || !d.frame || !d.frame.dataset.lcFs || !layout.contains(d.frame)) return;
+        fsPlayer = d.player;
+        fsPlayer.on(fsPlayer.Events.FullscreenChange, (ev) => {
+          fsPlayerOn = !!(ev && ev.data && ev.data.isFullscreen);
+          if (fsPlayerOn) fsEnter(); else fsExit();
+        });
+      });
       document.addEventListener('fullscreenchange', onFullscreen);
       document.addEventListener('webkitfullscreenchange', onFullscreen);
     }
