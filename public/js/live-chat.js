@@ -186,12 +186,14 @@
         btn('lc-cbtn', '🤫 Тишина', (e) => roomMenu(e.currentTarget, 'quiet')),
       );
     }
-    // Закрыть чат вручную (только админ) — сильнее расписания и эфира, пока
-    // его не откроют той же кнопкой. Закрыть — через подтверждение в меню.
-    let closeBtn = null;
+    // «Урок окончен» (только админ): закрыть чат сейчас — если Kinescope не
+    // прислал конец эфира, не ждать страховки по расписанию. Видна, пока чат
+    // открыт или «эфир прервался». Через подтверждение в меню.
+    let endBtn = null;
     if (S.me.admin && !isReplay && cfg.url.close) {
-      closeBtn = btn('lc-cbtn', '🔒 Закрыть чат', (e) => closeMenu(e.currentTarget));
-      consoleBar.append(closeBtn);
+      endBtn = btn('lc-cbtn', '🏁 Урок окончен', (e) => popMenu(e.currentTarget, [['Закрыть чат — урок окончен', endLesson, { danger: true }]]));
+      endBtn.title = 'Закрыть чат сейчас, не дожидаясь сигнала Kinescope';
+      consoleBar.append(endBtn);
     }
     const statsBtn = btn('lc-cbtn', '📊 Итоги', () => setView(S.view === 'stats' ? 'chat' : 'stats'));
     if (S.me.team && !isReplay) consoleBar.append(statsBtn);
@@ -2442,12 +2444,11 @@
       if (!isReplay) {
         if (s === 'waiting') text = 'Чат откроется' + (S.state.opensLabel ? ' в ' + S.state.opensLabel : ' перед уроком');
         else if (s === 'break') text = 'Эфир прервался, ждём преподавателя';
-        else if (s === 'closed') text = S.state.manual ? 'Чат закрыт' : 'Эфир завершён';
+        else if (s === 'closed') text = 'Эфир завершён';
       }
-      if (s === 'closed' && S.state.manual) pill.title = 'Чат закрыт';
-      renderCloseBtn();
       banner.textContent = text;
       banner.hidden = !text;
+      if (endBtn) endBtn.hidden = !(s === 'open' || s === 'break');
       banner.className = 'lc-banner is-' + s;
       applyRoom();
       renderComposer();
@@ -2890,21 +2891,11 @@
       if (active && left(active)) items.push([kind === 'break' ? 'Закончить перерыв' : 'Закончить тишину', () => set(0), { danger: true }]);
       popMenu(anchor, items);
     }
-    async function setClosed(closed) {
+    async function endLesson() {
       closeMenus();
-      const res = await api('POST', url('close'), { closed }).catch(() => ({ ok: false, json: {} }));
-      if (!res.ok) toast(res.json.message || 'Не получилось');
-      else toast(closed ? 'Чат закрыт — ученики больше не пишут' : 'Чат снова открыт');
+      const res = await api('POST', url('close'), {}).catch(() => ({ ok: false, json: {} }));
+      toast(res.ok ? 'Чат закрыт' : (res.json.message || 'Не получилось'));
       poll(true);
-    }
-    function closeMenu(anchor) {
-      if (S.state.manual) { setClosed(false); return; }
-      popMenu(anchor, [['Закрыть чат для всех', () => setClosed(true), { danger: true }]]);
-    }
-    function renderCloseBtn() {
-      if (!closeBtn) return;
-      closeBtn.textContent = S.state.manual ? '🔓 Открыть чат' : '🔒 Закрыть чат';
-      closeBtn.title = S.state.manual ? 'Чат закрыт вручную — открыть снова' : 'Закрыть чат: писать и ставить реакции больше нельзя';
     }
     // Кнопка опроса: идёт опрос — закрыть; нет — выбрать, какой запустить.
     function pollMenu(anchor) {

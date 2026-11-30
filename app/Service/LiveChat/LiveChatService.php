@@ -63,10 +63,7 @@ class LiveChatService
      * при первом же запросе после него, без крона: дальше не пересчитывать
      * страховочные сроки и не открыть чат обратно без нового эфира.
      *
-     * Закрытый вручную чат (closed_manually_at) closed_at не получает — иначе
-     * после «Открыть чат» он остался бы закрытым.
-     *
-     * @return array{state: string, opens_at: ?Carbon, break_until: ?Carbon, manual: bool}
+     * @return array{state: string, opens_at: ?Carbon, break_until: ?Carbon}
      */
     public function state(Lesson $lesson, LessonChat $chat, ?array $segments = null): array
     {
@@ -79,11 +76,10 @@ class LiveChatService
             $end = $end->copy()->addDay();
         }
 
-        $res = ChatState::resolve(now(), $start, $end, $segments, $chat->closed_at, $this->cfg, $chat->closed_manually_at);
-        $res['manual'] = $chat->closed_manually_at !== null;
+        $res = ChatState::resolve(now(), $start, $end, $segments, $chat->closed_at, $this->cfg);
 
         $liveNow = collect($segments)->contains(fn ($s) => $s[1] === null);
-        if ($res['state'] === ChatState::CLOSED && ! $chat->closed_at && ! $liveNow && ! $res['manual']) {
+        if ($res['state'] === ChatState::CLOSED && ! $chat->closed_at && ! $liveNow) {
             $chat->forceFill(['closed_at' => now()])->save();
         }
 
@@ -588,7 +584,6 @@ class LiveChatService
             'opensAt' => $s['opens_at']?->timestamp,
             'opensLabel' => $s['opens_at']?->format('H:i'),
             'breakUntil' => $s['break_until']?->timestamp,
-            'manual' => ! empty($s['manual']),
         ];
     }
 

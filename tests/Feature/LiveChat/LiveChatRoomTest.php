@@ -229,26 +229,20 @@ class LiveChatRoomTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.user.show', $a))->assertOk()->assertDontSee('«пон / не пон»', false);
     }
 
-    public function test_admin_closes_and_reopens_chat(): void
+    public function test_admin_ends_lesson_closes_chat_now(): void
     {
         $a = $this->student('Аня');
-        $this->as($a, 'POST', 'live-chat.close', ['closed' => true])->assertForbidden();
+        $signals = app(\App\Service\LiveChat\LiveSignals::class);
+        $signals->start($this->lesson); // эфир идёт, сигнала конца нет
+        $this->as($a, 'POST', 'live-chat.close')->assertForbidden();
 
-        $this->as($this->admin, 'POST', 'live-chat.close', ['closed' => true])->assertOk();
-        $state = $this->feed($a)['state'];
-        $this->assertSame('closed', $state['s']);
-        $this->assertTrue($state['manual']);
+        $this->as($this->admin, 'POST', 'live-chat.close')->assertOk();
+        $this->assertSame('closed', $this->feed($a)['state']['s']);
         $this->as($a, 'POST', 'live-chat.send', ['text' => 'привет'])->assertStatus(422)->assertJsonPath('error', 'closed');
 
-        // эфир (снова) пошёл — ручное закрытие сильнее
-        app(\App\Service\LiveChat\LiveSignals::class)->start($this->lesson);
-        $this->assertSame('closed', $this->feed($a)['state']['s']);
-
-        $this->as($this->admin, 'POST', 'live-chat.close', ['closed' => false])->assertOk();
-        $state = $this->feed($a)['state'];
-        $this->assertSame('open', $state['s']);
-        $this->assertFalse($state['manual']);
-        $this->as($a, 'POST', 'live-chat.send', ['text' => 'привет'])->assertOk();
+        // эфир пошёл снова — чат открыт, как после обычного конца эфира
+        $signals->start($this->lesson);
+        $this->assertSame('open', $this->feed($a)['state']['s']);
     }
 
     public function test_break_quiet_online_and_stats(): void

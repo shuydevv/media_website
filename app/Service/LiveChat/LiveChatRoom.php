@@ -306,17 +306,6 @@ class LiveChatRoom
         });
     }
 
-    /**
-     * Админ закрывает чат вручную / открывает снова. Открыть — значит снять
-     * ручное закрытие: дальше чат снова живёт по расписанию и эфиру.
-     */
-    public function setClosed(Lesson $lesson, bool $closed): void
-    {
-        $this->chat->mutate($this->chat->chatFor($lesson), function ($v, $row) use ($closed) {
-            $row->closed_manually_at = $closed ? now() : null;
-        });
-    }
-
     // ── Онлайн и итоги ────────────────────────────────────────────────
 
     public function touch(Lesson $lesson, User $u): void

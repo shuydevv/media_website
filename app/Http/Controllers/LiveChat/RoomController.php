@@ -149,12 +149,12 @@ class RoomController extends Controller
         return $this->run(fn () => $this->room->setQuiet($lesson, (int) $min));
     }
 
-    public function setClosed(Request $request, Lesson $lesson)
+    /** «Урок окончен» — закрыть чат сейчас, не дожидаясь сигнала Kinescope. */
+    public function endLesson(Request $request, Lesson $lesson)
     {
         $this->authorizeAdmin($request, $lesson);
-        $closed = $request->validate(['closed' => ['required', 'boolean']])['closed'];
 
-        return $this->run(fn () => $this->room->setClosed($lesson, (bool) $closed));
+        return $this->run(fn () => app(\App\Service\LiveChat\LiveSignals::class)->closeNow($lesson));
     }
 
     private function run(callable $fn)

@@ -69,6 +69,21 @@ class LiveSignals
         });
     }
 
+    /**
+     * Админ нажал «Урок окончен»: чат закрывается сразу — как по сигналу конца
+     * эфира, но без 10 минут «эфир прервался» и без страховки по расписанию
+     * (на случай, если Kinescope сигнал не прислал). Эфир пойдёт снова —
+     * start() откроет чат, как обычно.
+     */
+    public function closeNow(Lesson $lesson): void
+    {
+        $this->bumpWith($lesson, function () use ($lesson) {
+            LessonLiveSegment::where('lesson_id', $lesson->id)->whereNull('ended_at')->update(['ended_at' => now()]);
+
+            return ['closed_at' => now()];
+        });
+    }
+
     /** Изменение состояния — тоже новая версия чата: браузеры сразу видят плашку. */
     private function bumpWith(Lesson $lesson, callable $apply): void
     {
