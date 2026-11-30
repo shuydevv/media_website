@@ -574,7 +574,7 @@ class LiveChatService
             }
         }
 
-        return ['msgs' => $out, 'shift' => (int) $chat->shift_seconds];
+        return ['msgs' => $out, 'shift' => (int) $chat->shift_seconds] + app(LiveChatRoom::class)->replay($lesson, $clock);
     }
 
     private function stateOut(array $s): array

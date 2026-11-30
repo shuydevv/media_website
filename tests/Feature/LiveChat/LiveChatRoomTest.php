@@ -245,6 +245,35 @@ class LiveChatRoomTest extends TestCase
         $this->assertSame('open', $this->feed($a)['state']['s']);
     }
 
+    public function test_replay_has_emotions_and_poll_results_on_video_time(): void
+    {
+        $signals = app(\App\Service\LiveChat\LiveSignals::class);
+        $signals->start($this->lesson);
+        $a = $this->student('Аня', 120);
+        $b = $this->student('Боря', 120);
+        $this->travel(30)->seconds();
+        $this->as($a, 'POST', 'live-chat.emotion', ['code' => 'brain'])->assertOk();
+        $this->travel(5)->seconds();
+        $this->as($b, 'POST', 'live-chat.emotion', ['code' => 'brain'])->assertOk(); // поддержка
+        $this->travel(60)->seconds();
+        $this->as($this->admin, 'POST', 'live-chat.poll.start')->assertOk();
+        $this->as($a, 'POST', 'live-chat.vote', ['choice' => true])->assertOk();
+        $this->as($b, 'POST', 'live-chat.vote', ['choice' => false])->assertOk();
+        $this->as($this->admin, 'DELETE', 'live-chat.poll.close')->assertOk();
+        $this->as($a, 'POST', 'live-chat.send', ['text' => 'спасибо'])->assertOk();
+        $this->as($this->admin, 'POST', 'live-chat.close')->assertOk();
+
+        $k = app(LiveChatService::class)->feedToken($a, $this->lesson);
+        $r = $this->getJson(route('live-chat.replay', $this->lesson).'?k='.$k)->assertOk()->json();
+        $this->assertCount(1, $r['emos']);
+        $this->assertSame(30, $r['emos'][0]['t']);
+        $this->assertSame([[35, 'Боря Т.']], $r['emos'][0]['sup']);
+        $this->assertCount(1, $r['polls']);
+        $this->assertSame(95, $r['polls'][0]['t']);
+        $this->assertSame([1, 1], [$r['polls'][0]['yes'], $r['polls'][0]['no']]);
+        $this->assertNull($r['polls'][0]['my']); // в записи — только итог
+    }
+
     public function test_break_quiet_online_and_stats(): void
     {
         $a = $this->student('Аня');

@@ -156,7 +156,7 @@
       const z = Number(localStorage.getItem('lc-zoom'));
       if (ZOOMS.some((x) => x[1] === z)) setZoom(z);
     } catch (e) { /* нет — нет */ }
-    if (!isReplay) head.append(ticker, fold);
+    head.append(ticker, fold);
 
     let replayToggle = null;
     if (isReplay) {
@@ -2573,12 +2573,40 @@
         const data = await getJson(cfg.url.replay);
         S.replayShift = data.shift || 0;
         replayMsgs = data.msgs;
+        replayRoom = { emos: data.emos || [], polls: data.polls || [], res: data.pollResultSec || 15 };
         renderReplay(true);
       } catch (e) {
         empty.textContent = 'Не удалось загрузить чат';
       }
     }
     let shown = 0;
+    // Эмоции и опросы эфира в записи: по секунде видео собираем то же, что
+    // живой чат получает с сервера (S.emo, S.poll), — сроки переводим в
+    // «сейчас + сколько осталось по видео», и полоска над лентой рисуется как
+    // на эфире. Голосовать и поддерживать в записи нельзя — опрос сразу итогом.
+    let replayRoom = { emos: [], polls: [], res: 15 };
+    function replayStrip() {
+      if (S.replayAll) { S.emo = []; S.poll = null; strip.hidden = true; return; } // «Весь чат» — без привязки ко времени
+      const vt = S.videoTime - S.replayShift;
+      const now = nowSec();
+      S.emo = replayRoom.emos.filter((x) => x.t <= vt && vt < x.t + x.d).map((x) => {
+        const sup = x.sup.filter((s) => s[0] <= vt);
+        return {
+          id: x.id, code: x.code, n: x.n, uid: x.uid, mine: false,
+          ends: now + Math.ceil(x.t + x.d - vt),
+          c: sup.length,
+          names: sup.map((s) => s[1]).reverse(),
+        };
+      });
+      const p = replayRoom.polls.filter((x) => x.t <= vt && vt < x.tEnd + replayRoom.res).pop();
+      S.poll = p ? Object.assign({}, p, {
+        active: false, my: null, mine: null,
+        at: now - Math.floor(vt - p.t),
+        ends: now - 1,
+        hideAt: now + Math.ceil(p.tEnd + replayRoom.res - vt),
+      }) : null;
+      if (pollVisible()) renderPoll(); else { strip.classList.remove('is-poll'); renderStrip(); }
+    }
     function replayView(m, limit) {
       // Счётчик ветки — только из уже прозвучавших ответов.
       const answers = replayMsgs.filter((x) => x.th === m.id && (S.replayAll || x.t + S.replayShift <= limit));
@@ -2602,6 +2630,7 @@
       regroup(feed);
       updateEmpty();
       if (stick && S.view === 'chat') scrollBottom(false);
+      replayStrip();
     }
     function seekVideo(t) {
       if (S.player && S.player.seekTo) {
@@ -3078,7 +3107,7 @@
     }
 
     function renderStrip() {
-      if (isReplay) { strip.hidden = true; return; }
+      if (isReplay && S.replayAll) { strip.hidden = true; return; }
       if (pollVisible()) {
         renderPoll(); // опрос заменил эмоции — карточка эмоции закроется (refreshEmoCard)
         placeStrip();
@@ -3140,6 +3169,7 @@
     function emoCount(c) { return c ? String(c + 1) : ''; }
 
     function tapEmotion(b) {
+      if (isReplay) return; // в записи — только посмотреть (кто — в подсказке)
       emotionPop(b);
     }
 

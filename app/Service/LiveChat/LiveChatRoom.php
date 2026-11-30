@@ -120,6 +120,48 @@ class LiveChatRoom
         ];
     }
 
+    /**
+     * Эмоции и опросы для записи эфира: у каждого — секунды в записи (как у
+     * сообщений). Эмоция видна с t по t + d, её поддержки — каждая со своей
+     * секундой (число растёт по ходу видео). Опрос — итогом с t до tEnd +
+     * время показа итога; голосовать в записи нельзя.
+     */
+    public function replay(Lesson $lesson, ReplayClock $clock): array
+    {
+        $emos = ChatEmotion::where('lesson_id', $lesson->id)->orderBy('id')->with('supports')->get()
+            ->map(function (ChatEmotion $e) use ($clock) {
+                $t = $clock->offset($e->created_at->timestamp);
+                $end = $e->withdrawn_at && $e->withdrawn_at->lt($e->ends_at) ? $e->withdrawn_at : $e->ends_at;
+
+                return [
+                    'id' => $e->id,
+                    'code' => $e->code,
+                    'n' => $e->author_name,
+                    'uid' => (int) $e->user_id,
+                    't' => $t,
+                    'd' => max(1, $end->timestamp - $e->created_at->timestamp),
+                    'sup' => $e->supports->sortBy('id')->map(fn ($s) => [
+                        $clock->offset(($s->created_at ?? $e->created_at)->timestamp),
+                        $s->supporter_name,
+                    ])->values()->all(),
+                ];
+            })
+            ->filter(fn ($x) => $x['d'] > 1 || $x['sup'])
+            ->values()->all();
+
+        $polls = ChatPoll::where('lesson_id', $lesson->id)->orderBy('id')->get()
+            ->map(function (ChatPoll $p) use ($clock) {
+                $end = $p->closed_at && $p->closed_at->lt($p->ends_at) ? $p->closed_at : $p->ends_at;
+
+                return $this->pollOut($p, null) + [
+                    't' => $clock->offset($p->created_at->timestamp),
+                    'tEnd' => $clock->offset($end->timestamp),
+                ];
+            })->values()->all();
+
+        return ['emos' => $emos, 'polls' => $polls, 'pollResultSec' => (int) $this->cfg['poll_result_seconds']];
+    }
+
     // ── Эмоции ────────────────────────────────────────────────────────
 
     /**
