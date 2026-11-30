@@ -47,6 +47,15 @@ class FeedController extends Controller
         return response()->json($this->chat->thread($lesson, $user, (int) $request->query('root')));
     }
 
+    /** Кто поставил реакции на сообщение (окошко по нажатию на аватарки). */
+    public function reactors(Request $request, Lesson $lesson)
+    {
+        $user = $this->chat->userFromToken($request->query('k'), $lesson);
+        abort_unless($user, 401);
+
+        return response()->json($this->chat->reactionList($lesson, $user, (int) $request->query('m')));
+    }
+
     /** Итоги урока для пульта — только команда. */
     public function stats(Request $request, Lesson $lesson)
     {

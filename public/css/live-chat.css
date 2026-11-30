@@ -1034,3 +1034,19 @@ html.lc-landscape .lc-layout .lc-poll-pct { font-size: 12px; }
 
 /* ── «Мои вопросы» у ученика ── */
 .lc-tabs[hidden] { display: none; }
+
+/* Кто поставил реакции: аватарки рядом с плашками, по нажатию — окошко */
+.lc-rav { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px 1px 2px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: 11px; color: var(--lc-muted); cursor: pointer; }
+.lc-rav:hover { background: #f4f4f5; }
+.lc-rav .lc-thfaces .lc-av + .lc-av { margin-left: -6px; }
+.lc-rpop { width: 240px; }
+.lc-rpop .lc-voters-opt + .lc-voters-opt { border-top: 1px solid #f1f1f3; padding-top: 8px; }
+.lc-rpop .lc-voters-opt:nth-child(2) { padding-right: 0; }
+.lc-rpop-h { justify-content: flex-start; align-items: center; gap: 6px; padding-right: 26px; }
+.lc-rpop .lc-voters-opt:not(:nth-child(2)) .lc-rpop-h { padding-right: 0; }
+.lc-rpop-ic { display: inline-flex; width: 20px; height: 20px; }
+.lc-rpop-ic img, .lc-rpop-ic .lc-lottie { width: 20px; height: 20px; }
+.lc-rpop .lc-pop-who-list { max-height: 180px; overscroll-behavior: contain; scrollbar-width: thin; }
+.lc-rpop .lc-pop-who-row.is-me > span:last-child { font-weight: 500; }
+.lc-rpop-real { font-size: 11px; color: var(--lc-muted); }
+html.lc-landscape .lc-layout .lc-rav .lc-av--xs { flex-basis: 14px; width: 14px; height: 14px; font-size: 7.5px; }

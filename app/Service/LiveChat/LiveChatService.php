@@ -598,6 +598,61 @@ class LiveChatService
     }
 
     /** Сообщения → то, что видит браузер. Удалённые — только id и отметка. */
+    /**
+     * Кто поставил реакции: uid → [n — имя в чате, av, team]. Гости — из chat_guests.
+     *
+     * @param  int[]  $ids
+     */
+    private function reactors(array $ids): array
+    {
+        $out = [];
+        $ids = array_map('intval', $ids);
+        User::whereIn('id', array_filter($ids, fn ($id) => $id < self::GUEST_BASE))
+            ->get(['id', 'name', 'first_name', 'last_name', 'avatar', 'role', 'chat_name'])
+            ->each(function (User $u) use (&$out) {
+                $out[(int) $u->id] = ['n' => $this->displayName($u), 'av' => $u->avatar_url, 'team' => self::isTeam($u), 'u' => $u];
+            });
+        $guests = array_map(fn ($id) => $id - self::GUEST_BASE, array_filter($ids, fn ($id) => $id >= self::GUEST_BASE));
+        if ($guests) {
+            ChatGuest::whereIn('id', $guests)->get()->each(function (ChatGuest $g) use (&$out) {
+                $out[self::GUEST_BASE + (int) $g->id] = ['n' => $this->studentName(self::guestUser($g)), 'av' => null, 'team' => false, 'u' => null];
+            });
+        }
+
+        return $out;
+    }
+
+    /**
+     * Окошко «кто поставил»: по каждой реакции — ученики в порядке нажатия.
+     * Команда сюда не входит — её реакции и так подписаны аватаркой.
+     * Админу — ещё настоящее имя (как по наведению на сообщение).
+     */
+    public function reactionList(Lesson $lesson, User $viewer, int $messageId): array
+    {
+        $msg = ChatMessage::where('lesson_id', $lesson->id)->whereNull('deleted_at')->find($messageId);
+        if (! $msg) {
+            return ['list' => []];
+        }
+        $rows = ChatMessageReaction::where('message_id', $msg->id)->orderBy('id')->get(['reaction_type_id', 'user_id']);
+        $people = $this->reactors($rows->pluck('user_id')->unique()->all());
+        $isAdmin = $viewer->isAdmin();
+        $by = [];
+        foreach ($rows as $r) {
+            $p = $people[(int) $r->user_id] ?? null;
+            if (! $p || $p['team']) {
+                continue;
+            }
+            $one = ['uid' => (int) $r->user_id, 'n' => $p['n'], 'av' => $p['av'], 'me' => (int) $r->user_id === (int) $viewer->id];
+            if ($isAdmin) {
+                $one['real'] = $p['u'] ? (trim($p['u']->full_name) ?: $p['u']->name) : 'Гость по ссылке';
+            }
+            $by[(int) $r->reaction_type_id][] = $one;
+        }
+        ksort($by);
+
+        return ['list' => array_map(fn ($tid, $who) => ['rid' => $tid, 'who' => $who], array_keys($by), array_values($by))];
+    }
+
     public function present(Collection $msgs, User $viewer): array
     {
         if ($msgs->isEmpty()) {
@@ -640,17 +695,16 @@ class LiveChatService
         // «сердечко от автора» на YouTube, — и в общий счётчик не входят.
         $rx = [];
         $tr = [];
+        $ra = [];
         if ($ids) {
             $rows = ChatMessageReaction::whereIn('message_id', $ids)->orderBy('id')
                 ->get(['message_id', 'reaction_type_id', 'user_id']);
-            $teamReactors = User::whereIn('id', $rows->pluck('user_id')->unique())
-                ->whereIn('role', [User::ROLE_ADMIN, User::ROLE_MENTOR])
-                ->get(['id', 'name', 'first_name', 'last_name', 'avatar', 'role', 'chat_name'])->keyBy('id');
+            $people = $this->reactors($rows->pluck('user_id')->unique()->all());
             $counts = [];
             foreach ($rows as $r) {
-                $tu = $teamReactors->get($r->user_id);
-                if ($tu) {
-                    $tr[$r->message_id][] = [(int) $r->reaction_type_id, (int) $tu->id, $this->teamName($tu), $tu->avatar_url];
+                $p = $people[(int) $r->user_id] ?? null;
+                if ($p && $p['team']) {
+                    $tr[$r->message_id][] = [(int) $r->reaction_type_id, (int) $r->user_id, $p['n'], $p['av']];
 
                     continue;
                 }
@@ -665,6 +719,20 @@ class LiveChatService
                 foreach ($byType as $tid => [$n, $mine]) {
                     $rx[$mid][] = [$tid, $n, $mine];
                 }
+            }
+            // Превью «кто поставил»: до 3 аватарок последних поставивших учеников
+            // (как у ответов в ветке); все имена — по запросу (reactionList).
+            foreach ($rows->reverse() as $r) {
+                $p = $people[(int) $r->user_id] ?? null;
+                if (! $p || $p['team']) {
+                    continue;
+                }
+                $list = &$ra[$r->message_id];
+                $list ??= [];
+                if (count($list) < 3 && ! in_array((int) $r->user_id, array_column($list, 0), true)) {
+                    $list[] = [(int) $r->user_id, $p['n'], $p['av']];
+                }
+                unset($list);
             }
         }
 
@@ -682,7 +750,7 @@ class LiveChatService
 
         $isAdmin = $viewer->isAdmin();
 
-        return $msgs->map(function (ChatMessage $m) use ($users, $replies, $rx, $tr, $tc, $isAdmin, $fd, $givers, $personal, $st) {
+        return $msgs->map(function (ChatMessage $m) use ($users, $replies, $rx, $tr, $ra, $tc, $isAdmin, $fd, $givers, $personal, $st) {
             if ($m->deleted_at) {
                 return ['id' => $m->id, 'v' => (int) $m->version, 'del' => true];
             }
@@ -712,6 +780,7 @@ class LiveChatService
                 ] : null,
                 'rx' => $rx[$m->id] ?? [],
                 'tr' => $tr[$m->id] ?? [],
+                'ra' => $ra[$m->id] ?? [],
                 'th' => $m->thread_id,
                 'tc' => $m->thread_id ? null : ($tc[$m->id] ?? null),
             ];
@@ -772,6 +841,7 @@ class LiveChatService
                 'feed' => route('live-chat.feed', $id).'?k='.$k,
                 'older' => route('live-chat.older', $id).'?k='.$k,
                 'thread' => route('live-chat.thread', $id).'?k='.$k,
+                'reactors' => route('live-chat.reactors', $id).'?k='.$k,
                 'replay' => route('live-chat.replay', $id).'?k='.$k,
                 'send' => route('live-chat.send', $id),
                 'name' => route('live-chat.name', $id),

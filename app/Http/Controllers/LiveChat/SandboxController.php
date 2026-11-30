@@ -60,7 +60,7 @@ class SandboxController extends Controller
             'emojiNameLevel' => config('live_chat.emoji_name_level'),
             'editSec' => config('live_chat.edit_seconds'),
             'url' => [
-                'feed' => $u('feed?k=s'), 'older' => $u('older?k=s'), 'thread' => $u('thread?k=s'), 'replay' => $u('replay?k=s'),
+                'feed' => $u('feed?k=s'), 'older' => $u('older?k=s'), 'thread' => $u('thread?k=s'), 'reactors' => $u('reactors?k=s'), 'replay' => $u('replay?k=s'),
                 'send' => $u('send'), 'name' => $u('name'), 'unpin' => $u('pin'),
                 'react' => $u('messages/0/reactions'), 'answer' => $u('messages/0/answer'),
                 'delete' => $u('messages/0'), 'edit' => $u('messages/0'), 'pin' => $u('messages/0/pin'),

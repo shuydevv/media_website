@@ -467,7 +467,7 @@
     function noteMention(m) {
       if (!mentionsMe(m) || S.unseenMentions.some((x) => x.id === m.id)) return;
       bumpTitle();
-      const visible = m.th ? S.open.has(m.th) && S.view === 'chat' : (S.view === 'chat' && nearBottom() && !held());
+      const visible = m.th ? S.open.has(m.th) && S.view === 'chat' : (S.view === 'chat' && following() && !held());
       if (visible) return;
       S.unseenMentions.push({ id: m.id, th: m.th || null });
       updateJumpMention();
@@ -619,6 +619,18 @@
         c.disabled = !canReact();
         box.append(c);
       });
+      // Кто поставил: до 3 аватарок последних учеников, по нажатию — окошко с
+      // именами (reactorsPop). Реакции команды сюда не входят — они на плашках.
+      if ((m.ra || []).length && (m.rx || []).some((x) => x[1] > 0)) {
+        const total = m.rx.reduce((a, x) => a + x[1], 0);
+        const faces = btn('lc-rav', '', () => reactorsPop(faces, n._m.id));
+        faces.title = 'Кто поставил реакции';
+        const st = el('span', 'lc-thfaces');
+        m.ra.forEach(([uid, name, av]) => st.append(avatar(uid, name, av, 'lc-av lc-av--xs')));
+        faces.append(st);
+        if (total > m.ra.length) faces.append(el('span', 'lc-rav-more', '+' + (total - m.ra.length)));
+        box.append(faces);
+      }
       chipSeen.set(m.id, now);
       return box;
     }
@@ -676,7 +688,7 @@
     // Двойной клик / двойной тап по сообщению — ❤ (первая реакция), как в Telegram.
     // Повтор снимает. По кнопкам, реакциям, цитате, имени — не срабатывает.
     function doubleHeart(n) {
-      const skip = '.lc-actions, button, a, input, textarea, .lc-chip, .lc-tr, .lc-quote, .lc-name, .lc-thline, .lc-thread, .lc-sum';
+      const skip = '.lc-actions, button, a, input, textarea, .lc-chip, .lc-rav, .lc-tr, .lc-quote, .lc-name, .lc-thline, .lc-thread, .lc-sum';
       const go = (e, x, y) => {
         if (e.target.closest(skip) || !canReact() || !firstMain() || S.rewardMode) return false;
         const m = n._m;
@@ -1175,7 +1187,7 @@
     function longPress(n, fn) {
       let t = null, x = 0, y = 0;
       n.addEventListener('touchstart', (e) => {
-        if (e.target.closest('.lc-chip,.lc-quote,.lc-name,.lc-thline,.lc-tr,.lc-thread')) return;
+        if (e.target.closest('.lc-chip,.lc-quote,.lc-name,.lc-thline,.lc-tr,.lc-thread,.lc-rav')) return;
         x = e.touches[0].clientX; y = e.touches[0].clientY;
         t = setTimeout(() => { t = null; if (navigator.vibrate) navigator.vibrate(15); fn(); }, 400);
       }, { passive: true });
@@ -1556,7 +1568,7 @@
       if (S.editing) cancelEdit();
       // Был внизу — запоминаем до того, как строка ответа сделает ленту ниже:
       // после отправки или отмены лента опустится к новым сообщениям.
-      const stick = nearBottom();
+      const stick = following();
       S.target = { root: rootMsg, quote };
       setQuestion(false);
       renderReplyBar();
@@ -1773,7 +1785,7 @@
           if (!input.value.trim()) { input.value = payload.text; autosize(); saveDraft(); }
         }),
       );
-      const stick = nearBottom();
+      const stick = following();
       n.querySelector('.lc-main').append(bar);
       if (stick) scrollBottom(false);
     }
@@ -2002,7 +2014,7 @@
     function layoutPin() {
       if (!pinned) return;
       const vv = window.visualViewport;
-      const stick = nearBottom();
+      const stick = following();
       layout.style.top = vv.offsetTop + 'px';
       layout.style.height = vv.height + 'px';
       const video = layout.firstElementChild.getBoundingClientRect().height;
@@ -2109,8 +2121,32 @@
     function nearBottom() {
       return body.scrollHeight - body.scrollTop - body.clientHeight < 90;
     }
+    // Лента «прилипла» к низу и едет за новыми сообщениями, пока человек сам не
+    // прокрутит вверх (колесо, палец, клавиши, полоса прокрутки). Положение ленты
+    // в момент прихода сообщения не годится: во время плавной прокрутки, после
+    // длинного сообщения или выросших реакций она на миг не у низа — и на ПК
+    // автопрокрутка выключалась насовсем (жалобы 30.11.2026). Клик по ленте
+    // (реакция, меню) прокруткой не считается.
+    let stuck = true;
+    let userScrollAt = 0;
+    let barDrag = false;
+    const userScroll = () => { userScrollAt = Date.now(); };
+    ['wheel', 'touchmove', 'keydown'].forEach((t) => body.addEventListener(t, userScroll, { passive: true }));
+    body.addEventListener('mousedown', (e) => {
+      // нажали на полосу прокрутки (она правее/ниже содержимого)
+      if (e.offsetX >= body.clientWidth || e.offsetY >= body.clientHeight) { barDrag = true; userScroll(); }
+    });
+    document.addEventListener('mouseup', () => { barDrag = false; });
+    body.addEventListener('scroll', () => {
+      if (nearBottom()) stuck = true;
+      else if (barDrag || Date.now() - userScrollAt < 800) stuck = false;
+    }, { passive: true });
+    function following() {
+      return stuck;
+    }
     function scrollBottom(smooth) {
       holdTop = null;
+      stuck = true;
       body.scrollTo({ top: body.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
       S.unseen = 0;
       jumpNew.hidden = true;
@@ -2137,22 +2173,16 @@
       const sel = window.getSelection ? window.getSelection() : null;
       return !!(sel && !sel.isCollapsed && sel.anchorNode && body.contains(sel.anchorNode));
     }
-    // Прокрутил ли ученик ленту сам, пока она была придержана. Положение ленты
-    // сравнивать нельзя: браузер сам подправляет его, когда сообщения выше
-    // меняют высоту (реакции, «N ответов»).
-    let userMoved = false;
-    const moved = () => { if (holdTop !== null) userMoved = true; };
-    ['wheel', 'touchmove', 'mousedown'].forEach((t) => body.addEventListener(t, moved, { passive: true }));
-    body.addEventListener('keydown', moved);
+    // Прокрутил ли ученик ленту сам, пока она была придержана, — решает stuck
+    // (только прокрутка вверх; клик по реакции или кнопке — нет).
     function hold() {
       if (holdTop !== null) return;
       holdTop = body.scrollTop;
-      userMoved = false;
     }
     function release() {
       if (holdTop === null || held()) return;
       holdTop = null;
-      if (!userMoved && S.view === 'chat') scrollBottom(true);
+      if (stuck && S.view === 'chat') scrollBottom(true);
     }
     // Пока палец на чате, раскладку не трогаем (до 1,5 с): иначе реакция или
     // кнопка сдвинется в момент нажатия и палец попадёт не туда.
@@ -2172,9 +2202,11 @@
     // Мышь двигается над лентой — человек читает или целится в кнопку: ленту не
     // листаем. Замерла на 1,5 с или ушла с чата — догоняем новые. Сравниваем
     // координаты: браузер шлёт mousemove и при прокрутке под неподвижной мышью.
+    // Дрожь руки на мышке (1–3 px) движением не считаем — иначе лента, пока
+    // курсор лежит на чате, не догоняет новые сообщения вовсе.
     let mouseX = -1, mouseY = -1, mouseTimer = 0;
     body.addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse' || (e.clientX === mouseX && e.clientY === mouseY)) return;
+      if (e.pointerType !== 'mouse' || Math.abs(e.clientX - mouseX) + Math.abs(e.clientY - mouseY) < 6) return;
       mouseX = e.clientX; mouseY = e.clientY;
       mouseAt = Date.now();
       clearTimeout(mouseTimer);
@@ -2202,7 +2234,7 @@
           heights.set(e.target, h);
         });
         if (!dh || S.view !== 'chat') return;
-        if (lastGap < 90 && !held()) scrollBottom(false);
+        if (stuck && !held()) scrollBottom(false);
         else {
           body.scrollTop += dh;
         }
@@ -2305,7 +2337,7 @@
         if (silent) tickerText.textContent = m.n + ': ' + m.text; else tick(m);
       }
       if (S.pinned && S.pinned.id === m.id) renderPinned(m);
-      if (isNew && !silent && m.uid !== S.me.id && (!nearBottom() || held() || S.view !== 'chat')) {
+      if (isNew && !silent && m.uid !== S.me.id && (!following() || held() || S.view !== 'chat')) {
         S.unseen++;
         jumpNew.textContent = S.unseen + ' ' + plural(S.unseen, 'новое сообщение', 'новых сообщения', 'новых сообщений') + ' ↓';
         jumpNew.hidden = S.view !== 'chat';
@@ -2466,7 +2498,7 @@
         Array.from(S.open).forEach((id) => { S.open.delete(id); if (S.msgs.has(id) || S.qOnly.has(id)) expand(id, false); });
         scrollBottom(false);
       } else if (data.msgs) {
-        const stick = nearBottom();
+        const stick = following();
         data.msgs.forEach((m) => {
           if (!m.th && S.qOnly.has(m.id)) {
             if (m.del) S.qOnly.delete(m.id); else S.qOnly.set(m.id, m);
@@ -2549,7 +2581,7 @@
         feed.innerHTML = '';
         shown = 0;
       }
-      const stick = rebuild ? !S.replayAll : nearBottom();
+      const stick = rebuild ? !S.replayAll : following();
       for (let i = shown; i < visible.length; i++) {
         const m = replayView(visible[i], limit);
         S.msgs.set(m.id, m);
@@ -3322,6 +3354,42 @@
       refreshEmoCard();
       if (voters && voters.pop.isConnected) fillVoters(voters.pop);
     }
+    // Кто поставил реакции на сообщение: по каждой реакции — имена учеников
+    // (кто первым нажал — выше). Админу — ещё настоящее имя мелко.
+    async function reactorsPop(anchor, id) {
+      const pop = el('div', 'lc-pop lc-voters lc-rpop');
+      pop.append(btn('lc-pop-x', '×', () => closeMenus()), el('div', 'lc-voters-none', 'Загружаю…'));
+      showPop(anchor, pop);
+      if (!pop.isConnected || !cfg.url.reactors) return;
+      let data;
+      try { data = await getJson(cfg.url.reactors + '&m=' + id); } catch (e) { data = null; }
+      if (!pop.isConnected) return;
+      pop.replaceChildren(btn('lc-pop-x', '×', () => closeMenus()));
+      const list = (data && data.list) || [];
+      if (!list.length) { pop.append(el('div', 'lc-voters-none', data ? 'Реакций пока нет' : 'Не удалось загрузить')); return; }
+      list.forEach(({ rid, who }) => {
+        const r = reactions.get(rid);
+        const box = el('div', 'lc-voters-opt');
+        const h = el('div', 'lc-voters-h lc-rpop-h');
+        const ic = el('span', 'lc-rpop-ic');
+        if (r) ic.append(reactionImg(r, false));
+        h.append(ic, el('span', '', String(who.length)));
+        const rows = el('div', 'lc-pop-who-list');
+        who.forEach((w) => {
+          const row = el('div', 'lc-pop-who-row' + (w.me ? ' is-me' : ''));
+          const txt = el('span', '', w.me ? w.n + ' (вы)' : w.n);
+          if (w.real) { txt.title = w.real; txt.append(el('small', 'lc-rpop-real', ' · ' + w.real)); }
+          row.append(avatar(w.uid, w.n, w.av, 'lc-av lc-av--xs'), txt);
+          rows.append(row);
+        });
+        box.append(h, rows);
+        pop.append(box);
+      });
+      // окошко выросло — не вылезать за низ экрана
+      const r = rectOf(anchor);
+      pop.style.top = Math.max(8, Math.min(r.bottom + 6, viewH() - pop.offsetHeight - 8)) + 'px';
+    }
+
     // Команде: кто за какой вариант проголосовал. Окно обновляется вместе с
     // опросом, пока открыто; опрос пропал — закрывается.
     let voters = null; // {pop, id}

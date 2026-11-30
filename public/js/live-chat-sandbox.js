@@ -109,6 +109,13 @@
         if (c) list.push([tid, c, mine]);
       });
     }
+    // до 3 аватарок последних поставивших учеников (порядок — order)
+    const ra = [];
+    if (r) {
+      const seq = [];
+      r.forEach((set) => set.forEach((uid) => { if (!(users.get(uid) || {}).team) seq.push(uid); }));
+      seq.reverse().forEach((uid) => { if (ra.length < 3 && !ra.some((x) => x[0] === uid)) ra.push([uid, (users.get(uid) || {}).n, (users.get(uid) || {}).av || null]); });
+    }
     let reply = null;
     if (m.reply) {
       const o = msgs.get(m.reply);
@@ -126,7 +133,7 @@
       }
     }
     const out = { id: m.id, v: m.v, uid: m.uid, n: m.n, b: m.b, team: !!u.team, av: u.av || null, text: m.text, q: m.q,
-      ans: m.ans, ansTs: m.ansTs, ed: !!m.ed, ts: m.ts, reply, rx: list, tr, th: m.th, tc };
+      ans: m.ans, ansTs: m.ansTs, ed: !!m.ed, ts: m.ts, reply, rx: list, tr, ra, th: m.th, tc };
     if (V.admin && !u.team && u.real) out.real = u.real;
     if (rewards.has(m.id)) out.fd = rewards.get(m.id);
     if (!u.team && statuses.has(m.uid)) out.st = statuses.get(m.uid);
@@ -265,6 +272,20 @@
       const before = Number(q.get('before'));
       const list = Array.from(msgs.values()).filter((x) => !x.del && !x.th && x.id < before).sort((a, b) => a.id - b.id);
       return json({ more: list.length > 50, msgs: list.slice(-50).map(present) });
+    }
+    if (path === 'reactors') {
+      const r = rx.get(Number(q.get('m')));
+      const list = [];
+      if (r) Array.from(r.entries()).sort((a, b) => a[0] - b[0]).forEach(([rid, set]) => {
+        const who = Array.from(set).filter((uid) => !(users.get(uid) || {}).team).map((uid) => {
+          const u = users.get(uid) || {};
+          const w = { uid, n: u.n, av: u.av || null, me: uid === V.id };
+          if (V.admin && u.real) w.real = u.real;
+          return w;
+        });
+        if (who.length) list.push({ rid, who });
+      });
+      return json({ list });
     }
     if (path === 'thread') {
       const r = msgs.get(Number(q.get('root')));

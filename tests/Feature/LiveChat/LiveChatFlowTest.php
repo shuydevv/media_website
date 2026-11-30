@@ -129,6 +129,28 @@ class LiveChatFlowTest extends TestCase
         $msg = collect($this->feed($this->student)['msgs'])->firstWhere('id', $q['id']);
         $this->assertSame([], $msg['rx']);
         $this->assertSame([$heart, $this->admin->id, 'Александр Полтавский'], array_slice($msg['tr'][0], 0, 3));
+        $this->assertSame([], $msg['ra']);
+    }
+
+    public function test_who_reacted_preview_and_list(): void
+    {
+        $m = $this->send($this->admin, 'Всем привет')->json('msg');
+        $heart = ChatReactionType::where('noto_code', '2764_fe0f')->value('id');
+        $this->actingAs($this->student)->postJson(route('live-chat.react', [$this->lesson, $m['id']]), ['reaction' => $heart])->assertOk();
+        $this->actingAs($this->admin)->postJson(route('live-chat.react', [$this->lesson, $m['id']]), ['reaction' => $heart])->assertOk();
+
+        // В ленте — аватарки только учеников, имя — как в чате.
+        $msg = collect($this->feed($this->student)['msgs'])->firstWhere('id', $m['id']);
+        $this->assertSame([[$this->student->id, 'Аня К.']], array_map(fn ($x) => array_slice($x, 0, 2), $msg['ra']));
+
+        $url = fn (User $u) => route('live-chat.reactors', $this->lesson).'?k='.app(LiveChatService::class)->feedToken($u, $this->lesson).'&m='.$m['id'];
+        $list = $this->getJson($url($this->student))->assertOk()->json('list');
+        $this->assertSame($heart, $list[0]['rid']);
+        $this->assertCount(1, $list[0]['who']); // преподавателя в окошке нет
+        $this->assertTrue($list[0]['who'][0]['me']);
+        $this->assertArrayNotHasKey('real', $list[0]['who'][0]);
+        $this->assertSame('Аня Котова', $this->getJson($url($this->admin))->json('list.0.who.0.real'));
+        $this->getJson(route('live-chat.reactors', $this->lesson).'?k=bad&m='.$m['id'])->assertUnauthorized();
     }
 
     public function test_flood_mute_and_demo_are_refused(): void
