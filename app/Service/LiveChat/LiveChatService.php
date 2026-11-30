@@ -63,7 +63,10 @@ class LiveChatService
      * при первом же запросе после него, без крона: дальше не пересчитывать
      * страховочные сроки и не открыть чат обратно без нового эфира.
      *
-     * @return array{state: string, opens_at: ?Carbon, break_until: ?Carbon}
+     * Закрытый вручную чат (closed_manually_at) closed_at не получает — иначе
+     * после «Открыть чат» он остался бы закрытым.
+     *
+     * @return array{state: string, opens_at: ?Carbon, break_until: ?Carbon, manual: bool}
      */
     public function state(Lesson $lesson, LessonChat $chat, ?array $segments = null): array
     {
@@ -76,10 +79,11 @@ class LiveChatService
             $end = $end->copy()->addDay();
         }
 
-        $res = ChatState::resolve(now(), $start, $end, $segments, $chat->closed_at, $this->cfg);
+        $res = ChatState::resolve(now(), $start, $end, $segments, $chat->closed_at, $this->cfg, $chat->closed_manually_at);
+        $res['manual'] = $chat->closed_manually_at !== null;
 
         $liveNow = collect($segments)->contains(fn ($s) => $s[1] === null);
-        if ($res['state'] === ChatState::CLOSED && ! $chat->closed_at && ! $liveNow) {
+        if ($res['state'] === ChatState::CLOSED && ! $chat->closed_at && ! $liveNow && ! $res['manual']) {
             $chat->forceFill(['closed_at' => now()])->save();
         }
 
@@ -584,6 +588,7 @@ class LiveChatService
             'opensAt' => $s['opens_at']?->timestamp,
             'opensLabel' => $s['opens_at']?->format('H:i'),
             'breakUntil' => $s['break_until']?->timestamp,
+            'manual' => ! empty($s['manual']),
         ];
     }
 
@@ -862,6 +867,7 @@ class LiveChatService
                 'pollClose' => route('live-chat.poll.close', $id),
                 'break' => route('live-chat.break', $id),
                 'quiet' => route('live-chat.quiet', $id),
+                'close' => $u->isAdmin() ? route('live-chat.close', $id) : null,
                 'reward' => self::isTeam($u) ? route('live-chat.reward', [$id, 0]) : null,
                 'summary' => $u->isAdmin() ? route('live-chat.summary', $id) : null,
                 'status' => $u->isAdmin() ? route('live-chat.status', [$id, 0]) : null,

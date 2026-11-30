@@ -41,7 +41,7 @@
   let pinned = null;
   const mutes = new Map();        // uid → {until: ts|null, lesson: bool}
   const sent = new Map();         // uid → [[ts, текст]] — для медленного режима
-  const STATE = { s: 'open', opensAt: null, opensLabel: null, breakUntil: null };
+  const STATE = { s: 'open', opensAt: null, opensLabel: null, breakUntil: null, manual: false };
   const SC = C.cfg || {};
   const room = { breakUntil: null, quietUntil: null };
   const emotions = [];          // {id, code, uid, n, ends, supports: Map(uid → имя)}
@@ -298,6 +298,7 @@
       if (mu) return json({ error: 'muted', message: 'Вы не можете писать в этом чате' }, 422);
       const text = String(data.text || '').trim();
       if (!text) return json({ error: 'empty', message: 'Пустое сообщение' }, 422);
+      if (STATE.manual) return json({ error: 'closed', message: 'Чат закрыт' }, 422);
       let slow = { slow: false, wait: 0 };
       if (!V.team) {
         const hist = (sent.get(V.id) || []).filter((h) => h[0] > now() - 150);
@@ -429,6 +430,13 @@
       if (!V.admin) return json({ error: 'forbidden' }, 403);
       const min = Number(data.minutes) || 0;
       room[path === 'break' ? 'breakUntil' : 'quietUntil'] = min > 0 ? now() + min * 60 : null;
+      ver++;
+      return json({ ok: true });
+    }
+    if (path === 'close') {
+      if (!V.admin) return json({ error: 'forbidden' }, 403);
+      STATE.manual = !!data.closed;
+      STATE.s = STATE.manual ? 'closed' : 'open';
       ver++;
       return json({ ok: true });
     }

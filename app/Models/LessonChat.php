@@ -11,10 +11,11 @@ use Illuminate\Database\Eloquent\Model;
  */
 class LessonChat extends Model
 {
-    protected $fillable = ['lesson_id', 'version', 'shift_seconds', 'pinned_message_id', 'closed_at', 'break_until', 'quiet_until', 'guest_token'];
+    protected $fillable = ['lesson_id', 'version', 'shift_seconds', 'pinned_message_id', 'closed_at', 'closed_manually_at', 'break_until', 'quiet_until', 'guest_token'];
 
     protected $casts = [
         'closed_at' => 'datetime',
+        'closed_manually_at' => 'datetime',
         'break_until' => 'datetime',
         'quiet_until' => 'datetime',
     ];

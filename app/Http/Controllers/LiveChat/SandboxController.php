@@ -68,6 +68,7 @@ class SandboxController extends Controller
                 'stats' => $u('stats?k=s'), 'emotion' => $u('emotions'), 'support' => $u('emotions/0/support'),
                 'vote' => $u('poll/vote'), 'pollStart' => $u('poll'), 'pollClose' => $u('poll'),
                 'break' => $u('break'), 'quiet' => $u('quiet'),
+                'close' => ! $asStudent && $user->isAdmin() ? $u('close') : null,
                 'reward' => $asStudent ? null : $u('messages/0/reward'),
                 'summary' => ! $asStudent && $user->isAdmin() ? $u('summary') : null,
                 'status' => ! $asStudent && $user->isAdmin() ? $u('statuses/0') : null,

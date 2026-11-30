@@ -13,10 +13,11 @@ use Carbon\CarbonInterface;
  *             («эфир прервался, ждём преподавателя»);
  *   closed  — только чтение / режим записи.
  *
- * Кнопок старт/стоп нет намеренно: преподаватель может забыть их нажать,
+ * Кнопки «старт» нет намеренно: преподаватель может забыть её нажать,
  * а урок — идти дольше расписания (поэтому закрытие — по сигналу Kinescope,
  * а не по времени конца урока). Время конца урока — только страховка, если
- * сигнал не пришёл совсем.
+ * сигнал не пришёл совсем. Закрыть вручную админ может (closed_manually_at):
+ * это сильнее всего остального, пока он не откроет чат снова.
  */
 final class ChatState
 {
@@ -39,9 +40,14 @@ final class ChatState
         array $segments,
         ?CarbonInterface $closedAt,
         array $cfg,
+        ?CarbonInterface $closedManuallyAt = null,
     ): array {
         $opensAt = $lessonStart?->copy()->subMinutes($cfg['opens_before_minutes']);
         $result = fn (string $s, $breakUntil = null) => ['state' => $s, 'opens_at' => $opensAt, 'break_until' => $breakUntil];
+
+        if ($closedManuallyAt !== null) {
+            return $result(self::CLOSED);
+        }
 
         $fallbackAt = $lessonEnd?->copy()->addHours($cfg['fallback_close_hours']);
         $open = null;

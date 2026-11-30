@@ -564,6 +564,7 @@ Route::middleware(['auth', 'billing.current', 'throttle:120,1'])
         Route::delete('/poll', 'closePoll')->name('poll.close');
         Route::post('/break', 'setBreak')->name('break');
         Route::post('/quiet', 'setQuiet')->name('quiet');
+        Route::post('/close', 'setClosed')->name('close');
     });
 
 // Гостевая ссылка на эфир урока — без входа на сайт (LiveChat\GuestController).
