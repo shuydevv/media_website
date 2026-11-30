@@ -73,6 +73,11 @@ class ProfileController extends Controller
         $user->last_name = $data['last_name'] ?? null;
         $user->name = $data['name'];
 
+        if (!empty($data['timezone'])) {
+            $user->timezone = $data['timezone'];
+            $user->timezone_confirmed_at = now();
+        }
+
         // "current_password"/"password" присутствуют в $data только когда
         // пользователь реально указал новый пароль (см. ProfileUpdateRequest) —
         // fill() здесь не годится: 'password' в $fillable, массовое
@@ -84,24 +89,8 @@ class ProfileController extends Controller
         $user->save();
 
         return back()->with('success', 'Данные сохранены.');
-        if (!empty($data['timezone'])) {
-            $user->timezone = $data['timezone'];
-            $user->timezone_confirmed_at = now();
-        }
-
     }
 
-    /**
-     * Выпустить (или перевыпустить) постоянную ссылку для входа без пароля —
-     * старая сразу перестаёт работать. Сам вход — Auth\LoginLinkController.
-     */
-    public function issueLoginLink()
-    {
-        $user = auth()->user();
-        abort_unless($user->canUseLoginLink(), 403);
-
-        $hadLink = (bool) $user->login_token_hash;
-        $user->issueLoginToken();
     /**
      * Ответ на всплывающее окно о часовом поясе: «да» присылает пояс браузера,
      * «нет» — текущий. В обоих случаях окно больше не показывается.
@@ -123,6 +112,17 @@ class ProfileController extends Controller
         return response()->noContent();
     }
 
+    /**
+     * Выпустить (или перевыпустить) постоянную ссылку для входа без пароля —
+     * старая сразу перестаёт работать. Сам вход — Auth\LoginLinkController.
+     */
+    public function issueLoginLink()
+    {
+        $user = auth()->user();
+        abort_unless($user->canUseLoginLink(), 403);
+
+        $hadLink = (bool) $user->login_token_hash;
+        $user->issueLoginToken();
 
         return back()->with('success', $hadLink
             ? 'Ссылка для входа перевыпущена, старая больше не работает.'
