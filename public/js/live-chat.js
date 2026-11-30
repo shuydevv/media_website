@@ -2714,6 +2714,8 @@
       document.querySelectorAll('.lc-modal').forEach((x) => x.remove());
       fsRoot = on ? layout : null;
       document.documentElement.classList.toggle('lc-fs', on);
+      // на обычной странице ПК стрелки нет — свёрнутый чат иначе не раскрыть
+      if (!on && root.classList.contains('is-folded')) setFolded(false);
       renderFsBtn();
       // после смены размера — к последним сообщениям, если их и читали
       requestAnimationFrame(() => { if (!held()) feed.scrollTop = feed.scrollHeight; });

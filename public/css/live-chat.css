@@ -463,6 +463,9 @@ html.lc-landscape .lc-layout .lc-host.is-folded { top: auto; }
 .lc-layout:fullscreen .lc-video { position: absolute !important; inset: 0; height: 100%; padding-top: 0 !important; border-width: 0 !important; border-radius: 0 !important; }
 .lc-layout:fullscreen .lc-host { position: absolute; top: 12px; right: 12px; bottom: 64px; width: min(30%, 400px); height: auto !important; min-height: 0 !important; z-index: 4; }
 .lc-layout:fullscreen .lc-host.is-folded { top: auto; }
+/* стрелка «свернуть» — как на телефоне (на обычной странице ПК её нет) */
+.lc-layout:fullscreen .lc-fold { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--lc-muted) !important; flex-shrink: 0; }
+.lc-layout:fullscreen .lc-fold svg { transition: transform .2s ease; }
 .lc-layout:fullscreen .lc { min-height: 0; background: rgba(255, 255, 255, .86); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); border: 0; border-radius: 12px; }
 .lc-layout:fullscreen .lc-head, .lc-layout:fullscreen .lc-composer, .lc-layout:fullscreen .lc-pin { background: rgba(248, 250, 252, .7); }
 .lc-layout:fullscreen .lc-msg.is-team { background: rgba(239, 246, 255, .8); }
