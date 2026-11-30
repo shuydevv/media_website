@@ -165,7 +165,18 @@
         replayToggle.textContent = S.replayAll ? 'По видео' : 'Весь чат';
         renderReplay(true);
       });
-      head.append(replayToggle);
+      replayToggle.classList.add('lc-replay-all');
+      // Запись на весь экран (ПК): вместо «Весь чат» — ✕, чат (с эмоциями и
+      // опросами) убирается совсем, пока не выйти из полного экрана (CSS —
+      // .lc-layout.lc-chat-off, сброс — onFullscreen).
+      const off = btn('lc-fsclose', '', () => {
+        const box = root.closest('.lc-layout');
+        if (box) box.classList.add('lc-chat-off');
+      });
+      off.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+      off.title = 'Убрать чат до выхода из полного экрана';
+      off.setAttribute('aria-label', off.title);
+      head.append(replayToggle, off);
     }
 
     // Пульт эфира — у команды прямо в чате (и на странице урока, и в OBS):
@@ -2782,6 +2793,13 @@
       document.querySelectorAll('.lc-modal').forEach((x) => x.remove());
       fsRoot = on ? layout : null;
       document.documentElement.classList.toggle('lc-fs', on);
+      layout.classList.remove('lc-chat-off'); // убранный крестиком чат — снова на месте
+      // запись: в полном экране кнопки «Весь чат» нет — чат идёт по видео
+      if (on && isReplay && S.replayAll) {
+        S.replayAll = false;
+        if (replayToggle) replayToggle.textContent = 'Весь чат';
+        renderReplay(true);
+      }
       // вышли по Esc — плеер ещё «во весь экран», выводим и его
       if (!on && fsPlayer && fsPlayerOn) fsPlayer.setFullscreen(false).catch(() => {});
       // на обычной странице ПК стрелки нет — свёрнутый чат иначе не раскрыть

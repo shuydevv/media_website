@@ -463,6 +463,12 @@ html.lc-landscape .lc-layout .lc-host.is-folded { top: auto; }
 .lc-layout:fullscreen .lc-video iframe { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; z-index: auto !important; }
 .lc-layout:fullscreen .lc-host { position: absolute; top: 12px; right: 12px; bottom: 64px; width: min(30%, 400px); height: auto !important; min-height: 0 !important; z-index: 4; }
 .lc-layout:fullscreen .lc-host.is-folded { top: auto; }
+/* запись на весь экран: вместо «Весь чат» — ✕, он убирает чат до выхода из полного экрана */
+.lc-fsclose { display: none; }
+.lc-layout:fullscreen .lc--replay .lc-replay-all { display: none; }
+.lc-layout:fullscreen .lc--replay .lc-fsclose { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--lc-muted); cursor: pointer; flex-shrink: 0; }
+.lc-layout:fullscreen .lc--replay .lc-fsclose:hover { background: var(--lc-blue-100); color: #18181b; }
+.lc-layout.lc-chat-off:fullscreen .lc-host, .lc-layout.lc-chat-off:fullscreen > .lc-strip { display: none !important; }
 /* чат свёрнут — эмоции слева внизу поверх видео, на одной линии со строкой чата */
 .lc-layout:fullscreen > .lc-strip.is-out { left: 12px; bottom: 64px; width: calc(100% - min(30%, 400px) - 36px); }
 /* стрелка «свернуть» — как на телефоне (на обычной странице ПК её нет) */
