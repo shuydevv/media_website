@@ -47,8 +47,8 @@
   const fallback = setTimeout(embed, 5000);
   window.onKinescopeIframeAPIReady = function (factory) {
     clearTimeout(fallback);
-    factory.create(frame.id, { url: 'https://kinescope.io/' + frame.dataset.kinescopeId, size: { width: '100%', height: '100%' }, behavior: window.lcPlayerBehavior(frame) })
-      .then((player) => window.dispatchEvent(new CustomEvent('kinescope-player', { detail: { kind, player, frame } })))
+    factory.create(frame.id, { url: 'https://kinescope.io/' + frame.dataset.kinescopeId, size: { width: '100%', height: '100%' } })
+      .then((player) => window.dispatchEvent(new CustomEvent('kinescope-player', { detail: { kind, player } })))
       .catch(embed);
   };
   const s = document.createElement('script');

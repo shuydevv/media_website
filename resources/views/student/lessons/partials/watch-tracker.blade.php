@@ -128,13 +128,12 @@
           url: 'https://kinescope.io/' + frame.dataset.kinescopeId,
           size: { width: '100%', height: '100%' },
           settings: { externalId: EXTERNAL_ID },
-          behavior: window.lcPlayerBehavior(frame),
         })
         .then((player) => {
           track(player, frame.dataset.kind);
           // Чат трансляции в записи следит за позицией видео и перематывает
           // его по клику на время сообщения (public/js/live-chat.js).
-          window.dispatchEvent(new CustomEvent('kinescope-player', { detail: { kind: frame.dataset.kind, player, frame } }));
+          window.dispatchEvent(new CustomEvent('kinescope-player', { detail: { kind: frame.dataset.kind, player } }));
         })
         .catch(() => {
           const el = document.getElementById(frame.id);
