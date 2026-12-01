@@ -200,17 +200,26 @@
         renderReplay(true);
       });
       replayToggle.classList.add('lc-replay-all');
-      // Запись на весь экран (ПК): вместо «Весь чат» — ✕, чат (с эмоциями и
-      // опросами) убирается совсем, пока не выйти из полного экрана (CSS —
-      // .lc-layout.lc-chat-off, сброс — onFullscreen).
+      head.append(replayToggle);
+    }
+    // ✕ — убрать чат (с эмоциями и опросами) в полном экране ПК и в
+    // горизонтальном виде телефона, и на эфире, и в записи. Возвращается
+    // после выхода из полного экрана / горизонтального вида (CSS —
+    // .lc-layout.lc-chat-off, сброс — onFullscreen и onOrient). Корм в это
+    // время приходит плашкой на месте чата (gift()), а в «повёрнутом» виде
+    // остаётся кнопка вернуть вертикальный (.lc-unrot) — иначе не выйти.
+    if (cfg.mode !== 'console' && root.closest('.lc-layout')) {
       const off = btn('lc-fsclose', '', () => {
         const box = root.closest('.lc-layout');
-        if (box) box.classList.add('lc-chat-off');
+        if (!box) return;
+        closeMenus();
+        closeSheet();
+        box.classList.add('lc-chat-off');
       });
       off.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-      off.title = 'Убрать чат до выхода из полного экрана';
+      off.title = 'Убрать чат до выхода из полноэкранного режима';
       off.setAttribute('aria-label', off.title);
-      head.append(replayToggle, off);
+      head.append(off);
     }
 
     // Пульт эфира — у команды прямо в чате (и на странице урока, и в OBS):
@@ -1458,15 +1467,31 @@
     // видео; несколько подряд — складываются; само уходит через 5 с.
     let giftEl = null;
     let giftTimer = null;
-    // why — за что (по умолчанию за верный ответ); подряд за одно и то же — складываются.
+    // why — за что: «за ответ 💬» (по умолчанию) или «за 👀» (просмотр эфира);
+    // подряд за одно и то же — складываются.
+    // Где показать: чат открыт — в нём сверху; свёрнут — над свёрнутой
+    // строкой; убран крестиком — на месте чата (поверх видео).
+    function giftParent() {
+      const box = root.closest('.lc-layout');
+      if (box && box.classList.contains('lc-chat-off')) return box;
+      const hostEl = root.closest('.lc-host');
+      if (hostEl && root.classList.contains('is-folded')) return hostEl;
+      return bodyWrap;
+    }
+    function giftPlace() {
+      const p = giftParent();
+      if (giftEl.parentNode !== p) p.append(giftEl);
+      giftEl.classList.toggle('is-docked', p !== bodyWrap);
+    }
     function gift(fd, why) {
-      why = why || 'за верный ответ';
+      why = why || 'за ответ 💬';
       if (navigator.vibrate && touch) navigator.vibrate([20, 40, 20]);
       if (root.classList.contains('is-folded')) {
         tickerText.textContent = '🐟 +' + fd.c + ' корма ' + why;
       }
       if (giftEl && giftEl.isConnected && giftEl._why !== why) hideGift();
       if (giftEl && giftEl.isConnected) {
+        giftPlace();
         giftEl._n += fd.c;
         giftEl.querySelector('.lc-gift-title b').textContent = '+' + giftEl._n;
         giftEl.classList.remove('is-bump');
@@ -1488,7 +1513,7 @@
         txt.append(title, el('div', 'lc-gift-sub', fd.by));
         giftEl.append(ic, txt);
         giftEl.addEventListener('click', hideGift);
-        bodyWrap.append(giftEl);
+        giftPlace();
         requestAnimationFrame(() => giftEl && giftEl.classList.add('is-in'));
       }
       clearTimeout(giftTimer);
@@ -1497,7 +1522,7 @@
     // Корм за просмотр эфира: начисляет сервер на отметке просмотра,
     // уведомление вызывает watch-tracker (страница урока) — здесь, в чате.
     if (cfg.mode === 'live' && !S.me.team) {
-      window.lcCormGift = (n, minutes) => gift({ c: n, by: '+1 за каждые ' + (minutes || 10) + ' минут на эфире' }, 'за эфир');
+      window.lcCormGift = (n, minutes) => gift({ c: n, by: '+1 за каждые ' + (minutes || 10) + ' минут на эфире' }, 'за 👀');
       // для песочницы: показать, как выглядит корм за верный ответ
       window.lcAnswerGift = (n, by) => gift({ c: n, by });
     }
@@ -2810,6 +2835,7 @@
       // прячутся позже) — без повторной подгонки внизу оставалась пустая полоса.
       [150, 450, 1000].forEach((t) => setTimeout(landFit, t));
       if (!wide) {
+        layout.classList.remove('lc-chat-off'); // убранный крестиком чат — снова на месте
         setLupa(false);
         layout.scrollIntoView({ block: 'start' });
       }
@@ -2838,6 +2864,16 @@
       const label = rotated ? 'Вернуть вертикальный вид' : 'Повернуть: видео и чат горизонтально';
       rotBtn.title = label;
       rotBtn.setAttribute('aria-label', label);
+    }
+    // Чат убран крестиком в «повёрнутом» виде — кнопка «Повернуть» в его шапке
+    // пропала вместе с ним, а телефоном такой вид не отменить. Та же кнопка —
+    // поверх видео справа сверху (CSS показывает её только в этом случае).
+    if (layout) {
+      const unrot = btn('lc-unrot', '', () => setRotated(false));
+      unrot.innerHTML = rotBtn.innerHTML;
+      unrot.title = 'Вернуть вертикальный вид';
+      unrot.setAttribute('aria-label', unrot.title);
+      layout.append(unrot);
     }
     const onPortrait = () => { if (rotated && !portraitPhone.matches) setRotated(false); else renderRotate(); };
     if (portraitPhone.addEventListener) portraitPhone.addEventListener('change', onPortrait);

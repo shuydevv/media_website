@@ -63,7 +63,7 @@
     if (window.lcCormGift) { window.lcCormGift(n, CORM_MINUTES); return; }
     const t = document.createElement('div');
     t.setAttribute('role', 'status');
-    t.textContent = '🐟 +' + n + ' корма за эфир · +1 за каждые ' + CORM_MINUTES + ' минут';
+    t.textContent = '🐟 +' + n + ' корма за 👀 · +1 за каждые ' + CORM_MINUTES + ' минут';
     t.style.cssText = 'position:fixed;top:16px;left:50%;transform:translate(-50%,-12px);z-index:2000;padding:10px 16px;border-radius:14px;'
       + 'background:#fff;color:#18181b;font-size:14px;font-weight:500;box-shadow:0 8px 30px rgba(0,0,0,.16);opacity:0;transition:opacity .25s,transform .25s;cursor:pointer';
     t.addEventListener('click', () => t.remove());

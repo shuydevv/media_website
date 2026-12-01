@@ -463,12 +463,18 @@ html.lc-landscape .lc-layout .lc-host.is-folded { top: auto; }
 .lc-layout:fullscreen .lc-video iframe { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; z-index: auto !important; }
 .lc-layout:fullscreen .lc-host { position: absolute; top: 12px; right: 12px; bottom: 64px; width: min(30%, 400px); height: auto !important; min-height: 0 !important; z-index: 4; }
 .lc-layout:fullscreen .lc-host.is-folded { top: auto; }
-/* запись на весь экран: вместо «Весь чат» — ✕, он убирает чат до выхода из полного экрана */
+/* Полный экран (ПК) и горизонтальный вид телефона, эфир и запись: ✕ убирает
+   чат до выхода из этого режима. В записи на весь экран «Весь чат» не нужен. */
 .lc-fsclose { display: none; }
 .lc-layout:fullscreen .lc--replay .lc-replay-all { display: none; }
-.lc-layout:fullscreen .lc--replay .lc-fsclose { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--lc-muted); cursor: pointer; flex-shrink: 0; }
-.lc-layout:fullscreen .lc--replay .lc-fsclose:hover { background: var(--lc-blue-100); color: #18181b; }
-.lc-layout.lc-chat-off:fullscreen .lc-host, .lc-layout.lc-chat-off:fullscreen > .lc-strip { display: none !important; }
+.lc-layout:fullscreen .lc-fsclose, html.lc-landscape .lc-layout .lc-fsclose { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--lc-muted); cursor: pointer; flex-shrink: 0; }
+.lc-layout:fullscreen .lc-fsclose:hover { background: var(--lc-blue-100); color: #18181b; }
+.lc-layout.lc-chat-off:fullscreen .lc-host, .lc-layout.lc-chat-off:fullscreen > .lc-strip,
+html.lc-landscape .lc-layout.lc-chat-off .lc-host, html.lc-landscape .lc-layout.lc-chat-off > .lc-strip { display: none !important; }
+/* «повёрнутый» вид, чат убран — кнопка вернуть вертикальный вид поверх видео */
+.lc-unrot { display: none; }
+html.lc-rotated .lc-layout.lc-chat-off .lc-unrot { display: grid; place-items: center; position: absolute; top: 10px; right: 10px; z-index: 5; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
+  background: rgba(15, 23, 42, .5); color: #fff; -webkit-tap-highlight-color: transparent; }
 /* чат свёрнут — эмоции слева внизу поверх видео, на одной линии со строкой чата */
 .lc-layout:fullscreen > .lc-strip.is-out { left: 12px; bottom: 64px; width: calc(100% - min(30%, 400px) - 36px); }
 /* стрелка «свернуть» — как на телефоне (на обычной странице ПК её нет) */
@@ -924,6 +930,16 @@ html.lc-landscape .lc-layout .lc-poll-pct { font-size: 12px; }
 .lc-gift.is-in { transform: translate(-50%, 0); opacity: 1; }
 .lc-gift.is-bump { animation: lc-gift-bump .45s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes lc-gift-bump { 40% { transform: translate(-50%, 0) scale(1.06); } }
+/* Чат свёрнут — плашка над свёрнутой строкой; убран крестиком — на месте
+   чата, справа сверху поверх видео (live-chat.js, giftParent). */
+.lc-host.is-folded { position: relative; }
+.lc-gift.is-docked { left: auto; right: 0; top: auto; bottom: calc(100% + 8px); max-width: 100%; transform: translateY(10px) scale(.96); }
+.lc-layout > .lc-gift.is-docked { top: 12px; right: 12px; bottom: auto; max-width: min(40%, 400px); transform: translateY(-14px) scale(.96); }
+html.lc-landscape .lc-layout > .lc-gift.is-docked { top: 8px; right: 8px; }
+html.lc-rotated .lc-layout.lc-chat-off > .lc-gift.is-docked { top: 54px; } /* под кнопкой .lc-unrot */
+.lc-gift.is-docked.is-in { transform: none; }
+.lc-gift.is-docked.is-bump { animation-name: lc-gift-bump-docked; }
+@keyframes lc-gift-bump-docked { 40% { transform: scale(1.06); } }
 .lc-gift-icon { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #eaf3fd; box-shadow: inset 0 -3px 0 #c3daf3; }
 .lc-gift-icon img { width: 26px; height: 26px; object-fit: contain; animation: lc-emo-icon-in .7s .15s cubic-bezier(.22, 1, .36, 1) both; }
 .lc-gift-text { min-width: 0; }
