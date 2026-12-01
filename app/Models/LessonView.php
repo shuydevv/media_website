@@ -24,6 +24,7 @@ class LessonView extends Model
         'user_id', 'lesson_id', 'kind',
         'watched_seconds', 'max_position_seconds', 'duration_seconds',
         'first_watched_at', 'last_watched_at',
+        'live_corm_seconds', 'live_corm',
     ];
 
     protected $casts = [

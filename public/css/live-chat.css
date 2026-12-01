@@ -1058,3 +1058,20 @@ html.lc-landscape .lc-layout .lc-poll-pct { font-size: 12px; }
 .lc-rpop .lc-pop-who-row.is-me > span:last-child { font-weight: 500; }
 .lc-rpop-real { font-size: 11px; color: var(--lc-muted); }
 html.lc-landscape .lc-layout .lc-rav .lc-av--xs { flex-basis: 14px; width: 14px; height: 14px; font-size: 7.5px; }
+
+/* ── Шапка: вкладки вместо заголовка, настройки под шестерёнкой ── */
+.lc-title[hidden] { display: none; }
+.lc-grow { flex: 1 1 0; min-width: 0; }
+.lc.is-folded .lc-grow { display: none; }
+.lc-tab { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.lc-gear { display: grid; place-items: center; padding: 3px 5px; }
+.lc-settings { --lc-line: #e4e4e7; min-width: 220px; max-width: 280px; padding: 4px 8px 8px; }
+.lc-set-label { padding: 8px 4px 4px; font-size: 11px; font-weight: 500; color: var(--lc-muted); }
+.lc-settings .lc-namebox { gap: 4px; font-size: 14px; color: #18181b; }
+.lc-namebox-name { flex: 1; min-width: 0; padding: 5px 6px; border: 0; border-radius: 8px; background: none; font: inherit; font-weight: 500; color: #18181b; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.lc-namebox-name:hover { background: #f4f4f5; }
+.lc-settings .lc-namebox .lc-name-input { flex: 1; width: auto; min-width: 0; padding: 5px 8px; font-size: 14px; }
+.lc-sizes { display: flex; gap: 3px; padding: 3px; border-radius: 10px; background: #f4f4f5; }
+.lc-size { flex: 1; height: 32px; border: 0; border-radius: 8px; background: none; color: #52525b; font-weight: 500; line-height: 1; cursor: pointer; }
+.lc-size:hover { color: #18181b; }
+.lc-size.is-on { background: #fff; color: var(--lc-blue); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }

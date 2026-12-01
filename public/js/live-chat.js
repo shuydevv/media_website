@@ -117,10 +117,20 @@
       head.append(tabs);
     }
 
-    // «Ваше имя: Аня К. ✎» — у ученика справа в строке «Чат».
+    // Когда видны вкладки, они и есть заголовок: «Чат» не пишем дважды,
+    // точка статуса переезжает на вкладку «Чат».
+    function syncHead() {
+      const tabsOn = !!tabs.parentNode && !tabs.hidden;
+      title.hidden = tabsOn;
+      (tabsOn ? tabChat : title).append(pill);
+    }
+    // Распорка: всё, что правее, прижато к правому краю шапки.
+    const grow = el('span', 'lc-grow');
+    head.append(grow);
+
+    // «Ваше имя: Аня К. ✎» — у ученика в настройках (шестерёнка).
     const nameBox = el('div', 'lc-namebox');
     nameBox.hidden = true;
-    head.append(nameBox);
 
     // Телефон: чат сворачивается в одну строку с последним сообщением и
     // счётчиком новых — для тех, кто хочет просто смотреть.
@@ -135,12 +145,36 @@
     fold.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
     // Размер текста чата (A− / A+) — запоминается в браузере.
     const ZOOMS = [['Мелкий', 0.9], ['Обычный', 1], ['Крупный', 1.15], ['Очень крупный', 1.3]];
-    const zoomBtn = btn('lc-zoom', '', (e) => popMenu(e.currentTarget, ZOOMS.map(([label, z]) => [
-      (z === S.zoom ? '✓ ' : ' ') + label, () => setZoom(z)])));
-    zoomBtn.innerHTML = '<span class="lc-zoom-s">A</span><span class="lc-zoom-l">A</span>';
-    zoomBtn.title = 'Размер текста';
-    zoomBtn.setAttribute('aria-label', 'Размер текста');
-    if (cfg.mode !== 'console') head.append(zoomBtn);
+    // Настройки (шестерёнка): имя в чате и размер текста — меняют редко,
+    // а в шапке им тесно.
+    const gearBtn = btn('lc-zoom lc-gear', '', () => settingsMenu());
+    gearBtn.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
+    gearBtn.title = 'Настройки';
+    gearBtn.setAttribute('aria-label', 'Настройки');
+    if (cfg.mode !== 'console') head.append(gearBtn);
+    function settingsMenu() {
+      if (toggleSame(gearBtn)) return;
+      closeMenus();
+      const menu = el('div', 'lc-menu lc-settings');
+      renderNameBox();
+      if (!nameBox.hidden) menu.append(el('div', 'lc-set-label', 'Имя в чате'), nameBox);
+      menu.append(el('div', 'lc-set-label', 'Размер текста'));
+      const sizes = el('div', 'lc-sizes');
+      ZOOMS.forEach(([label, z]) => {
+        const b = btn('lc-size' + (z === S.zoom ? ' is-on' : ''), 'A', () => {
+          setZoom(z);
+          sizes.querySelectorAll('.lc-size').forEach((x) => x.classList.toggle('is-on', x === b));
+        });
+        b.style.fontSize = Math.round(14 * z) + 'px';
+        b.title = label;
+        b.setAttribute('aria-label', 'Размер текста: ' + label.toLowerCase());
+        sizes.append(b);
+      });
+      menu.append(sizes);
+      popRoot().append(menu);
+      placeMenu(menu, gearBtn);
+      armMenu(menu, gearBtn);
+    }
     // «Повернуть»: телефон вертикально, рядом видео (страница урока) — см. setRotated().
     const rotBtn = btn('lc-zoom lc-rot', '', () => setRotated(!rotated));
     rotBtn.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="13" height="9" rx="2"/><path d="M14 3h2a5 5 0 0 1 5 5v1"/><path d="m19 7 2 2 2-2"/></svg>';
@@ -186,7 +220,9 @@
     // Онлайн — в строке «Чат», чтобы кнопки пульта помещались в одну строку.
     const onlineEl = el('span', 'lc-online', '');
     onlineEl.title = 'Сейчас в чате';
-    if (S.me.team && !isReplay) title.append(onlineEl);
+    // У команды вкладки видны всегда — онлайн сразу за ними.
+    if (S.me.team && !isReplay) head.insertBefore(onlineEl, grow);
+    syncHead();
     let pollBtn = null;
     const POLL_IDLE = '👍 Опрос';
     if (S.me.admin && !isReplay) {
@@ -238,7 +274,11 @@
     const jumpReply = btn('lc-jump lc-jump--reply', '', () => {
       const id = S.unseenReplies.shift();
       updateJumpReply();
-      if (id) expand(id, true);
+      if (!id) return;
+      if (S.view !== 'chat') setView('chat');
+      // К началу ветки — сообщению, на которое ответили: ответ под ним,
+      // и видно, о чём шла речь.
+      expand(id, false).then(() => flash(id, 'start'));
     });
     jumpReply.hidden = true;
     // «@ Вас упомянули» — к самому раннему непросмотренному упоминанию.
@@ -849,7 +889,8 @@
         floatPicker.classList.add('is-float');
         popRoot().append(floatPicker);
         const r = heart.getBoundingClientRect();
-        floatPicker.style.left = Math.max(8, Math.min(r.right - floatPicker.offsetWidth, window.innerWidth - floatPicker.offsetWidth - 8)) + 'px';
+        const fb = fitBox();
+        floatPicker.style.left = Math.max(fb.L, Math.min(r.right - floatPicker.offsetWidth, fb.R - floatPicker.offsetWidth)) + 'px';
         const top = r.top - floatPicker.offsetHeight - 6;
         floatPicker.style.top = (top > 8 ? top : r.bottom + 6) + 'px';
         floatPicker.dataset.bottom = (top > 8 ? top : r.bottom + 6) + floatPicker.offsetHeight;
@@ -1049,10 +1090,7 @@
         menu.append(b);
       });
       popRoot().append(menu);
-      const r = rectOf(anchor);
-      const top = above ? r.top - menu.offsetHeight - 6 : r.bottom + 4;
-      menu.style.top = Math.max(8, Math.min(top, viewH() - menu.offsetHeight - 8)) + 'px';
-      menu.style.left = Math.max(8, Math.min(above ? r.left : r.right - menu.offsetWidth, viewW() - menu.offsetWidth - 8)) + 'px';
+      placeMenu(menu, anchor, above);
       if (menu.querySelector('[data-until]')) {
         hintTimer = setInterval(() => {
           menu.querySelectorAll('[data-until]').forEach((h) => {
@@ -1064,6 +1102,35 @@
         }, 1000);
       }
       armMenu(menu, anchor);
+    }
+    function placeMenu(menu, anchor, above) {
+      const r = rectOf(anchor);
+      fitPop(menu, above ? r.top - menu.offsetHeight - 6 : r.bottom + 4, above ? r.left : r.right - menu.offsetWidth);
+    }
+    // Всплывашки — в пределах чата, а не поверх видео (и в полном экране
+    // тоже). Чат свёрнут в строку — тогда в пределах экрана.
+    function fitBox() {
+      const b = { L: 8, T: 8, R: viewW() - 8, B: viewH() - 8 };
+      if (!root.classList.contains('is-folded') && root.offsetParent) {
+        const c = rectOf(root);
+        b.L = Math.max(b.L, c.left + 4); b.R = Math.min(b.R, c.right - 4);
+        b.T = Math.max(b.T, c.top + 4); b.B = Math.min(b.B, c.bottom - 4);
+      }
+      return b;
+    }
+    // Окно больше чата — по центру чата, немного выходит за края (но не за экран).
+    function fitPop(pop, top, left) {
+      const b = fitBox();
+      const w = pop.offsetWidth, h = pop.offsetHeight;
+      left = w > b.R - b.L ? (b.L + b.R - w) / 2 : Math.max(b.L, Math.min(left, b.R - w));
+      top = h > b.B - b.T ? Math.min(top, viewH() - 8 - h) : Math.max(b.T, Math.min(top, b.B - h));
+      pop.style.left = Math.max(8, Math.min(left, viewW() - 8 - w)) + 'px';
+      pop.style.top = Math.max(8, top) + 'px';
+    }
+    // Окошко выросло (подгрузились имена) — снова вписать.
+    function refit(pop, anchor) {
+      const r = rectOf(anchor);
+      fitPop(pop, r.bottom + 6, parseFloat(pop.style.left) || r.left);
     }
     function closeMenus() {
       document.querySelectorAll('.lc-menu').forEach((x) => x.remove());
@@ -1268,10 +1335,10 @@
       setTimeout(release, 0);
     }
 
-    function flash(id) {
+    function flash(id, block) {
       const node = Array.from(nodesOf(id)).find((x) => x.offsetParent);
       if (!node) { toast('Сообщение выше — прокрутите чат'); return; }
-      node.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      node.scrollIntoView({ block: block || 'center', behavior: 'smooth' });
       node.classList.remove('is-flash');
       void node.offsetWidth;
       node.classList.add('is-flash');
@@ -1391,11 +1458,14 @@
     // видео; несколько подряд — складываются; само уходит через 5 с.
     let giftEl = null;
     let giftTimer = null;
-    function gift(fd) {
+    // why — за что (по умолчанию за верный ответ); подряд за одно и то же — складываются.
+    function gift(fd, why) {
+      why = why || 'за верный ответ';
       if (navigator.vibrate && touch) navigator.vibrate([20, 40, 20]);
       if (root.classList.contains('is-folded')) {
-        tickerText.textContent = '🐟 +' + fd.c + ' корма за верный ответ';
+        tickerText.textContent = '🐟 +' + fd.c + ' корма ' + why;
       }
+      if (giftEl && giftEl.isConnected && giftEl._why !== why) hideGift();
       if (giftEl && giftEl.isConnected) {
         giftEl._n += fd.c;
         giftEl.querySelector('.lc-gift-title b').textContent = '+' + giftEl._n;
@@ -1405,6 +1475,7 @@
       } else {
         giftEl = el('div', 'lc-gift');
         giftEl._n = fd.c;
+        giftEl._why = why;
         giftEl.setAttribute('role', 'status');
         const ic = el('div', 'lc-gift-icon');
         const img = el('img');
@@ -1413,7 +1484,7 @@
         ic.append(img);
         const txt = el('div', 'lc-gift-text');
         const title = el('div', 'lc-gift-title');
-        title.append(el('b', '', '+' + fd.c), document.createTextNode(' корма за верный ответ'));
+        title.append(el('b', '', '+' + fd.c), document.createTextNode(' корма ' + why));
         txt.append(title, el('div', 'lc-gift-sub', fd.by));
         giftEl.append(ic, txt);
         giftEl.addEventListener('click', hideGift);
@@ -1422,6 +1493,13 @@
       }
       clearTimeout(giftTimer);
       giftTimer = setTimeout(hideGift, 5000);
+    }
+    // Корм за просмотр эфира: начисляет сервер на отметке просмотра,
+    // уведомление вызывает watch-tracker (страница урока) — здесь, в чате.
+    if (cfg.mode === 'live' && !S.me.team) {
+      window.lcCormGift = (n, minutes) => gift({ c: n, by: '+1 за каждые ' + (minutes || 10) + ' минут на эфире' }, 'за эфир');
+      // для песочницы: показать, как выглядит корм за верный ответ
+      window.lcAnswerGift = (n, by) => gift({ c: n, by });
     }
     function hideGift() {
       clearTimeout(giftTimer);
@@ -2099,7 +2177,9 @@
       edit.innerHTML = PENCIL;
       edit.title = 'Изменить имя';
       edit.setAttribute('aria-label', 'Изменить имя');
-      nameBox.append(el('span', 'lc-namebox-label', 'Ваше имя:'), el('b', '', S.me.name), edit);
+      const name = btn('lc-namebox-name', S.me.name, editName);
+      name.title = 'Изменить имя';
+      nameBox.append(name, edit);
     }
 
     function editName() {
@@ -2120,7 +2200,8 @@
 
     function renderComposer() {
       if (isReplay) return;
-      renderNameBox();
+      // Имя правят в настройках — не стирать открытое поле ввода.
+      if (!nameBox.querySelector('.lc-name-input')) renderNameBox();
       const blocked = S.me.muted
         ? 'Вы не можете писать в этом чате' + (S.me.muted.until ? ' до ' + hhmm(S.me.muted.until) : (S.me.muted.lesson ? ' до конца эфира' : ''))
         : S.me.demo ? 'В демо-режиме писать в чат нельзя' : null;
@@ -2395,6 +2476,7 @@
       qCount.textContent = waiting ? ' ' + waiting : '';
       if (mineQ) {
         tabs.hidden = !open.length;
+        syncHead();
         if (!open.length && S.view === 'questions') { setView('chat'); return; }
       }
       const keep = new Map(Array.from(qList.querySelectorAll(':scope > .lc-msg')).map((x) => [Number(x.dataset.id), x]));
@@ -3262,8 +3344,7 @@
       emoCard.sig = sig;
       fillEmoCard(pop, chip);
       // карточка могла вырасти — не даём ей уйти за низ экрана
-      const r = rectOf(chip);
-      pop.style.top = Math.max(8, Math.min(r.bottom + 6, viewH() - pop.offsetHeight - 8)) + 'px';
+      refit(pop, chip);
     }
 
     function emotionPop(chip) {
@@ -3367,8 +3448,7 @@
       pop.classList.add('lc-menu');
       popRoot().append(pop);
       const r = rectOf(anchor);
-      pop.style.top = Math.max(8, Math.min(r.bottom + 6, viewH() - pop.offsetHeight - 8)) + 'px';
-      pop.style.left = Math.max(8, Math.min(r.left, viewW() - pop.offsetWidth - 8)) + 'px';
+      fitPop(pop, r.bottom + 6, r.left);
       armMenu(pop, anchor);
     }
 
@@ -3459,8 +3539,7 @@
         pop.append(box);
       });
       // окошко выросло — не вылезать за низ экрана
-      const r = rectOf(anchor);
-      pop.style.top = Math.max(8, Math.min(r.bottom + 6, viewH() - pop.offsetHeight - 8)) + 'px';
+      refit(pop, anchor);
     }
 
     // Команде: кто за какой вариант проголосовал. Окно обновляется вместе с

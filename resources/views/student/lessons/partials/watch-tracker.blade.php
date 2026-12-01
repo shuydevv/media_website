@@ -16,6 +16,7 @@
   const CSRF = @json(csrf_token());
   const EXTERNAL_ID = @json((string) auth()->id());
   const BEAT_MS = 30000;
+  const CORM_MINUTES = @json((int) config('live_chat.watch_corm_minutes', 10));
   // Больше этого прироста позиции между двумя TimeUpdate — уже перемотка,
   // а не воспроизведение (с запасом на скорость x2 и редкие события).
   const MAX_STEP_SECONDS = 5;
@@ -50,7 +51,25 @@
       credentials: 'same-origin',
       keepalive: true,
       headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+      if (j && j.corm > 0) showCorm(j.corm);
     }).catch(() => {});
+  }
+
+  // Корм за эфир (LessonWatchController::liveCorm). С нашим чатом —
+  // уведомление в чате (live-chat.js, window.lcCormGift), иначе — плашка
+  // сверху страницы.
+  function showCorm(n) {
+    if (window.lcCormGift) { window.lcCormGift(n, CORM_MINUTES); return; }
+    const t = document.createElement('div');
+    t.setAttribute('role', 'status');
+    t.textContent = '🐟 +' + n + ' корма за эфир · +1 за каждые ' + CORM_MINUTES + ' минут';
+    t.style.cssText = 'position:fixed;top:16px;left:50%;transform:translate(-50%,-12px);z-index:2000;padding:10px 16px;border-radius:14px;'
+      + 'background:#fff;color:#18181b;font-size:14px;font-weight:500;box-shadow:0 8px 30px rgba(0,0,0,.16);opacity:0;transition:opacity .25s,transform .25s;cursor:pointer';
+    t.addEventListener('click', () => t.remove());
+    document.body.append(t);
+    requestAnimationFrame(() => { t.style.opacity = '1'; t.style.transform = 'translate(-50%,0)'; });
+    setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 5000);
   }
 
   function track(player, kind) {

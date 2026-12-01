@@ -195,6 +195,9 @@ row-lock промокодов на SQLite пропускается. Старые
   пульте; одно сообщение — одна награда, `chat_rewards.message_id` уникален), в ленте — `fd`, уведомление ученику
   рисует браузер. Итоги урока в чат — `LiveChatSummary` (карточка `chat_messages.card`, личная строка `mine` считается
   при показе для каждого ученика).
+  Корм за просмотр эфира — +1 за каждые `live_chat.watch_corm_minutes` минут, пока состояние чата open/break (у всех
+  уроков с эфиром): `LessonWatchController::liveCorm`, счётчики `lesson_views.live_corm_seconds`/`live_corm`; уведомление —
+  `window.lcCormGift` из live-chat.js (без нашего чата — плашка в watch-tracker).
   Активность в чате — в отчёте по ученику (`StudentReport::chatActivity`). Настройка сервера — `deploy/README.md`, раздел 11.
 
 - Отчёт по ученику — `/admin/users/{id}` (`Admin\User\ShowController` → `Service\StudentReport`,

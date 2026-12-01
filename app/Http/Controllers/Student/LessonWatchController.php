@@ -5,6 +5,10 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\Lesson;
 use App\Models\LessonView;
+use App\Models\User;
+use App\Service\FishFoodService;
+use App\Service\LiveChat\ChatState;
+use App\Service\LiveChat\LiveChatService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -53,7 +57,46 @@ class LessonWatchController extends Controller
 
         LessonView::whereKey($view->id)->update($update);
 
-        return response()->json(['ok' => true]);
+        $corm = $data['kind'] === LessonView::KIND_LIVE ? $this->liveCorm($request->user(), $lesson, $view, $seconds) : 0;
+
+        return response()->json(['ok' => true, 'corm' => $corm]);
+    }
+
+    /**
+     * Корм за эфир: +1 за каждые N минут (config live_chat.watch_corm_minutes),
+     * пока эфир идёт — состояние чата open/break (LiveChatService::state), у
+     * любого урока, не только с нашим чатом. После эфира тот же плеер
+     * показывает запись — за неё корма нет. Вкладка в фоне тоже считается:
+     * эфир играет — ученик присутствует. Секунды копятся по уроку
+     * (перерывы не сбрасывают), начислено — в live_corm. Возвращает,
+     * сколько начислено сейчас (браузер показывает уведомление).
+     */
+    private function liveCorm(User $user, Lesson $lesson, LessonView $view, int $seconds): int
+    {
+        if ($seconds < 1 || (int) $user->role !== User::ROLE_READER || $user->is_demo) {
+            return 0;
+        }
+        $chat = app(LiveChatService::class);
+        $state = $chat->state($lesson, $chat->chatFor($lesson))['state'];
+        if (! in_array($state, [ChatState::OPEN, ChatState::BREAK], true)) {
+            return 0;
+        }
+        $step = max(1, (int) config('live_chat.watch_corm_minutes', 10)) * 60;
+
+        $due = DB::transaction(function () use ($view, $seconds, $step) {
+            $row = LessonView::whereKey($view->id)->lockForUpdate()->first();
+            $total = (int) $row->live_corm_seconds + $seconds;
+            $due = max(0, intdiv($total, $step) - (int) $row->live_corm);
+            $row->forceFill(['live_corm_seconds' => $total, 'live_corm' => (int) $row->live_corm + $due])->save();
+
+            return $due;
+        });
+        // Начисление то же, что за верный ответ в чате: просто прибавить к балансу.
+        if ($due > 0) {
+            app(FishFoodService::class)->awardChatAnswer($user, $due);
+        }
+
+        return $due;
     }
 
     /**

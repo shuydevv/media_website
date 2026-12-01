@@ -34,6 +34,12 @@
     <button type="button" data-speed="2">×2</button>
     <button type="button" data-speed="4">×4</button>
     <a href="{{ request()->fullUrl() }}" class="ml-2">Начать заново</a>
+    @if ($asStudent)
+    {{-- Как ученик видит награды: уведомления рисует live-chat.js (gift). --}}
+    <span class="ml-2">Показать:</span>
+    <button type="button" onclick="window.lcAnswerGift && window.lcAnswerGift(1, 'Александр Полтавский')">🐟 Корм за ответ</button>
+    <button type="button" onclick="window.lcCormGift && window.lcCormGift(1, {{ (int) config('live_chat.watch_corm_minutes', 10) }})">🐟 Корм за эфир</button>
+    @endif
   </div>
 </div>
 
