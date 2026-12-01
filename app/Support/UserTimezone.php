@@ -87,16 +87,35 @@ class UserTimezone
         return $map;
     }
 
-    /** Пояс пользователя (валидный IANA), иначе московский. Принимает и
-     *  $notifiable из уведомлений — у анонимного получателя пояса нет. */
+    /**
+     * Пояс пользователя — только из нашего списка, всё остальное (null, 'UTC'
+     * от старой регистрации, чужие пояса) считаем московским: по умолчанию
+     * платформа живёт по МСК, а не по UTC. Принимает и $notifiable из
+     * уведомлений — у анонимного получателя пояса нет.
+     */
     public static function for(mixed $user): string
     {
         $tz = $user instanceof User ? $user->timezone : null;
-        if ($tz && in_array($tz, \DateTimeZone::listIdentifiers(), true)) {
+
+        return $tz && isset(self::OPTIONS[$tz]) ? $tz : self::DEFAULT;
+    }
+
+    /**
+     * Свести любое сохранённое значение к нашему списку: пояс РФ — по
+     * смещению (Asia/Krasnoyarsk → Asia/Novosibirsk), прочее — Москва.
+     */
+    public static function normalize(?string $tz): string
+    {
+        if ($tz && isset(self::OPTIONS[$tz])) {
             return $tz;
         }
+        if ($tz && in_array($tz, \DateTimeZone::listIdentifiers(\DateTimeZone::PER_COUNTRY, 'RU'), true)) {
+            $offset = (string) intdiv((new \DateTimeZone($tz))->getOffset(new \DateTimeImmutable('now')), 60);
 
-        return config('app.timezone', self::DEFAULT);
+            return self::offsetMap()[$offset] ?? self::DEFAULT;
+        }
+
+        return self::DEFAULT;
     }
 
     /**

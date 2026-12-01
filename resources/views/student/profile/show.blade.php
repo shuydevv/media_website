@@ -604,6 +604,15 @@
                         @enderror
                     </label>
 
+                    <label class="block">
+                        <span class="text-sm text-zinc-700">Часовой пояс</span>
+                        @include('partials.timezone-select', ['selected' => $user->timezone])
+                        <span class="mt-1 block text-xs text-zinc-500">По нему показываем время уроков и сроки домашек — на сайте и в письмах.</span>
+                        @error('timezone')
+                            <span class="mt-1 block text-xs text-red-600">{{ $message }}</span>
+                        @enderror
+                    </label>
+
                     <div class="pt-2 border-t border-gray-200">
                         <p class="text-sm text-zinc-500 mt-4 mb-3">Оставьте поля пароля пустыми, если не хотите его менять.</p>
 
@@ -663,7 +672,7 @@
 
                         <p class="text-xs text-zinc-500 mt-2">
                             @if ($user->login_token_used_at)
-                                Последний вход по ссылке: {{ $user->login_token_used_at->timezone($user->timezone ?: 'Europe/Moscow')->translatedFormat('j F Y, H:i') }}
+                                Последний вход по ссылке: {{ $user->login_token_used_at->timezone(\App\Support\UserTimezone::for($user))->translatedFormat('j F Y, H:i') }}
                                 ({{ $user->login_token_used_device }})
                             @else
                                 По этой ссылке ещё не входили.
@@ -693,15 +702,6 @@
                             <x-ui.button type="submit" size="sm">
                                 Создать ссылку для входа
                             </x-ui.button>
-                    <label class="block">
-                        <span class="text-sm text-zinc-700">Часовой пояс</span>
-                        @include('partials.timezone-select', ['selected' => $user->timezone])
-                        <span class="mt-1 block text-xs text-zinc-500">По нему показываем время уроков и сроки домашек — на сайте и в письмах.</span>
-                        @error('timezone')
-                            <span class="mt-1 block text-xs text-red-600">{{ $message }}</span>
-                        @enderror
-                    </label>
-
                         </form>
                     @endif
                 </x-ui.card>

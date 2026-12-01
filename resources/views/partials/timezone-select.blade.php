@@ -4,7 +4,8 @@
      нашему по смещению от UTC (Asia/Krasnoyarsk → Asia/Novosibirsk, оба +7). --}}
 @php
   $tzSelectId = $id ?? 'timezone-select';
-  $tzSelected = old('timezone', $selected ?: \App\Support\UserTimezone::DEFAULT);
+  // 'UTC'/пусто/чужой пояс в базе — показываем Москву (UserTimezone::normalize)
+  $tzSelected = old('timezone', \App\Support\UserTimezone::normalize($selected ?? null));
 @endphp
 <select name="timezone" id="{{ $tzSelectId }}" class="{{ $class ?? 'mt-1 w-full border rounded-lg px-3 py-2 input-focus bg-white' }}">
   @foreach (\App\Support\UserTimezone::ids() as $tzId)
