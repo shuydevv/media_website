@@ -1091,3 +1091,29 @@ html.lc-landscape .lc-layout .lc-rav .lc-av--xs { flex-basis: 14px; width: 14px;
 .lc-size { flex: 1; height: 32px; border: 0; border-radius: 8px; background: none; color: #52525b; font-weight: 500; line-height: 1; cursor: pointer; }
 .lc-size:hover { color: #18181b; }
 .lc-size.is-on { background: #fff; color: var(--lc-blue); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+
+/* ── Полный экран (ПК) и горизонтальный телефон, чат свёрнут ──
+   В строке — только кнопки «Чат» и «Мои вопросы» (с числом новых ответов),
+   новые сообщения всплывают полупрозрачными плашками над строкой и тают
+   (live-chat.js — foldBar, floatMsg). Корм — там же, сверху стопки. */
+.lc-foldbar, .lc-floats { display: none; }
+.lc-layout:fullscreen .lc.is-folded .lc-ticker, html.lc-landscape .lc-layout .lc.is-folded .lc-ticker { display: none !important; }
+.lc-layout:fullscreen .lc.is-folded .lc-foldbar, html.lc-landscape .lc-layout .lc.is-folded .lc-foldbar { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.lc-fb { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .9); color: #18181b; font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; box-shadow: 0 0 0 1px #e4e4e7 inset; -webkit-tap-highlight-color: transparent; }
+.lc-fb:hover { background: var(--lc-blue-50); }
+.lc-fb[hidden] { display: none; }
+.lc-fb-n { min-width: 18px; padding: 1px 6px; border-radius: 999px; background: var(--lc-blue); color: #fff; font-size: 11px; font-weight: 600; text-align: center; animation: lc-float-in .28s ease-out; }
+.lc-fb-n[hidden] { display: none; }
+.lc-layout:fullscreen .lc-host.is-folded > .lc-floats, html.lc-landscape .lc-layout .lc-host.is-folded > .lc-floats {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px; position: absolute; right: 0; bottom: calc(100% + 8px); width: 100%; pointer-events: none; z-index: 5; }
+.lc-fmsg { max-width: 100%; padding: 6px 10px; border-radius: 12px; background: rgba(255, 255, 255, .6); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  color: #18181b; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; box-shadow: 0 2px 8px rgba(15, 23, 42, .18); pointer-events: auto; cursor: pointer;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+  opacity: 0; transform: translateY(8px); transition: opacity .3s ease, transform .3s ease, background .2s; }
+.lc-fmsg.is-in { opacity: .92; transform: none; }
+.lc-fmsg.is-out { opacity: 0; transform: translateY(-6px); }
+.lc-fmsg:hover { background: rgba(255, 255, 255, .88); opacity: 1; }
+.lc-fmsg b { margin-right: 6px; font-weight: 600; color: #1e3a8a; }
+.lc-fmsg.is-team { background: rgba(219, 234, 254, .7); }
+html.lc-landscape .lc-fmsg { font-size: 12px; padding: 5px 9px; }
+.lc-floats > .lc-gift.is-docked { position: relative; inset: auto; order: -1; max-width: 100%; pointer-events: auto; }

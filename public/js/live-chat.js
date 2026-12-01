@@ -139,6 +139,18 @@
     const tickerCount = el('span', 'lc-ticker-count');
     tickerCount.hidden = true;
     ticker.append(tickerText, tickerCount);
+    // Полный экран (ПК) и горизонтальный телефон: в свёрнутой строке вместо
+    // последнего сообщения — только кнопки «Чат» и «Мои вопросы» (со счётчиком
+    // новых ответов), а сами сообщения всплывают над строкой и тают (floatMsg).
+    const foldBar = el('div', 'lc-foldbar');
+    const fbChat = btn('lc-fb', '💬 Чат', () => setFolded(false));
+    const fbQ = btn('lc-fb', '❓ Мои вопросы', () => { setFolded(false); setView('questions'); });
+    const fbQn = el('span', 'lc-fb-n');
+    fbQn.hidden = true;
+    fbQ.append(fbQn);
+    fbQ.hidden = true;
+    foldBar.append(fbChat, fbQ);
+    const floats = el('div', 'lc-floats');
     const fold = btn('lc-fold', '', () => setFolded(!root.classList.contains('is-folded')));
     fold.setAttribute('aria-label', 'Свернуть чат');
     fold.title = 'Свернуть чат';
@@ -190,7 +202,7 @@
       const z = Number(localStorage.getItem('lc-zoom'));
       if (ZOOMS.some((x) => x[1] === z)) setZoom(z);
     } catch (e) { /* нет — нет */ }
-    head.append(ticker, fold);
+    head.append(ticker, foldBar, fold);
 
     let replayToggle = null;
     if (isReplay) {
@@ -379,8 +391,53 @@
       if (!on) {
         unreadFolded = 0;
         tickerCount.hidden = true;
+        clearFloats();
         scrollBottom(false);
+      } else if (hostEl && floats.parentNode !== hostEl) {
+        hostEl.append(floats);
       }
+    }
+    function overlayMode() {
+      return !!root.closest('.lc-layout') && (!!fsRoot || document.documentElement.classList.contains('lc-landscape'));
+    }
+    // Новое сообщение при свёрнутом чате в полном экране — полупрозрачной
+    // плашкой над строкой; держится несколько секунд, на экране не больше 4.
+    // Нажали — чат раскрывается на этом сообщении.
+    function floatMsg(m) {
+      if (!overlayMode() || !root.classList.contains('is-folded') || m.th || m.del || !m.text) return;
+      const hostEl = root.closest('.lc-host');
+      if (!hostEl) return;
+      if (floats.parentNode !== hostEl) hostEl.append(floats);
+      const b = el('div', 'lc-fmsg' + (m.team ? ' is-team' : ''));
+      b.append(el('b', '', m.n), el('span', '', m.text));
+      b.addEventListener('click', () => { setFolded(false); setView('chat'); setTimeout(() => flash(m.id), 60); });
+      floats.append(b);
+      void b.offsetWidth; // стартовое положение — до класса, иначе без анимации
+      b.classList.add('is-in');
+      const live = Array.from(floats.querySelectorAll('.lc-fmsg:not(.is-out)'));
+      live.slice(0, Math.max(0, live.length - 4)).forEach(dropFloat);
+      b._t = setTimeout(() => dropFloat(b), 9000);
+    }
+    function dropFloat(b) {
+      clearTimeout(b._t);
+      if (b.classList.contains('is-out')) return;
+      b.classList.add('is-out');
+      setTimeout(() => b.remove(), 400);
+    }
+    function clearFloats() {
+      floats.querySelectorAll('.lc-fmsg').forEach((b) => { clearTimeout(b._t); b.remove(); });
+    }
+    // Ответы на мои вопросы, ещё не просмотренные во вкладке «Мои вопросы».
+    const qAnsNew = new Set();
+    function markAnswer(id) {
+      if (S.view === 'questions' && !root.classList.contains('is-folded')) return;
+      qAnsNew.add(id);
+      updateFb();
+    }
+    function updateFb() {
+      fbQn.hidden = !qAnsNew.size;
+      fbQn.textContent = String(qAnsNew.size);
+      fbQ.title = qAnsNew.size ? qAnsNew.size + ' ' + plural(qAnsNew.size, 'новый ответ', 'новых ответа', 'новых ответов') : '';
     }
     function tick(m) {
       tickerText.textContent = m.n + ': ' + m.text;
@@ -1475,7 +1532,10 @@
       const box = root.closest('.lc-layout');
       if (box && box.classList.contains('lc-chat-off')) return box;
       const hostEl = root.closest('.lc-host');
-      if (hostEl && root.classList.contains('is-folded')) return hostEl;
+      if (hostEl && root.classList.contains('is-folded')) {
+        if (overlayMode()) { if (floats.parentNode !== hostEl) hostEl.append(floats); return floats; }
+        return hostEl;
+      }
       return bodyWrap;
     }
     function giftPlace() {
@@ -2419,6 +2479,7 @@
         const r = S.msgs.get(m.th) || S.qOnly.get(m.th);
         if (!silent && isNew && !m.del && m.uid !== S.me.id && ((r && r.uid === S.me.id) || (m.reply && m.reply.uid === S.me.id))) bumpTitle();
         else if (!silent && isNew && !m.del) noteMention(m);
+        if (!silent && isNew && !m.del && r && r.q && r.uid === S.me.id && m.uid !== S.me.id) markAnswer(r.id);
         if (!silent && isNew && !m.del && r && r.uid === S.me.id && m.uid !== S.me.id && !S.open.has(m.th)
           && !S.unseenReplies.includes(m.th)) {
           S.unseenReplies.push(m.th);
@@ -2435,6 +2496,10 @@
           S.target = null;
           renderReplyBar('Ответ уйдёт в общий чат');
         }
+      }
+      if (!silent && !m.del && m.q && m.ans && m.uid === S.me.id) {
+        const p = findMsg(m.id);
+        if (p && !p.ans) markAnswer(m.id);
       }
       if (!silent && !m.del && !S.msgs.has(m.id) && m.reply && m.reply.uid === S.me.id && m.uid !== S.me.id) bumpTitle();
       else if (!silent && !m.del && !S.msgs.has(m.id) && !S.qOnly.has(m.id)) noteMention(m);
@@ -2460,7 +2525,7 @@
       // строка свёрнутого чата — всегда последнее сообщение ленты
       if (isNew && m.id >= Number(tickerText.dataset.last || 0)) {
         tickerText.dataset.last = m.id;
-        if (silent) tickerText.textContent = m.n + ': ' + m.text; else tick(m);
+        if (silent) tickerText.textContent = m.n + ': ' + m.text; else { tick(m); floatMsg(m); }
       }
       if (S.pinned && S.pinned.id === m.id) renderPinned(m);
       if (isNew && !silent && m.uid !== S.me.id && (!following() || held() || S.view !== 'chat')) {
@@ -2501,6 +2566,7 @@
       qCount.textContent = waiting ? ' ' + waiting : '';
       if (mineQ) {
         tabs.hidden = !open.length;
+        fbQ.hidden = !open.length;
         syncHead();
         if (!open.length && S.view === 'questions') { setView('chat'); return; }
       }
@@ -2514,6 +2580,7 @@
 
     function setView(v) {
       S.view = v;
+      if (v === 'questions' && qAnsNew.size) { qAnsNew.clear(); updateFb(); }
       tabChat.classList.toggle('is-active', v === 'chat');
       tabQ.classList.toggle('is-active', v === 'questions');
       feed.hidden = v !== 'chat';
@@ -2733,6 +2800,8 @@
     function renderReplay(rebuild) {
       const limit = S.replayAll ? Infinity : S.videoTime;
       const visible = replayMsgs.filter((m) => !m.th && m.t + S.replayShift <= limit);
+      // перемотка/пересборка — всплывающих сообщений не нужно, только по ходу видео
+      const fresh = !rebuild && visible.length >= shown && visible.length - shown <= 3;
       if (rebuild || visible.length < shown) {
         feed.innerHTML = '';
         shown = 0;
@@ -2742,6 +2811,7 @@
         const m = replayView(visible[i], limit);
         S.msgs.set(m.id, m);
         feed.append(renderMsg(m, 'feed'));
+        if (fresh) floatMsg(m);
       }
       shown = visible.length;
       // свёрнутый чат — в строке последнее прозвучавшее сообщение, как на эфире
@@ -2825,6 +2895,7 @@
       if (!layout) return;
       const wide = landscape.matches || rotated;
       document.documentElement.classList.toggle('lc-landscape', wide);
+      if (!wide) clearFloats();
       placeStrip();
       // Страница под видео зафиксирована (CSS: body fixed) — без прокрутки:
       // в Safari прокрученная под fixed-блоком страница сдвигала места нажатий,
@@ -2912,6 +2983,7 @@
       fsRoot = on ? layout : null;
       document.documentElement.classList.toggle('lc-fs', on);
       layout.classList.remove('lc-chat-off'); // убранный крестиком чат — снова на месте
+      clearFloats();
       // запись: в полном экране кнопки «Весь чат» нет — чат идёт по видео
       if (on && isReplay && S.replayAll) {
         S.replayAll = false;
