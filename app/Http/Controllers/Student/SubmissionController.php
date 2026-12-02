@@ -471,7 +471,7 @@ class SubmissionController extends Controller
                 // списанного в БД баланса.
                 DB::transaction(function () use (&$perTask, $task, $result, $fish, $request, $submission, $answers) {
                     if ($result !== null) {
-                        $fish->syncTaskCorm($request->user(), $perTask[$task->id]);
+                        $fish->syncTaskCorm($request->user(), $perTask[$task->id], part1: true);
                     }
 
                     $submission->answers = $answers;

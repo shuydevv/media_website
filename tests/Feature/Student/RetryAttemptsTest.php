@@ -133,7 +133,7 @@ class RetryAttemptsTest extends TestCase
 
         $retry = $this->start($student, $hw, '?retry=1');
         $this->actingAs($student)->post(route('student.submissions.question.check', [$retry, 1]), ['answer' => '12']);
-        $this->assertSame($balanceBefore + 2, (int) $student->refresh()->fish_corm_balance);
+        $this->assertSame($balanceBefore + 1, (int) $student->refresh()->fish_corm_balance);
 
         $this->actingAs($student)->post(route('student.submissions.cancel', $retry))
             ->assertRedirect(route('student.submissions.show', $first));
@@ -257,7 +257,7 @@ class RetryAttemptsTest extends TestCase
         $this->assertSame('12', $retry->refresh()->answers[$hw->tasks()->where('order', 1)->value('id')]);
 
         $this->actingAs($student)->post(route('student.submissions.question.check', [$retry, 2]), ['answer' => '34']);
-        $this->assertSame($balance + 2, (int) $student->refresh()->fish_corm_balance, 'Корм — только за перерешанное задание');
+        $this->assertSame($balance + 1, (int) $student->refresh()->fish_corm_balance, 'Корм — только за перерешанное задание (первая часть — не больше 1)');
 
         $retry = $this->submit($student, $retry);
         $this->assertSame('checked', $retry->status);

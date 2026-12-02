@@ -62,10 +62,21 @@ class FishFoodService
      * $row — ссылка на строку per_task_results[$taskId]; вызывающий код сам
      * сохраняет submission после того, как разложит изменённые строки обратно.
      */
-    public function syncTaskCorm(User $user, array &$row): void
+    public function syncTaskCorm(User $user, array &$row, bool $part1 = false): void
     {
         $newScore = (int) ($row['score'] ?? 0);
         $already  = (int) ($row['fish_awarded'] ?? 0);
+        // Первая часть — config('fish.corm.part1_task_max') только за
+        // полностью верный ответ (балл = max), за частично верный — 0
+        // (решение автора 02.12.2026). Начисленное раньше сверх лимита не
+        // отнимаем: $already тоже режем, иначе переответ на старое задание
+        // за 2 балла списал бы лишний корм.
+        if ($part1) {
+            $cap = (int) config('fish.corm.part1_task_max', 1);
+            $max = (int) ($row['max'] ?? 0);
+            $newScore = ($max > 0 && $newScore >= $max) ? $cap : 0;
+            $already  = min($already, $cap);
+        }
         $delta    = $newScore - $already;
 
         if ($delta !== 0) {

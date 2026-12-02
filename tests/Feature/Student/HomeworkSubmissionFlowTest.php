@@ -183,7 +183,8 @@ class HomeworkSubmissionFlowTest extends TestCase
             ->assertRedirect(route('student.submissions.question', [$submission, 2]));
 
         $student->refresh();
-        $this->assertSame(2, (int) $student->fish_corm_balance, 'Корм за первое верно отвеченное задание не начислен');
+        // Первая часть — не больше 1 корма за задание (config fish.corm.part1_task_max).
+        $this->assertSame(1, (int) $student->fish_corm_balance, 'Корм за первое верно отвеченное задание не начислен');
 
         // Вопрос 2 — полностью верно (score = max = 3).
         $this->actingAs($student)
@@ -191,7 +192,7 @@ class HomeworkSubmissionFlowTest extends TestCase
             ->assertRedirect(route('student.submissions.finish', $submission));
 
         $student->refresh();
-        $this->assertSame(5, (int) $student->fish_corm_balance, 'Корм за второе задание не добавился к первому');
+        $this->assertSame(2, (int) $student->fish_corm_balance, 'Корм за второе задание не добавился к первому');
 
         $this->actingAs($student)
             ->post(route('student.submissions.finish.submit', $submission))
@@ -203,9 +204,9 @@ class HomeworkSubmissionFlowTest extends TestCase
         $this->assertSame(5, (int) $submission->autocheck_score);
 
         $student->refresh();
-        // 5 (баллы за задания) + 5 (бонус за вовремя) — флэта за сам факт
-        // сдачи и бонуса за первую домашку больше нет.
-        $this->assertSame(10, (int) $student->fish_corm_balance);
+        // 2 (по 1 за задание первой части) + 5 (бонус за вовремя) — флэта за
+        // сам факт сдачи и бонуса за первую домашку больше нет.
+        $this->assertSame(7, (int) $student->fish_corm_balance);
         $this->assertSame(0, (int) $student->fish_total_fed, 'Начисление корма не должно само по себе кормить рыбу');
     }
 
@@ -245,9 +246,9 @@ class HomeworkSubmissionFlowTest extends TestCase
         $this->assertSame(2, (int) $submission->autocheck_score);
 
         $student->refresh();
-        // 2 (авто-балл) + 5 (вовремя) — ручное задание пока не оценено,
-        // корма за него ещё нет.
-        $this->assertSame(7, (int) $student->fish_corm_balance);
+        // 1 (авто-задание, первая часть) + 5 (вовремя) — ручное задание пока
+        // не оценено, корма за него ещё нет.
+        $this->assertSame(6, (int) $student->fish_corm_balance);
 
         // Куратор берёт работу в проверку (это же выставляет lock).
         $this->actingAs($mentor)
@@ -268,8 +269,9 @@ class HomeworkSubmissionFlowTest extends TestCase
         $this->assertSame(5, (int) $submission->total_score);
 
         $student->refresh();
-        // +3 за ручное задание, начисленные ровно на finalizeSubmission().
-        $this->assertSame(10, (int) $student->fish_corm_balance);
+        // +3 за ручное задание (вторая часть: корм = балл), начисленные ровно
+        // на finalizeSubmission().
+        $this->assertSame(9, (int) $student->fish_corm_balance);
     }
 
     /**
@@ -374,7 +376,7 @@ class HomeworkSubmissionFlowTest extends TestCase
             ->post(route('student.submissions.question.check', [$submission, 1]), ['answer' => '12']);
 
         $student->refresh();
-        $this->assertSame(2, (int) $student->fish_corm_balance, 'Корм за верный ответ на задание не зависит от срока и должен начисляться всегда');
+        $this->assertSame(1, (int) $student->fish_corm_balance, 'Корм за верный ответ на задание не зависит от срока и должен начисляться всегда');
 
         $this->actingAs($student)->post(route('student.submissions.finish.submit', $submission));
 
@@ -382,9 +384,9 @@ class HomeworkSubmissionFlowTest extends TestCase
         $this->assertSame('expired', $submission->status);
 
         $student->refresh();
-        // Только 2 (балл за задание) — просрочка не даёт вообще ничего
-        // сверх баллов за задания (нет ни флэта, ни бонуса за вовремя).
-        $this->assertSame(2, (int) $student->fish_corm_balance);
+        // Только 1 (корм за задание) — просрочка не даёт вообще ничего
+        // сверх корма за задания (нет ни флэта, ни бонуса за вовремя).
+        $this->assertSame(1, (int) $student->fish_corm_balance);
     }
 
     /** @test */
@@ -557,19 +559,19 @@ class HomeworkSubmissionFlowTest extends TestCase
         // Полностью верно — score = max = 3.
         $this->actingAs($student)->post(route('student.submissions.question.check', [$submission, 1]), ['answer' => '123']);
         $student->refresh();
-        $this->assertSame(3, (int) $student->fish_corm_balance);
+        $this->assertSame(1, (int) $student->fish_corm_balance, 'Первая часть — не больше 1 корма за задание');
 
         // Пересохраняем тот же (полностью верный) ответ через save() —
         // баланс не должен вырасти повторно (дельта 0).
         $this->actingAs($student)->post(route('student.submissions.question.save', [$submission, 1]), ['answer' => '123']);
         $student->refresh();
-        $this->assertSame(3, (int) $student->fish_corm_balance, 'Повторное сохранение того же результата не должно задваивать корм');
+        $this->assertSame(1, (int) $student->fish_corm_balance, 'Повторное сохранение того же результата не должно задваивать корм');
 
-        // Меняем ответ на частично верный (score=1 при max=3, см. AutoGrader) —
-        // баланс должен скорректироваться на дельту (в минус), а не остаться прежним.
+        // Меняем ответ на частично верный (score=2 при max=3) — первая часть:
+        // корм только за полностью верный, баланс корректируется в минус.
         $this->actingAs($student)->post(route('student.submissions.question.save', [$submission, 1]), ['answer' => '124']);
         $student->refresh();
-        $this->assertSame(1, (int) $student->fish_corm_balance, 'Корм должен подстроиться под текущий (уменьшившийся) балл, а не остаться от первого ответа');
+        $this->assertSame(0, (int) $student->fish_corm_balance, 'Корм должен подстроиться под текущий (уменьшившийся) балл, а не остаться от первого ответа');
     }
 
     /**

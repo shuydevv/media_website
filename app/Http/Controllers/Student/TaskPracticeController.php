@@ -96,8 +96,15 @@ class TaskPracticeController extends Controller
             // заработанный корм, хотя комментарий обещал платить только за
             // улучшение рекорда. Вызываем только когда есть чем награждать.
             if ($newScore > $previousBest) {
-                $fishRow = ['score' => $newScore, 'fish_awarded' => $previousBest];
-                app(FishFoodService::class)->syncTaskCorm($request->user(), $fishRow);
+                // Первая часть: корм только за полностью верный ответ, поэтому
+                // «уже начислено» — part1_task_max, если рекорд был на максимум.
+                $max = (int) $result['max'];
+                $fishRow = [
+                    'score' => $newScore,
+                    'max' => $max,
+                    'fish_awarded' => $previousBest >= $max ? (int) config('fish.corm.part1_task_max', 1) : 0,
+                ];
+                app(FishFoodService::class)->syncTaskCorm($request->user(), $fishRow, part1: true);
             }
 
             TaskAttempt::create([
