@@ -158,7 +158,7 @@ return [
         'gym'            => 60,
         'crystals'       => 80,
         'hotel'          => 120,
-        'happy_new_year' => 70, // сейчас скрыт (см. seasonal_backgrounds), цена не актуальна
+        'happy_new_year' => 10,
         'halloween'      => 5,
     ],
 
