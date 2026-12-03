@@ -26,7 +26,7 @@ class DemoController extends Controller
         return view('demo.show', [
             'user' => $user,
             'fishLevel' => $level,
-            'fishLevelName' => $fish->levelName($level),
+            'fishLevelName' => $fish->levelName($level, $user->fish_career),
             'toNextLevel' => isset($thresholds[$level - 1]) ? max(0, $thresholds[$level - 1] - (int) $user->fish_total_fed) : null,
             'summary' => $this->demo->summary($user),
         ]);

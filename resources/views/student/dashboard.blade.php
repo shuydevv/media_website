@@ -1004,6 +1004,11 @@
                 </div>
             </div>
             @include('student.partials.fish-hud')
+            {{-- Окно выбора профессии — с 4 уровня (можно стать выпускником
+                 прямо на этой странице, кормлением) и сразу после выбора (баннер). --}}
+            @if((!auth()->user()->fish_career && $fishLevel >= (int) config('fish.career_level', 5) - 1) || session('fish_career_chosen'))
+                @include('student.partials.fish-career-modal', ['autoOpen' => app(\App\Service\FishFoodService::class)->needsCareerChoice(auth()->user())])
+            @endif
             {{-- Значок уровня на углу маскота. Номер после левел-апа меняет
                  скрипт (событие 'fish-level-up', поле level). --}}
             @php $fishMaxLevel = count(config('fish.levels')) + 1; @endphp

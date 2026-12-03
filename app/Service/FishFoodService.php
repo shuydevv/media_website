@@ -267,30 +267,49 @@ class FishFoodService
 
     /**
      * URL картинки маскота для уровня и состояния (default/correct/
-     * partly_correct/wrong/eating). Реальный арт грузится по одному уровню
-     * за раз, поэтому это с запасом на неполные комплекты:
+     * partly_correct/wrong/eating). $career — $user->fish_career: с 6 уровня
+     * картинку выбирает профессия. Реальный арт грузится по частям, поэтому
+     * это с запасом на неполные комплекты:
      *  1) запрошенное состояние для этого уровня;
      *  2) 'wrong' → пробуем алиас 'incorrect' (на 3 уровне файл так и назван —
      *     расхождение в присланных исходниках);
      *  3) 'default' для этого же уровня, если конкретное состояние не нашлось;
-     *  4) старая SVG-заглушка fish-level-{N}.svg — если для уровня вообще
+     *  4) с 6 уровня — выпускник (профессия не выбрана или её арт ещё не
+     *     загружен), дальше — младшие формы, у которых арт уже есть;
+     *  5) старая SVG-заглушка fish-level-{N}.svg — если для уровня вообще
      *     нет персонажа в config('fish.characters') или папка ещё пустая.
      */
-    public function mascotImageUrl(int $level, string $state = 'default'): string
+    public function mascotImageUrl(int $level, string $state = 'default', ?string $career = null): string
     {
-        $slug = config("fish.characters.{$level}");
+        $careerLevel = (int) config('fish.career_level', 5);
+        $candidates = [];
 
-        if ($slug) {
-            $states = [$state];
-            if ($state === 'wrong') {
-                $states[] = 'incorrect';
+        if ($level > $careerLevel) {
+            $level = min($level, $this->maxLevel());
+            if ($slug = $this->careerStage($career, $level)['slug'] ?? null) {
+                $candidates[] = [$level, $slug];
             }
-            if ($state !== 'default') {
-                $states[] = 'default';
+            $level = $careerLevel;
+        }
+        // Арт уровня ещё не загружен — показываем ближайшую младшую форму
+        // с картинкой, а не пустую заглушку.
+        for ($lower = $level; $lower >= 1; $lower--) {
+            if ($slug = config("fish.characters.{$lower}")) {
+                $candidates[] = [$lower, $slug];
             }
+        }
 
+        $states = [$state];
+        if ($state === 'wrong') {
+            $states[] = 'incorrect';
+        }
+        if ($state !== 'default') {
+            $states[] = 'default';
+        }
+
+        foreach ($candidates as [$dirLevel, $slug]) {
             foreach ($states as $candidate) {
-                if ($url = $this->imageUrl("img/mascot/level-{$level}/{$slug}_{$candidate}", ['webp', 'png'])) {
+                if ($url = $this->imageUrl("img/mascot/level-{$dirLevel}/{$slug}_{$candidate}", ['webp', 'png'])) {
                     return $url;
                 }
             }
@@ -299,11 +318,119 @@ class FishFoodService
         return asset("img/fish-level-{$level}.svg");
     }
 
-    public function levelName(int $level): string
+    /** Название формы акулы: 1–5 — общие, 6+ — по профессии (без неё — выпускник). */
+    public function levelName(int $level, ?string $career = null): string
     {
-        $names = config('fish.level_names');
+        return $this->levelNameFrom('name', 'fish.level_names', $level, $career);
+    }
+
+    /** То же в родительном падеже — «Ещё 23 корма до Большой акулы». */
+    public function levelNameGenitive(int $level, ?string $career = null): string
+    {
+        return $this->levelNameFrom('genitive', 'fish.level_names_genitive', $level, $career);
+    }
+
+    private function levelNameFrom(string $field, string $baseKey, int $level, ?string $career): string
+    {
+        $careerLevel = (int) config('fish.career_level', 5);
+        if ($level > $careerLevel) {
+            $stage = $this->careerStage($career, min($level, $this->maxLevel()));
+            if ($stage) {
+                return $stage[$field];
+            }
+            $level = $careerLevel;
+        }
+
+        $names = config($baseKey);
 
         return $names[$level - 1] ?? $names[count($names) - 1];
+    }
+
+    public function maxLevel(): int
+    {
+        return count(config('fish.levels')) + 1;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Профессия акулы — после «Акулы-выпускника» (config('fish.career_level'))
+    | ученик выбирает ветку (config('fish.careers')); с 6 уровня картинка и
+    | название идут от неё. Первый выбор бесплатный, смена — за корм.
+    |--------------------------------------------------------------------------
+    */
+
+    /** @return array<string, array{label: string, emoji: string, description: string}> */
+    public function careers(): array
+    {
+        return config('fish.careers', []);
+    }
+
+    /** Ступень профессии на уровне: slug/name/genitive или null. */
+    private function careerStage(?string $career, int $level): ?array
+    {
+        if (!$career) {
+            return null;
+        }
+
+        return config("fish.careers.{$career}.levels.{$level}");
+    }
+
+    /** Дорос ли до выбора профессии. */
+    public function canChooseCareer(User $user): bool
+    {
+        return $this->levelFor((int) $user->fish_total_fed) >= (int) config('fish.career_level', 5);
+    }
+
+    /** Дорос, но ещё не выбрал — показывать окно выбора. */
+    public function needsCareerChoice(User $user): bool
+    {
+        return !$user->fish_career && $this->canChooseCareer($user);
+    }
+
+    /** Картинка профессии для окна выбора — первая ступень, без неё — выпускник. */
+    public function careerPreviewUrl(string $career): string
+    {
+        $first = array_key_first(config("fish.careers.{$career}.levels", [])) ?? ((int) config('fish.career_level', 5) + 1);
+
+        return $this->mascotImageUrl($first, 'default', $career);
+    }
+
+    /**
+     * Выбор или смена профессии. Первый выбор бесплатный, смена — за
+     * config('fish.career_change_price'); уровень и опыт не меняются.
+     *
+     * @return string 'level'|'unknown'|'same'|'insufficient'|'chosen'|'changed'
+     */
+    public function chooseCareer(User $user, string $career): string
+    {
+        if (!array_key_exists($career, $this->careers())) {
+            return 'unknown';
+        }
+        if (!$this->canChooseCareer($user)) {
+            return 'level';
+        }
+
+        $price = (int) config('fish.career_change_price', 50);
+
+        return $this->withLockedUser($user, function (User $locked) use ($career, $price) {
+            $current = $locked->fish_career;
+
+            if ($current === $career) {
+                return 'same';
+            }
+            if ($current) {
+                if ((int) $locked->fish_corm_balance < $price) {
+                    return 'insufficient';
+                }
+                $locked->fish_corm_balance = (int) $locked->fish_corm_balance - $price;
+            }
+
+            $locked->fish_career = $career;
+            $this->addJoy($locked, (float) config('fish.mood.joy_purchase', 100));
+            $locked->save();
+
+            return $current ? 'changed' : 'chosen';
+        });
     }
 
     /**
@@ -774,7 +901,7 @@ class FishFoodService
             default => 'default',
         };
 
-        return $this->mascotImageUrl($level, $state);
+        return $this->mascotImageUrl($level, $state, $user->fish_career);
     }
 
     /**

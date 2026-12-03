@@ -12,15 +12,23 @@
     $fishService = app(\App\Service\FishFoodService::class);
     // Название уровня — из App\Service\FishFoodService::levelName(), одно
     // место истины (используется и здесь, и в баннере левел-апа).
-    $fishLevelName = $fishService->levelName($fishLevel);
+    $fishCareer = auth()->user()->fish_career;
+    $fishLevelName = $fishService->levelName($fishLevel, $fishCareer);
+    // Дорос до выпускника, а профессию не выбрал — кнопка, открывающая окно
+    // выбора (student/partials/fish-career-modal, скрипт там же).
+    $fishNeedsCareer = $fishService->needsCareerChoice(auth()->user());
     $fishProgressPercent = $fishProgress['isMax']
         ? 100
         : (int) round(($fishProgress['needed'] > 0 ? $fishProgress['current'] / $fishProgress['needed'] : 0) * 100);
     // Цель на шкале опыта: силуэт следующей формы в конце полоски и подпись
     // над ней «Ещё N до <следующей формы>» (число на силуэте без подписи
     // оказалось непонятным — 15.11.2026).
-    $fishNextImage = $fishProgress['isMax'] ? null : $fishService->mascotImageUrl($fishLevel + 1);
-    $fishNextName = config('fish.level_names_genitive.'.$fishLevel, 'нового уровня');
+    // Следующая форма после выпускника зависит от профессии: пока её нет —
+    // без силуэта и «до N уровня».
+    $fishNextLevel = $fishLevel + 1;
+    $fishNextUnknown = !$fishCareer && $fishNextLevel > (int) config('fish.career_level', 5);
+    $fishNextImage = $fishProgress['isMax'] || $fishNextUnknown ? null : $fishService->mascotImageUrl($fishNextLevel, 'default', $fishCareer);
+    $fishNextName = $fishNextUnknown ? $fishNextLevel.' уровня' : $fishService->levelNameGenitive($fishNextLevel, $fishCareer);
     $fishLeft = $fishProgress['isMax'] ? 0 : max(0, $fishProgress['needed'] - $fishProgress['current']);
     $fishFoodIcon = auth()->user()->fish_food_icon_url;
     // Сытость (для скрипта кормления: «Сытость 100%») и картинка маскота в
@@ -78,11 +86,17 @@
                     <div class="fish-xp-fill" style="width: {{ $fishProgressPercent }}%"></div>
                 </div>
                 @if($fishNextImage)
-                    <img src="{{ $fishNextImage }}" alt="" class="fish-xp-next" title="Следующая форма — {{ config('fish.level_names.'.$fishLevel) }}">
+                    <img src="{{ $fishNextImage }}" alt="" class="fish-xp-next" title="Следующая форма — {{ $fishService->levelName($fishNextLevel, $fishCareer) }}">
                 @endif
             </div>
 
         </div>
+
+        @if($fishNeedsCareer)
+            <button type="button" class="fish-career-cta mt-4" data-career-open>
+                🎓 Выбрать профессию
+            </button>
+        @endif
 
         <div class="mt-auto fish-actions">
             {{-- Кнопки с небольшим объёмом: «Покормить» голубая, тренажёры серые (стили —

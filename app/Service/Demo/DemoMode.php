@@ -123,6 +123,7 @@ class DemoMode
                 'fish_unlocked_accessories' => null,
                 'fish_food' => null,
                 'fish_unlocked_foods' => null,
+                'fish_career' => null,
                 'fish_satiety' => 100,
                 'fish_satiety_at' => now(),
                 'fish_joy' => 100,

@@ -495,7 +495,7 @@ class SubmissionController extends Controller
         $trigger = ($result !== null && $result['status'] === 'ok' && ! $isMock)
             ? ['toast' => [
                 'message' => "Верно! {$result['score']} / {$result['max']} баллов",
-                'icon' => $fish->mascotImageUrl($fish->levelFor((int) $request->user()->fish_total_fed), 'correct'),
+                'icon' => $fish->mascotImageUrl($fish->levelFor((int) $request->user()->fish_total_fed), 'correct', $request->user()->fish_career),
             ]]
             : null;
 

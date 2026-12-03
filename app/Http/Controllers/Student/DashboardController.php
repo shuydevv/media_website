@@ -412,9 +412,9 @@ foreach ($sessionsWithoutLesson as $session) {
         $fishBalance = (int) $user->fish_corm_balance;
         // Голодная/грустная акула (полосы ниже порога) — поза wrong.
         $fishMascotImage = $fish->restingImageUrl($user, $fishLevel);
-        $fishMascotEatingImage = $fish->mascotImageUrl($fishLevel, 'eating');
+        $fishMascotEatingImage = $fish->mascotImageUrl($fishLevel, 'eating', $user->fish_career);
         $fishBackgroundImage = $fish->backgroundImageUrl($user->fish_background);
-        $fishName = $user->fish_name ?: $fish->levelName($fishLevel);
+        $fishName = $user->fish_name ?: $fish->levelName($fishLevel, $user->fish_career);
         $fishUnderwater = in_array($user->fish_background ?? config('fish.default_background'), config('fish.underwater_backgrounds', []), true);
 
         return view('student.dashboard', compact('courses', 'days', 'nextLesson', 'nextHomework', 'nextPayment', 'blockedCourseIds', 'fishLevel', 'fishProgress', 'fishBalance', 'fishMascotImage', 'fishMascotEatingImage', 'fishBackgroundImage', 'fishName', 'fishDailyBonus', 'fishUnderwater'));

@@ -466,6 +466,8 @@ Route::middleware(['auth'])->prefix('student')->name('student.')->group(function
     // маскоту не должен зависеть от статуса оплаты.
     Route::post('/fish/feed', [\App\Http\Controllers\Student\FishController::class, 'feed'])
         ->name('fish.feed');
+    Route::post('/fish/career', [\App\Http\Controllers\Student\FishController::class, 'chooseCareer'])
+        ->name('fish.career');
 
     // Оповещения админа (баннер в шапке) — тоже без billing.current, чтобы
     // сообщение о переносе занятия видел и ученик с приостановленным доступом.

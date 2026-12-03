@@ -334,7 +334,7 @@
         'fail'    => 'wrong',
       ];
       $mascotState = $mascotStateByStatus[$checkResult['status']] ?? 'wrong';
-      $mascotSrc = app(\App\Service\FishFoodService::class)->mascotImageUrl($fishLevel, $mascotState);
+      $mascotSrc = app(\App\Service\FishFoodService::class)->mascotImageUrl($fishLevel, $mascotState, auth()->user()?->fish_career);
     @endphp
     <div id="check-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" data-status="{{ $checkResult['status'] }}">
       <div class="check-modal-panel bg-white rounded-2xl p-5 sm:p-6 max-w-sm w-full shadow-xl">

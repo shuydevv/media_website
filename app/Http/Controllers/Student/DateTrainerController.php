@@ -402,10 +402,10 @@ class DateTrainerController extends Controller
         $level = $this->fish->levelFor((int) $request->user()->fish_total_fed);
 
         return [
-            'default' => $this->fish->mascotImageUrl($level),
-            'correct' => $this->fish->mascotImageUrl($level, 'correct'),
-            'thinking' => $this->fish->mascotImageUrl($level, 'partly_correct'),
-            'eating' => $this->fish->mascotImageUrl($level, 'eating'),
+            'default' => $this->fish->mascotImageUrl($level, 'default', $request->user()->fish_career),
+            'correct' => $this->fish->mascotImageUrl($level, 'correct', $request->user()->fish_career),
+            'thinking' => $this->fish->mascotImageUrl($level, 'partly_correct', $request->user()->fish_career),
+            'eating' => $this->fish->mascotImageUrl($level, 'eating', $request->user()->fish_career),
         ];
     }
 

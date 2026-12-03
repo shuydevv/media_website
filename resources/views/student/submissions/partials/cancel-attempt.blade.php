@@ -12,7 +12,7 @@
       ? 'Ответы этой попытки удалятся, и она не будет засчитана. Пробник можно будет начать заново.'
       : 'Ответы этой попытки удалятся. В зачёте останется прошлая попытка.';
   $fish = app(\App\Service\FishFoodService::class);
-  $cancelMascot = $fish->mascotImageUrl($fish->levelFor((int) (auth()->user()->fish_total_fed ?? 0)), 'partly_correct');
+  $cancelMascot = $fish->mascotImageUrl($fish->levelFor((int) (auth()->user()->fish_total_fed ?? 0)), 'partly_correct', auth()->user()->fish_career);
 @endphp
 
 <button type="button"

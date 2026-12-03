@@ -343,6 +343,39 @@
             padding: 1px 3px;
             line-height: 1;
         }
+        /* Профессия акулы — плитки с картинкой ступени, на которой акула
+           сейчас (или первой ступени). Светлая заливка без рамок; выбранная
+           — заливка чуть синее и подпись «Сейчас». */
+        .fish-career-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            max-width: 560px;
+        }
+        .fish-career-item {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 12px 8px 10px;
+            border-radius: 16px;
+            background: rgb(var(--c-zinc-100, 244 244 245));
+            transition: background-color .15s ease;
+        }
+        button.fish-career-item { cursor: pointer; }
+        button.fish-career-item:hover { background: rgb(var(--c-zinc-200, 228 228 231)); }
+        button.fish-career-item:disabled { cursor: not-allowed; opacity: .6; }
+        .fish-career-item.is-current { background: #E8F0FC; }
+        .fish-career-item img { width: 96px; height: 96px; object-fit: contain; }
+        .fish-career-name { font-size: 14px; font-weight: 500; color: rgb(var(--c-zinc-900, 24 24 27)); }
+        .fish-career-meta { font-size: 12px; color: rgb(var(--c-zinc-500, 113 113 122)); display: flex; align-items: center; gap: 4px; }
+        .fish-career-meta img { width: 14px; height: 14px; }
+        @media (max-width: 480px) {
+            .fish-career-item img { width: 72px; height: 72px; }
+            .fish-career-meta img { width: 14px; height: 14px; }
+            .fish-career-name { font-size: 13px; }
+        }
     </style>
 
     <div class="profile-tabs mb-5">
@@ -386,6 +419,50 @@
                     </x-ui.button>
                 </div>
             </form>
+
+            {{-- Профессия — с «Акулы-выпускника» (FishFoodService::
+                 canChooseCareer()). Первый выбор бесплатный (и на дашборде,
+                 в окне «Выпускной»), смена — за корм с подтверждением. --}}
+            @if($fishCanChooseCareer)
+                <div class="mb-8">
+                    <div class="sans-medium text-lg text-zinc-900 mb-4">Профессия</div>
+                    <div class="fish-career-grid">
+                        @foreach($fishCareers as $slug => $career)
+                            @if($fishCareer === $slug)
+                                <div class="fish-career-item is-current">
+                                    <img src="{{ $fishCareerImages[$slug] }}" alt="">
+                                    <span class="fish-career-name">{{ $career['emoji'] }} {{ $career['label'] }}</span>
+                                    <span class="fish-career-meta">Сейчас</span>
+                                </div>
+                            @else
+                                <form method="POST" action="{{ route('student.fish.career') }}">
+                                    @csrf
+                                    <input type="hidden" name="career" value="{{ $slug }}">
+                                    {{-- Смена — через модалку подтверждения (скрипт внизу),
+                                         первый выбор — сразу. --}}
+                                    <button type="submit" class="fish-career-item {{ $fishCareer ? 'fish-career-change' : '' }}"
+                                            data-career-label="{{ $career['label'] }}"
+                                            @disabled($fishCareer && $fishBalance < $fishCareerPrice)>
+                                        <img src="{{ $fishCareerImages[$slug] }}" alt="">
+                                        <span class="fish-career-name">{{ $career['emoji'] }} {{ $career['label'] }}</span>
+                                        <span class="fish-career-meta">
+                                            @if($fishCareer)
+                                                Сменить · {{ $fishCareerPrice }}
+                                                <img src="{{ auth()->user()->fish_food_icon_url }}" alt="корма">
+                                            @else
+                                                Выбрать
+                                            @endif
+                                        </span>
+                                    </button>
+                                </form>
+                            @endif
+                        @endforeach
+                    </div>
+                    @error('career')
+                        <span class="mt-1 block text-xs text-red-600">{{ $message }}</span>
+                    @enderror
+                </div>
+            @endif
 
             {{-- Еда — чем кормить акулу. Тот же чип-ряд, что у аксессуаров
                  (fish-acc-*), но с картинками из public/img/food. Выбранная
@@ -474,6 +551,18 @@
             <div class="fish-bg-modal-actions">
                 <button type="button" class="fish-bg-modal-btn fish-bg-modal-cancel">Отмена</button>
                 <button type="button" class="fish-bg-modal-btn fish-bg-modal-confirm">Купить</button>
+            </div>
+        </div>
+    </div>
+
+    {{-- Подтверждение смены профессии — та же модалка-паттерн, что у фонов. --}}
+    <div id="fish-career-change-modal" class="fish-bg-modal-overlay" hidden>
+        <div class="fish-bg-modal">
+            <div class="fish-bg-modal-title">Сменить профессию?</div>
+            <div class="fish-bg-modal-text"></div>
+            <div class="fish-bg-modal-actions">
+                <button type="button" class="fish-bg-modal-btn fish-bg-modal-cancel">Отмена</button>
+                <button type="button" class="fish-bg-modal-btn fish-bg-modal-confirm">Сменить</button>
             </div>
         </div>
     </div>
@@ -899,6 +988,41 @@
             if (evt.key === 'Escape' && !modal.hidden) closeModal();
         });
         confirmBtn.addEventListener('click', function () {
+            if (pendingForm) pendingForm.submit();
+            closeModal();
+        });
+    })();
+
+    // Подтверждение смены профессии — тот же паттерн, своя модалка.
+    (function () {
+        var modal = document.getElementById('fish-career-change-modal');
+        if (!modal) return;
+
+        var textEl = modal.querySelector('.fish-bg-modal-text');
+        var pendingForm = null;
+
+        function closeModal() {
+            modal.hidden = true;
+            pendingForm = null;
+        }
+
+        document.addEventListener('click', function (evt) {
+            var btn = evt.target.closest('.fish-career-change');
+            if (!btn) return;
+            evt.preventDefault();
+            pendingForm = btn.closest('form');
+            textEl.textContent = 'Новая профессия: ' + (btn.dataset.careerLabel || '') + '. Смена стоит {{ $fishCareerPrice }} корма, уровень сохранится.';
+            modal.hidden = false;
+        });
+
+        modal.querySelector('.fish-bg-modal-cancel').addEventListener('click', closeModal);
+        modal.addEventListener('click', function (evt) {
+            if (evt.target === modal) closeModal();
+        });
+        document.addEventListener('keydown', function (evt) {
+            if (evt.key === 'Escape' && !modal.hidden) closeModal();
+        });
+        modal.querySelector('.fish-bg-modal-confirm').addEventListener('click', function () {
             if (pendingForm) pendingForm.submit();
             closeModal();
         });

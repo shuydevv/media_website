@@ -20,7 +20,7 @@ class FishController extends Controller
         $fishLevel = $fish->levelFor((int) $user->fish_total_fed);
         $fishProgress = $fish->progressFor((int) $user->fish_total_fed);
         $fishBalance = (int) $user->fish_corm_balance;
-        $fishName = $user->fish_name ?: $fish->levelName($fishLevel);
+        $fishName = $user->fish_name ?: $fish->levelName($fishLevel, $user->fish_career);
 
         $html = view('student.partials.fish-card', compact('fishLevel', 'fishProgress', 'fishBalance', 'fishName'))->render()
             // Значки сытости на квадрате с рыбой — вне #fish-card, приходят
@@ -51,7 +51,10 @@ class FishController extends Controller
                         // #fish-card и htmx-свапом не обновляется).
                         'level' => $fishLevel,
                         'defaultSrc' => $fish->restingImageUrl($user, $fishLevel),
-                        'eatingSrc' => $fish->mascotImageUrl($fishLevel, 'eating'),
+                        'eatingSrc' => $fish->mascotImageUrl($fishLevel, 'eating', $user->fish_career),
+                        // Стал выпускником — после анимации откроется окно
+                        // выбора профессии (student/partials/fish-career-modal).
+                        'chooseCareer' => $fish->needsCareerChoice($user),
                     ],
                 ]));
             }
@@ -60,6 +63,31 @@ class FishController extends Controller
         }
 
         return redirect()->route('student.dashboard');
+    }
+
+    /**
+     * Выбор профессии акулы (окно на дашборде) и смена (профиль). Цена и
+     * проверки — в FishFoodService::chooseCareer(): первый выбор бесплатный,
+     * смена за корм. Обычная форма, не htmx: после выбора страница
+     * перерисовывается целиком — новая акула везде (маскот, карточка, шкала).
+     */
+    public function chooseCareer(Request $request, FishFoodService $fish)
+    {
+        $data = $request->validate([
+            'career' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys($fish->careers()))],
+        ]);
+
+        $label = $fish->careers()[$data['career']]['label'];
+
+        return match ($fish->chooseCareer($request->user(), $data['career'])) {
+            'chosen', 'changed' => back()
+                ->with('success', 'Профессия выбрана: '.$label.'.')
+                // Дашборд по этому флагу показывает баннер в рамке маскота.
+                ->with('fish_career_chosen', $label),
+            'same' => back()->with('success', 'Эта профессия уже выбрана.'),
+            'insufficient' => back()->withErrors(['career' => 'Не хватает корма: смена профессии стоит '.config('fish.career_change_price').'.']),
+            default => back()->withErrors(['career' => 'Профессию можно выбрать, когда акула станет выпускником.']),
+        };
     }
 
     private function isHtmx(Request $request): bool

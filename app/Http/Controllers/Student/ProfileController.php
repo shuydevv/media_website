@@ -34,8 +34,8 @@ class ProfileController extends Controller
             'user' => $user,
             'notificationTypes' => $notificationTypes,
             'fishLevel' => $fishLevel,
-            'fishLevelName' => $fish->levelName($fishLevel),
-            'fishName' => $user->fish_name ?: $fish->levelName($fishLevel),
+            'fishLevelName' => $fish->levelName($fishLevel, $user->fish_career),
+            'fishName' => $user->fish_name ?: $fish->levelName($fishLevel, $user->fish_career),
             'fishBackground' => $user->fish_background ?: config('fish.default_background'),
             'fishBackgrounds' => $fishBackgrounds,
             'fishUnlockedBackgrounds' => $fish->unlockedBackgroundsFor($user),
@@ -61,6 +61,17 @@ class ProfileController extends Controller
                 ->mapWithKeys(fn (string $slug) => [$slug => $fish->foodMinLevel($slug)])
                 ->all(),
             'fishBalance' => (int) $user->fish_corm_balance,
+            'fishCanChooseCareer' => $fish->canChooseCareer($user),
+            'fishCareer' => $user->fish_career,
+            'fishCareers' => $fish->careers(),
+            'fishCareerPrice' => (int) config('fish.career_change_price', 50),
+            // Картинка профессии — ступень, на которой акула сейчас (не
+            // ниже первой ступени профессии): видно, кем она станет.
+            'fishCareerImages' => collect(array_keys($fish->careers()))
+                ->mapWithKeys(fn (string $slug) => [$slug => $fish->mascotImageUrl(
+                    max($fishLevel, (int) config('fish.career_level', 5) + 1), 'default', $slug
+                )])
+                ->all(),
         ]);
     }
 

@@ -504,7 +504,7 @@
             </div>
             <div>
                 <div class="{{ $label }}">Рыба</div>
-                <div class="text-zinc-900 mt-0.5">{{ $user->fish_name ?: $fish->levelName($fishLevel) }}, уровень {{ $fishLevel }}</div>
+                <div class="text-zinc-900 mt-0.5">{{ $user->fish_name ?: $fish->levelName($fishLevel, $user->fish_career) }}, уровень {{ $fishLevel }}</div>
                 <div class="text-xs text-zinc-500">скормлено {{ (int) $user->fish_total_fed }}, в запасе {{ (int) $user->fish_corm_balance }}</div>
             </div>
         </div>
