@@ -48,7 +48,7 @@
                     <div class="flex items-start justify-between gap-2 mb-5">
                         <div class="min-w-0">
                             <div class="text-xs text-zinc-400 truncate">{{ $row['courseTitle'] }}</div>
-                            <div class="text-base font-semibold text-zinc-900 mt-0.5">Пробник №{{ $row['mockNumber'] ?? '—' }}</div>
+                            <div class="text-base font-semibold text-zinc-900 mt-0.5">{{ $hw->title ?: 'Пробник №' . ($row['mockNumber'] ?? '—') }}</div>
                         </div>
                         <span class="inline-flex px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 {{ $badge['class'] }}">{{ $badge['label'] }}</span>
                     </div>
