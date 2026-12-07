@@ -14,6 +14,7 @@ use App\Service\EnrollmentService;
 use App\Service\LiveChat\Bots\ChatBots;
 use App\Service\LiveChat\LiveChatRoom;
 use App\Service\LiveChat\LiveChatService;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /** Бот чата «Кибер Булат» (App\Service\LiveChat\Bots). */
@@ -28,7 +29,8 @@ class ChatBotTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['live_chat.enabled' => true, 'live_chat.bots.topic_questions' => true]);
+        // Без ключа OpenAI бот отвечает правилами; тест с ИИ ставит ключ и подделывает HTTP.
+        config(['live_chat.enabled' => true, 'live_chat.bots.topic_questions' => true, 'openai.key' => null]);
         mt_srand(11);
         $this->course = Course::create(['title' => 'Курс', 'description' => 'Тест', 'price_cents' => 100000]);
         $session = CourseSession::create([
@@ -175,5 +177,140 @@ class ChatBotTest extends TestCase
         $this->say($a, 'Как у вас дела?');
         $this->live(60);
         $this->assertSame($count, $this->botSaid()->count());
+    }
+
+    public function test_answers_when_addressed_even_while_busy(): void
+    {
+        $a = $this->student('Аня');
+        $this->say($a, 'Всем привет');
+        $this->start('real');
+        $this->live(4);
+        // Пока бот «печатает» приветствие — к нему обращаются; раньше это терялось.
+        $this->say($a, 'Булат, ты бот?');
+        $this->live(80);
+        $this->assertTrue($this->botSaid()->contains(fn ($b) => mb_stripos($b, 'бот') !== false),
+            'ответил по смыслу: '.$this->botSaid()->implode(' | '));
+    }
+
+    public function test_replies_in_thread_under_his_message(): void
+    {
+        $a = $this->student('Аня');
+        $this->say($a, 'Всем привет');
+        $this->start('quiet');
+        $this->live(90);
+        $mine = ChatMessage::where('author_badge', 'Бот')->orderBy('id')->firstOrFail();
+        app(LiveChatService::class)->post($this->lesson, $a, 'а у тебя как дела?', null, false, $mine->id);
+        $this->live(40);
+        $reply = ChatMessage::where('author_badge', 'Бот')->where('thread_id', $mine->id)->first();
+        $this->assertNotNull($reply, 'ответил в ветке');
+        $this->assertMatchesRegularExpression('/хорош|четк|отлич/iu', $reply->body);
+    }
+
+    public function test_ai_reply_with_context_and_silence_on_dash(): void
+    {
+        config(['openai.key' => 'test', 'openai.use_mock' => false, 'openai.enabled' => true]);
+        $sent = [];
+        Http::fake(function ($req) use (&$sent) {
+            $sent[] = $req->data();
+            $last = strstr(end($sent)['input'][1]['content'], 'сейчас написал'); // само обращение, не история
+            $text = str_contains($last, 'безработица это когда') ? 'Кибер Булат: Вроде как да, работы нет.
+Наверное.' : '-';
+
+            return Http::response(['output' => [['type' => 'message', 'content' => [['type' => 'output_text', 'text' => $text]]]]]);
+        });
+        $a = $this->student('Аня');
+        $this->say($a, 'Всем привет');
+        $this->start('quiet');
+        $this->live(90);
+        $before = $this->botSaid()->count();
+
+        $this->say($a, 'Булат, безработица это когда работы нет?');
+        $this->live(20);
+        // ИИ увидел обращение и тему урока; ответ почищен от имени, две реплики.
+        $this->assertNotEmpty($sent);
+        $this->assertStringContainsString('Урок: «Безработица»', $sent[0]['input'][1]['content']);
+        $this->assertSame('gpt-5-mini', $sent[0]['model']);
+        $this->assertSame('chatbot-bulat', $sent[0]['prompt_cache_key']);
+        $this->assertSame(200, $sent[0]['max_output_tokens']);
+        $new = $this->botSaid()->slice($before)->values();
+        $this->assertSame(['Вроде как да, работы нет.', 'Наверное.'], $new->all());
+
+        // «Спасибо» — правилами, без запроса к ИИ.
+        $calls = count($sent);
+        $this->travel(30)->seconds();
+        $this->say($a, 'Булат, спасибо');
+        $this->live(20);
+        $this->assertCount($calls, $sent);
+        $this->assertTrue($this->botSaid()->contains(fn ($b) => in_array($b, ['На здоровье.', 'Не за что.'], true)));
+        $this->travel(30)->seconds();
+
+        // Ответ ИИ «-» — промолчать.
+        $count = $this->botSaid()->count();
+        $this->say($a, 'Булат, ладно');
+        $this->live(20);
+        $this->assertSame($count, $this->botSaid()->count(), $this->botSaid()->implode(' | '));
+    }
+
+    public function test_minus_wave_is_not_answered_with_plus(): void
+    {
+        $a = $this->student('Аня');
+        $b = $this->student('Боря');
+        $this->say($a, 'Всем привет');
+        $this->start('real');
+        $this->live(120);
+        $before = $this->botSaid()->count();
+        $this->say($a, '-');
+        $this->say($b, '-');
+        $this->live(30);
+        $new = $this->botSaid()->slice($before)->values();
+        $this->assertNotEmpty($new, 'подхватил волну');
+        $this->assertDoesNotMatchRegularExpression('/^\+(?!-)/u', $new[0], 'на минусы — не плюс: '.$new[0]);
+    }
+
+    public function test_asks_why_his_answer_was_wrong(): void
+    {
+        $a = $this->student('Аня');
+        $this->say($a, 'Всем привет');
+        $this->start('real');
+        $this->live(120);
+        // Бот уже ответил на задания; преподаватель пишет верные ответы — другие.
+        // Спрашивает не всегда (как живой) — из трёх заданий хоть раз спросит.
+        $run = ChatBotRun::first();
+        $state = $run->state;
+        $now = now()->getPreciseTimestamp(3) / 1000;
+        foreach (['d3' => '245', 'd4' => '1245', 'd5' => '12345'] as $key => $mine) {
+            $state['ans'][$key] = ['t0' => 0, 'last' => $now + 200, 'by' => [1 => $mine], 'raw' => [], 'done' => true, 'wait' => 5, 'mine' => $mine];
+        }
+        $run->update(['state' => $state]);
+        $before = $this->botSaid()->count();
+        foreach (['136', '1346', '13456'] as $right) {
+            $this->say($this->admin, $right);
+            $this->live(80);
+        }
+        $new = $this->botSaid()->slice($before)->implode(' | ');
+        $this->assertMatchesRegularExpression('/(245.*136|136.*245|1245.*1346|1346.*1245|12345.*13456|13456.*12345)/u', $new, 'спросил, почему не его ответ: '.$new);
+    }
+
+    public function test_supports_not_understood_and_praises_every_other_reward(): void
+    {
+        $a = $this->student('Аня');
+        $b = $this->student('Боря');
+        $this->say($a, 'Всем привет');
+        $this->start('real');
+        $this->live(120);
+
+        $before = $this->botSaid()->count();
+        $this->say($b, 'я не понял');
+        $this->live(30);
+        $this->assertMatchesRegularExpression('/не (очень|понял)/u', $this->botSaid()->slice($before)->implode(' | '));
+
+        $praise = fn () => $this->botSaid()->filter(fn ($x) => preg_match('/красава|молодец|заслуженно/iu', $x))->count();
+        foreach ([$a, $b] as $i => $u) {
+            app(LiveChatService::class)->post($this->lesson, $u, 'Пугачев', null, false);
+            $msg = ChatMessage::where('user_id', $u->id)->latest('id')->first();
+            \App\Models\ChatReward::create(['lesson_id' => $this->lesson->id, 'message_id' => $msg->id, 'user_id' => $u->id, 'given_by' => $this->admin->id, 'giver_name' => 'А', 'corm' => 1]);
+            $this->live(70);
+            $this->assertSame($i, $praise(), 'похвала через раз');
+        }
     }
 }

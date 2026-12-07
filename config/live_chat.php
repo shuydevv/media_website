@@ -73,7 +73,31 @@ return [
         // формулировки (слишком умные, 07.12.2026).
         'topic_questions' => env('LIVE_CHAT_BOT_QUESTIONS', false),
         'personas' => [
-            'bulat' => ['name' => 'Кибер Булат', 'class' => \App\Service\LiveChat\Bots\Bulat\BulatPersona::class],
+            'bulat' => [
+                'name' => 'Кибер Булат',
+                'class' => \App\Service\LiveChat\Bots\Bulat\BulatPersona::class,
+                // Описание манеры + примеры реплик для ответов через ИИ (BotBrain).
+                'prompt' => 'resources/ai/bots/bulat.md',
+                // Манера поверх готовых реплик (опечатки, хвосты) — метод slip().
+                'style' => \App\Service\LiveChat\Bots\Bulat\BulatStyle::class,
+            ],
+        ],
+        // Ответы бота, когда к нему обращаются (по имени или ответом на его
+        // сообщение), — через ИИ (решение автора 07.12.2026: правилами
+        // поддержать разговор нельзя). Всё остальное — правила. ИИ недоступен
+        // или выключен — бот отвечает правилами (BulatPersona::ruleReply).
+        // Запрос идёт в очередь (BotAiReply), а не в опросе ленты.
+        'ai' => [
+            'enabled' => env('LIVE_CHAT_BOT_AI', true),
+            'model' => env('LIVE_CHAT_BOT_AI_MODEL', 'gpt-5-mini'),
+            'timeout' => 25,
+            // Предел ответа: реплика — 20–60 токенов, плюс немного на рассуждение
+            // (у gpt-5* оно входит в этот предел). Защита от «разговорился».
+            'max_tokens' => 200,
+            'per_lesson' => 80,      // больше ответов ИИ за урок — дальше правила
+            'user_cooldown' => 15,   // один ученик — не чаще раза в N секунд
+            'context' => 25,         // сколько последних сообщений чата видит ИИ
+            'follow_up' => 50,       // ученик пишет следом за ответом бота — может, ему (ИИ решит)
         ],
         'tempos' => [
             'quiet' => ['label' => 'Тихий', 'target' => 15, 'gap' => 60, 'emotion' => 0.3, 'reaction' => 0.25, 'question_min' => 25],

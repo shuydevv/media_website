@@ -18,7 +18,11 @@ class ChatReaderTest extends TestCase
         $this->assertSame(ChatReader::FAREWELL, ChatReader::kind('Хорошего вечера!'));
         $this->assertSame(ChatReader::FAREWELL, ChatReader::kind('пока'));
         $this->assertSame(ChatReader::PLUS, ChatReader::kind('+'));
-        $this->assertSame(ChatReader::PLUS, ChatReader::kind('+-'));
+        $this->assertSame(ChatReader::PLUS_MINUS, ChatReader::kind('+-'));
+        $this->assertSame(ChatReader::MINUS, ChatReader::kind('-'));
+        $this->assertSame(ChatReader::MINUS, ChatReader::kind('---'));
+        $this->assertSame(ChatReader::LOST, ChatReader::kind('я не понял'));
+        $this->assertSame(ChatReader::LOST, ChatReader::kind('Непонятно'));
         $this->assertSame(ChatReader::PLUS, ChatReader::kind('+ вроде понятно'));
         $this->assertSame(ChatReader::READY, ChatReader::kind('1'));
         $this->assertSame(ChatReader::LAUGH, ChatReader::kind('ахахах'));
@@ -62,5 +66,41 @@ class ChatReaderTest extends TestCase
         }
         // готовая фраза — как есть
         $this->assertSame(['Всем привет.'], $style->apply('Всем привет.', true));
+    }
+
+    public function test_mentions_with_endings_and_intents(): void
+    {
+        $names = ['булат', 'бот'];
+        $this->assertTrue(ChatReader::mentions('Булату привет', $names));
+        $this->assertTrue(ChatReader::mentions('спроси бота', $names));
+        $this->assertFalse(ChatReader::mentions('он ботаник', $names));
+        $this->assertFalse(ChatReader::mentions('Булатов пришёл', $names));
+
+        $this->assertSame(ChatReader::I_BOT, ChatReader::intent('Булат ты бот?'));
+        $this->assertSame(ChatReader::HOW_ARE_YOU, ChatReader::intent('булат как дела'));
+        $this->assertSame(ChatReader::I_ANSWER, ChatReader::intent('Булат какой ответ?'));
+        $this->assertSame(ChatReader::I_HERE, ChatReader::intent('Булат ты тут?'));
+        $this->assertSame(ChatReader::I_THANKS, ChatReader::intent('спасибо булат'));
+        $this->assertSame(ChatReader::I_ASK, ChatReader::intent('Булат зачем нужны налоги'));
+        $this->assertSame(ChatReader::OTHER, ChatReader::intent('Булат молодец'));
+
+        $this->assertSame(ChatReader::I_HERE, ChatReader::intent('Булат, ты где?'));
+        $this->assertSame(ChatReader::I_ASK, ChatReader::intent('Булат, а битва была где?'));
+        $this->assertSame(ChatReader::I_ASK, ChatReader::intent('булат сколько будет 2+2?'));
+
+        $this->assertTrue(ChatReader::toYou('а ты сам как думаешь'));
+        $this->assertTrue(ChatReader::toYou('серьезно?'));
+        $this->assertFalse(ChatReader::toYou('ладно пойду чай налью'));
+        $this->assertFalse(ChatReader::toYou('тыква'));
+    }
+
+    public function test_ai_reply_is_cleaned(): void
+    {
+        $this->assertSame([], \App\Service\LiveChat\Bots\BotBrain::clean('-'));
+        $this->assertNull(\App\Service\LiveChat\Bots\BotBrain::clean('да блин, сука'));
+        $this->assertSame(['Вроде так.', 'Наверное.'], \App\Service\LiveChat\Bots\BotBrain::clean('Кибер Булат: «Вроде так.»
+Наверное.
+Ещё строка.'));
+        $this->assertSame(['Это как - ну типо.'], \App\Service\LiveChat\Bots\BotBrain::clean('Это как — ну типо.'));
     }
 }

@@ -131,18 +131,55 @@ class BotTick
      * Написать сообщения подряд — как человек: первое через $after секунд,
      * каждое следующее — через время на «набор» (бот печатает ~5 символов в секунду).
      */
-    public function say(array $lines, float $after, bool $counts = true): float
+    public function say(array $lines, float $after, bool $counts = true, ?int $thread = null, ?int $replyTo = null): float
     {
         $at = $this->now + $after;
         foreach (array_values(array_filter($lines, fn ($l) => trim((string) $l) !== '')) as $i => $line) {
             if ($i > 0) {
                 $at += min(25, 1.5 + mb_strlen($line) / 5) * (0.7 + mt_rand(0, 60) / 100);
             }
-            $this->push(['k' => 'say', 'text' => $line, 'at' => $at, 'c' => $counts && $i === 0]);
+            $this->push(['k' => 'say', 'text' => $line, 'at' => $at, 'c' => $counts && $i === 0, 't' => $thread, 'r' => $replyTo]);
         }
         $this->state['busyUntil'] = max($this->state['busyUntil'] ?? 0, $at);
 
         return $at;
+    }
+
+    /**
+     * Ответ на обращение: через ИИ (задача BotAiReply в очереди), если он
+     * включён и лимит урока не выбран; иначе — $fallback правилами.
+     * Пока ИИ думает, бот «занят» и по желанию не болтает.
+     */
+    public function answer(ChatMessage $to, array $fallback, bool $maybe = false, bool $useAi = true): void
+    {
+        $thread = $to->thread_id ? (int) $to->thread_id : null;
+        $replyTo = $thread ? (int) $to->id : null;
+        $ai = config('live_chat.bots.ai');
+        if ($useAi && ($ai['enabled'] ?? false) && config('openai.key') && ($this->state['aiN'] ?? 0) < ($ai['per_lesson'] ?? 0)) {
+            $this->state['aiN'] = ($this->state['aiN'] ?? 0) + 1;
+            $this->state['busyUntil'] = max($this->state['busyUntil'] ?? 0, $this->now + 12);
+            \App\Jobs\LiveChat\BotAiReply::dispatch((int) $this->run->id, (int) $to->id, $thread, $replyTo, $maybe ? [] : $fallback, $this->now);
+
+            return;
+        }
+        if ($fallback && ! $maybe) {
+            $this->say($fallback, self::between(4, 10), false, $thread, $replyTo);
+        }
+    }
+
+    /** Сообщение — ответ боту: цитата его сообщения или ветка под его сообщением. */
+    public function isToBot(ChatMessage $m): bool
+    {
+        $id = $m->reply_to_id ?: $m->thread_id;
+        if (! $id) {
+            return false;
+        }
+        if (in_array((int) $id, $this->state['mine'] ?? [], true)) {
+            return true;
+        }
+
+        // Ответы ИИ пишет задача в очереди — их нет в state['mine'], смотрим в базе.
+        return ChatMessage::whereKey($id)->where('user_id', $this->botId())->exists();
     }
 
     public function react(int $messageId, int $typeId, float $after): void
@@ -197,7 +234,7 @@ class BotTick
     private function execute(array $item): void
     {
         if ($item['k'] === 'say') {
-            $res = $this->chat->post($this->lesson, $this->bot, $item['text'], null, false);
+            $res = $this->chat->post($this->lesson, $this->bot, $item['text'], $item['r'] ?? null, false, $item['t'] ?? null);
             $this->state['mine'] = array_slice(array_merge($this->state['mine'] ?? [], [(int) $res['message']->id]), -30);
             $this->state['lastSaid'] = $this->now;
             if ($item['c']) {

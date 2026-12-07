@@ -106,6 +106,38 @@ class BulatStyle
         return $out;
     }
 
+    /**
+     * Готовые реплики (правила, ответ ИИ) — иногда с его промахом: опечатка и
+     * исправленное слово следом («тоьчнее» → «точнее») или слово не дописал и
+     * хвост вдогонку («Александ» → «р»).
+     *
+     * @param  string[]  $lines
+     * @return string[]
+     */
+    public function slip(array $lines, float $p = 0.06): array
+    {
+        if (! $lines || ! BotTick::chance($p)) {
+            return $lines;
+        }
+        $last = count($lines) - 1;
+        if (BotTick::chance(0.5)) {
+            [$typo, $word] = $this->typo($lines[$last]);
+            if ($word !== null) {
+                $lines[$last] = $typo;
+                $lines[] = BotTick::chance(0.6) ? $word.'.' : $word;
+            }
+
+            return $lines;
+        }
+        // хвост: последнее длинное слово оборвано, конец (с точкой) — следующим сообщением
+        if (preg_match('/^(.*\p{L}{4,})(\p{L}{1,3}[.?!]*)$/u', $lines[$last], $m) && mb_strlen($m[1]) >= 10) {
+            $lines[$last] = $m[1];
+            $lines[] = $m[2];
+        }
+
+        return $lines;
+    }
+
     /** Длинную мысль иногда шлёт двумя сообщениями: «Иван» / «четвертый». */
     private function split(string $text): array
     {

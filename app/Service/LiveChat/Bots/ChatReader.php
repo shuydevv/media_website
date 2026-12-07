@@ -12,14 +12,29 @@ namespace App\Service\LiveChat\Bots;
 class ChatReader
 {
     public const GREETING = 'greeting';
+
     public const HOW_ARE_YOU = 'how';
+
     public const FAREWELL = 'bye';
+
     public const ANSWER = 'answer';
+
     public const PLUS = 'plus';
+
+    public const MINUS = 'minus';      // «-», «--»: не понял
+
+    public const PLUS_MINUS = 'pm';    // «+-»: более-менее
+
+    public const LOST = 'lost';        // «не понял», «непонятно» словами
+
     public const READY = 'ready';
+
     public const LAUGH = 'laugh';
+
     public const YES = 'yes';
+
     public const QUESTION = 'question';
+
     public const OTHER = 'other';
 
     /** Нормальный вид: строчные, ё → е, без лишних пробелов. */
@@ -40,8 +55,19 @@ class ChatReader
         if (self::answer($text) !== null) {
             return self::ANSWER;
         }
-        if (preg_match('/^(\+|-|\+-|-\+|\+\+-?|\+{3,}|-{2,})[.!]?$/u', $t) || preg_match('/^\+ ?(вроде )?(все )?понятно/u', $t)) {
+        // «-» — не понял: раньше шёл в одну волну с «+», и бот отвечал на минусы
+        // «+ вроде понятно» — сбивало преподавателя.
+        if (preg_match('/^-+[.!]?$/u', $t)) {
+            return self::MINUS;
+        }
+        if (preg_match('/^(\+-|-\+|\+ ?- ?понятно)[.!]?$/u', $t)) {
+            return self::PLUS_MINUS;
+        }
+        if (preg_match('/^(\+|\+\+-?|\+{3,})[.!]?$/u', $t) || preg_match('/^\+ ?(вроде )?(все )?понятно/u', $t)) {
             return self::PLUS;
+        }
+        if (mb_strlen($t) <= 40 && preg_match('/(не понял|не поняла|не понятно|непонятно|не пон(?!\p{L})|не очень понятно|ничего не понял|я запутал)/u', $t)) {
+            return self::LOST;
         }
         if ($t === '1' || $t === '1.') {
             return self::READY;
@@ -145,17 +171,76 @@ class ChatReader
         return $t;
     }
 
-    /** Обращаются к боту: его имя в тексте («Булат», «@Кибер Булат»). */
+    /**
+     * Обращаются к боту: его имя в тексте («Булат», «Булату», «@Кибер Булат»,
+     * «бот»). Имя — целым словом с падежным окончанием: «ботаник» — не он.
+     */
     public static function mentions(string $text, array $names): bool
     {
         $t = self::norm($text);
         foreach ($names as $n) {
-            if ($n !== '' && preg_match('/(^|[^\p{L}])'.preg_quote(self::norm($n), '/').'/u', $t)) {
+            if ($n !== '' && preg_match('/(^|[^\p{L}])'.preg_quote(self::norm($n), '/').'(а|у|ом|е|ик|ика|ику|иком|чик|ище)?(?!\p{L})/u', $t)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    public const I_BOT = 'bot';
+
+    public const I_ANSWER = 'answer';
+
+    public const I_HERE = 'here';
+
+    public const I_THANKS = 'thanks';
+
+    public const I_ASK = 'ask';
+
+    /**
+     * О чём сообщение, обращённое к боту, — для ответа правилами (когда ИИ
+     * недоступен): HOW_ARE_YOU, GREETING, FAREWELL, LAUGH или I_*; OTHER — прочее.
+     */
+    public static function intent(string $text, array $names = ['булат', 'кибер булат', 'кибербулат', 'кибер', 'бот']): string
+    {
+        $t = self::norm($text);
+        if (preg_match('/((ты|вы)\s+(что\s+|же\s+|правда\s+|реально\s+)?(бот|робот|нейросеть|нейронка|ии|ai|ия|программа|живой|настоящий)|это\s+бот|ботик|кто\s+тебя\s+(сделал|создал|написал))/u', $t)) {
+            return self::I_BOT;
+        }
+        // Имя бота в обращении («Булат, зачем…») — не часть вопроса.
+        foreach ($names as $n) {
+            $text = preg_replace('/(^|[^\p{L}])@?'.preg_quote(self::norm($n), '/').'(а|у|ом|ик)?(?!\p{L})[,!.]?/iu', '$1', $text);
+        }
+        $text = trim($text);
+        $t = self::norm($text);
+        $kind = self::kind($text);
+        if (in_array($kind, [self::HOW_ARE_YOU, self::GREETING, self::FAREWELL, self::LAUGH], true)) {
+            return $kind;
+        }
+        if (preg_match('/((какой|какие|че|чё|что|шо)\s+(у\s+тебя\s+)?(ответ|ответил|написал|выбрал|получилось|вышло|поставил)|ответ\s+какой|сколько\s+получилось|как\s+решил)/u', $t)) {
+            return self::I_ANSWER;
+        }
+        // «ты тут?» — всё сообщение, а не «…битва была где?»
+        if (preg_match('/^(а\s+)?(ты\s+)?(тут|здесь|где|с\s+нами)[?!.]*$|^(а\s+)?ты\s+(тут|здесь|где|с\s+нами)[?!.]*$/u', trim($t, ' ,'))) {
+            return self::I_HERE;
+        }
+        if (preg_match('/(спасибо|спс|благодар|сенкс)/u', $t)) {
+            return self::I_THANKS;
+        }
+        if (str_contains($t, '?') || preg_match('/^(а\s+)?(кто|что|как|зачем|почему|где|когда|сколько|какой|какая|какое|ты|вы)(?!\p{L})/u', $t)) {
+            return self::I_ASK;
+        }
+
+        return self::OTHER;
+    }
+
+    /** Сообщение обращено к собеседнику: вопрос или «ты/тебе/твой…». */
+    public static function toYou(string $text): bool
+    {
+        $t = self::norm($text);
+
+        return str_contains($t, '?')
+            || (bool) preg_match('/(?<!\p{L})(ты|тебе|тебя|тобой|твой|твоя|твое|твои|сам|согласен)(?!\p{L})/u', $t);
     }
 
     /** Слова для поиска по базам: от 4 букв, нормальный вид. */

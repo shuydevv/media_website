@@ -208,6 +208,73 @@ TXT;
     }
 
     /**
+     * Короткий текстовый ответ (реплика бота чата). null — ИИ выключен, мок,
+     * сбой или пусто: вызывающий отвечает по-своему. Таймаут короткий и без
+     * повторов: в чате ответ через минуту уже не к месту.
+     *
+     * $system должен быть неизменным от запроса к запросу (меняющееся — в
+     * $user): OpenAI кэширует одинаковое начало запроса и берёт за него в
+     * 10 раз меньше; $cacheKey собирает такие запросы в один кэш. Расход
+     * токенов пишется в лог («AI usage» + $tag) — чтобы видеть реальную цену.
+     */
+    public function shortText(string $system, string $user, ?string $model = null, int $timeout = 25,
+        int $maxTokens = 600, ?string $cacheKey = null, array $tag = []): ?string
+    {
+        if (! $this->enabled || $this->useMock || $this->key === '') {
+            return null;
+        }
+        $model = $model ?: $this->model;
+        $payload = [
+            'model' => $model,
+            'input' => [
+                ['role' => 'system', 'content' => $system],
+                ['role' => 'user', 'content' => $user],
+            ],
+            'max_output_tokens' => $maxTokens,
+        ];
+        if ($cacheKey !== null) {
+            $payload['prompt_cache_key'] = $cacheKey;
+        }
+        // gpt-5* и o* — с рассуждением; для реплики в чат оно не нужно и медленно.
+        if (preg_match('/^(gpt-5|o\d)/', $model)) {
+            $payload['reasoning'] = ['effort' => 'minimal'];
+        }
+        try {
+            $resp = $this->httpClient()->timeout($timeout)->retry(1, 0, throw: false)
+                ->post($this->base.'/v1/responses', $payload);
+        } catch (\Throwable $e) {
+            Log::warning('AI shortText failed', ['error' => $e->getMessage()]);
+
+            return null;
+        }
+        if ($resp->failed()) {
+            Log::warning('AI shortText HTTP', ['status' => $resp->status(), 'code' => data_get($resp->json(), 'error.code')]);
+
+            return null;
+        }
+        $j = $resp->json() ?? [];
+        Log::info('AI usage', $tag + [
+            'model' => $model,
+            'in' => (int) data_get($j, 'usage.input_tokens'),
+            'cached' => (int) data_get($j, 'usage.input_tokens_details.cached_tokens'),
+            'out' => (int) data_get($j, 'usage.output_tokens'),
+            'reasoning' => (int) data_get($j, 'usage.output_tokens_details.reasoning_tokens'),
+            'status' => $j['status'] ?? null,
+        ]);
+        $text = '';
+        foreach ($j['output'] ?? [] as $item) {
+            foreach ($item['content'] ?? [] as $c) {
+                if (isset($c['text']) && is_string($c['text'])) {
+                    $text .= $c['text'];
+                }
+            }
+        }
+        $text = trim($text !== '' ? $text : (string) ($j['output_text'] ?? ''));
+
+        return $text !== '' ? $text : null;
+    }
+
+    /**
      * Единая точка настройки HTTP-клиента с устойчивыми опциями.
      */
     protected function httpClient()
