@@ -115,6 +115,9 @@
         <div class="text-xs font-medium uppercase tracking-wide text-gray-400">Проверка домашней работы</div>
         <h1 class="mt-0.5 text-xl font-semibold text-gray-900">{{ $student?->full_name ?? ('ID '.$submission->user_id) }}</h1>
         <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-gray-600">
+          {{-- Экзамен — чтобы куратор не проверял ОГЭ по меркам ЕГЭ (и наоборот). --}}
+          @php $examIsOge = \App\Support\Exam::ofCourse($course) === \App\Support\Exam::OGE; @endphp
+          <span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $examIsOge ? 'bg-violet-50 text-violet-700' : 'bg-sky-50 text-sky-700' }}">{{ $examIsOge ? 'ОГЭ' : 'ЕГЭ' }}</span>
           <span class="font-medium text-gray-800">{{ $homework->title ?? 'Без названия' }}</span>
           <span class="text-gray-300">•</span><span>попытка № {{ $submission->attempt_no ?? 1 }}</span>
           @if($course)<span class="text-gray-300">•</span><span>Курс: {{ $course->title }}</span>@endif
@@ -230,7 +233,7 @@
             'max'     => (int) ($t->max_score ?? 1),
             'score'   => (int) ($perTaskRes[$tid]['score'] ?? 0),
             'answer'  => (string) ($answers[$tid] ?? ''),
-            'correct' => (string) ($t->answer ?? ''),
+            'correct' => (string) \App\Service\Homework\AutoGrader::displayAnswer($t->answer ?? ''),
         ];
     });
     $autoWrong = $autoRows->filter(fn ($r) => $r['score'] < $r['max'])->count();
@@ -372,7 +375,7 @@
       data-ai-draft="{{ $hasAi && $initialState !== 'done' ? '1' : '0' }}"
       data-dirty="0"
     >
-      {{-- Заголовок: номер ЕГЭ, статус; клик сворачивает/разворачивает --}}
+      {{-- Заголовок: номер задания в экзамене, статус; клик сворачивает/разворачивает --}}
       <button type="button" class="card-toggle flex w-full items-center gap-2 px-4 py-3 text-left hover:bg-gray-50">
         <span class="text-base font-semibold text-gray-900">№{{ $t->number ?? ($t->order ?? ($i+1)) }}</span>
         <span class="text-xs text-gray-500">макс. {{ $maxScore }}</span>

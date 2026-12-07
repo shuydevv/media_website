@@ -20,8 +20,13 @@ use Illuminate\Support\Facades\Storage;
  * ссылаются попытки и домашки), а скрывается (status = hidden).
  *
  * Критерии номера (TaskCriteria) создаются, только если их ещё нет:
- * баллы — из файла, текст для 17–25 — из правил ФИПИ
- * resources/ai/grading/obshchestvoznanie.md.
+ * баллы — из файла, текст развёрнутых заданий — из правил ФИПИ
+ * resources/ai/grading/obshchestvoznanie.md (у категории ОГЭ —
+ * obshchestvoznanie_oge.md).
+ *
+ * Файл заливается в одну категорию, и «свои» задания — только её: банк
+ * ЕГЭ и банк ОГЭ (оба с ege-hub) живут рядом, и задание ЕГЭ не должно
+ * скрыться как «пропавшее из файла» при заливке ОГЭ.
  */
 class BankImporter
 {
@@ -33,7 +38,8 @@ class BankImporter
         'left_title', 'right_title', 'answer', 'explanation', 'image_path', 'order_matters',
     ];
 
-    private const TYPES = ['test', 'matching', 'written', 'image_written'];
+    // word — ответ словом (ОГЭ, задание 2), см. AutoGrader::WORD.
+    private const TYPES = ['test', 'matching', 'word', 'written', 'image_written'];
 
     /** @return string[] ошибки; пусто — файл можно заливать */
     public static function validate(mixed $data): array
@@ -93,7 +99,10 @@ class BankImporter
         return $this->run($data, $category, dryRun: false, imagesDir: $imagesDir);
     }
 
-    /** Категория банка: по названию (config terms.subject_keyword) или явно по id. */
+    /**
+     * Категория банка: по названию (config terms.subject_keyword) среди
+     * категорий ЕГЭ или явно по id (банк ОГЭ — только с --category).
+     */
     public static function findCategory(?int $id = null): ?Category
     {
         if ($id) {
@@ -101,14 +110,21 @@ class BankImporter
         }
         $keyword = mb_strtolower((string) config('terms.subject_keyword'));
 
-        return Category::all()->first(fn (Category $c) => $keyword !== '' && str_contains(mb_strtolower($c->title), $keyword));
+        return Category::ege()->get()->first(fn (Category $c) => $keyword !== '' && str_contains(mb_strtolower($c->title), $keyword));
     }
 
     private function run(array $data, Category $category, bool $dryRun, ?string $imagesDir = null): array
     {
         $stats = ['added' => 0, 'changed' => 0, 'kept' => 0, 'edited' => 0, 'hidden' => 0, 'active' => 0, 'criteria' => 0];
         $rows = collect($data['tasks'])->keyBy('ext');
-        $existing = Task::where('source', self::SOURCE)->get()->keyBy('external_id');
+        $existing = Task::where('source', self::SOURCE)->where('category_id', $category->id)->get()->keyBy('external_id');
+        // external_id уникален во всей таблице: задание с тем же id в другой
+        // категории — ошибка файла (не та категория), а не новое задание.
+        $foreign = Task::where('source', self::SOURCE)->where('category_id', '!=', $category->id)
+            ->whereIn('external_id', $rows->keys())->count();
+        if ($foreign > 0) {
+            throw new \RuntimeException("{$foreign} заданий из файла уже есть в другой категории — проверьте --category.");
+        }
 
         $work = function () use ($data, $rows, $existing, $category, $dryRun, &$stats) {
             foreach ($rows as $ext => $row) {
@@ -233,7 +249,7 @@ class BankImporter
     private function ensureCriteria(Category $category, array $maxByNumber, bool $dryRun): int
     {
         $have = TaskCriteria::where('category_id', $category->id)->pluck('number')->map(fn ($n) => (string) $n)->flip();
-        $rules = $this->fipiRules();
+        $rules = $this->fipiRules($category);
         $created = 0;
         foreach ($maxByNumber as $number => $max) {
             if ($have->has((string) $number)) {
@@ -254,10 +270,10 @@ class BankImporter
         return $created;
     }
 
-    /** Разделы «## Задание N — …» из правил ФИПИ → [N => текст]. */
-    private function fipiRules(): array
+    /** Разделы «## Задание N — …» из правил ФИПИ экзамена категории → [N => текст]. */
+    private function fipiRules(Category $category): array
     {
-        $path = resource_path('ai/grading/obshchestvoznanie.md');
+        $path = resource_path('ai/grading/'.($category->isOge() ? 'obshchestvoznanie_oge.md' : 'obshchestvoznanie.md'));
         if (! is_file($path)) {
             return [];
         }

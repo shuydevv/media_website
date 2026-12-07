@@ -9,6 +9,33 @@ use App\Models\Task;
 class AutoGrader
 {
     /**
+     * Разделитель равноправных верных ответов в answer: «1324|3124|1342|3142»
+     * (ОГЭ, задание 3: внутри пар «сходство»/«различие» порядок любой, сами
+     * пары — по порядку), «гимн|государственный гимн». Каждый вариант
+     * сравнивается с соблюдением порядка, засчитывается лучший.
+     */
+    public const ALT = '|';
+
+    /** Ответ — слово или словосочетание (ОГЭ, задание 2): совпадение целиком. */
+    public const WORD = 'word';
+
+    /** «1324|3124» → «1324 или 3124» — для показа ученику и куратору. */
+    public static function displayAnswer(?string $answer): ?string
+    {
+        if ($answer === null) {
+            return null;
+        }
+
+        return implode(' или ', array_map('trim', explode(self::ALT, $answer)));
+    }
+
+    /** Первый из верных вариантов — для подсветки цифр в разборе. */
+    public static function primaryAnswer(?string $answer): ?string
+    {
+        return $answer === null ? null : trim(explode(self::ALT, $answer)[0]);
+    }
+
+    /**
      * Проверка одного задания — используется и в пошаговом прохождении
      * домашки (HomeworkTask), и в самостоятельном прорешивании банка
      * заданий (Task напрямую, см. Student\TaskPracticeController) — оба
@@ -123,11 +150,33 @@ class AutoGrader
 
     private function scoreAuto(?string $answer, ?string $correct, int $max, bool $orderMatters, string $type): array
     {
+        // Несколько верных вариантов — лучший результат, каждый с порядком.
+        if ($correct !== null && str_contains($correct, self::ALT)) {
+            $best = null;
+            foreach (explode(self::ALT, $correct) as $variant) {
+                if (trim($variant) === '') {
+                    continue;
+                }
+                $result = $this->scoreAuto($answer, $variant, $max, true, $type);
+                if ($best === null || $result[0] > $best[0] || ($result[0] === $best[0] && $result[1] < $best[1])) {
+                    $best = $result;
+                }
+            }
+
+            return $best ?? [0, 0];
+        }
+
         $a = $this->norm($answer);
         $c = $this->norm($correct);
 
         if ($a === '' && $c !== '') return [0, $this->errorsEmpty($c, $orderMatters)];
         if ($c === '') return [0, 0];
+
+        // Слово: только целиком (регистр, пробелы и ё/е не важны).
+        if ($type === self::WORD) {
+            $errors = ($a === $c) ? 0 : 1;
+            return [$this->scoreByErrors($errors, $max), $errors];
+        }
 
         if ($type === 'image_auto' && preg_match('/[a-zа-я]/u', $a)) {
             $errors = ($a === $c) ? 0 : 1;

@@ -152,6 +152,26 @@ row-lock промокодов на SQLite пропускается. Старые
   счётчики и рыба считают только план. Новый тренажёр — `kind` в статусе,
   `planSessions()`, строка в `config/daily_plan.php`.
 
+- ЕГЭ и ОГЭ — экзамен живёт на категории (`categories.exam`: `ege`/`oge`, по умолчанию `ege`),
+  всё остальное узнаёт его через категорию: `App\Support\Exam` (`ofCourse`/`ofHomework`/`forUser`/
+  `isOgeOnly`, подписи и числа — `config/exam.php`). «Обществознание ОГЭ» — отдельная категория со
+  своими номерами и критериями (`TaskCriteria` по паре категория+номер). Правило автора: ученик, у
+  которого только курсы ОГЭ, нигде не видит «ЕГЭ»; тренажёры у экзаменов разные. Поэтому поиск
+  предмета по названию категории (`terms/dates.subject_keyword`, `BankImporter::findCategory`) идёт
+  только среди категорий ЕГЭ, `Task::forTrainer()` — только банк ЕГЭ, залы «Качалки» помечены
+  `'exam'` и чужие не показываются (нет залов — редирект на дашборд). Пробник — время экзамена
+  (`Homework::mockTimeLimitMinutes()`: ЕГЭ 210, ОГЭ 180), у пробника ОГЭ — первичный балл и отметка
+  2–5 (`Exam::ogeGrade`, шкала в `config/exam.php` — ПРЕДВАРИТЕЛЬНАЯ, до письма Рособрнадзора).
+  ИИ-проверка получает `exam` и берёт правила `resources/ai/grading/<предмет>_oge.md` для ОГЭ
+  (`obshchestvoznanie_oge.md` — по демоверсии ОГЭ 2027: 20 заданий, 32 балла). Сторож —
+  `tests/Feature/Exam/OgeSeparationTest.php` (страницы ученика ОГЭ без «ЕГЭ»): новую страницу
+  ученика добавляй в его список.
+  Банк ОГЭ — `tools/bank/build_oge_from_egehub.py` → `docs/bank_oge/tasks.json` (`"exam": "oge"`),
+  заливка — `php artisan bank:import docs/bank_oge/tasks.json --category=<id ОГЭ>` (команда не даст
+  залить файл в категорию другого экзамена; импорт считает «своими» только задания своей категории).
+  Автопроверка ОГЭ: тип `word` — ответ словом целиком (задание 2), `|` в answer — равноправные
+  варианты, каждый с порядком (задание 3: «1324|3124|…»), см. `AutoGrader::ALT/WORD`.
+
 - Демо-ученик для показа курса покупателям — `users.is_demo`, `App\Service\Demo\DemoMode`,
   настройки и лёгкий набор контента — `config/demo.php`. Заводится `php artisan demo:create
   --password=…` (логин по умолчанию `demo@poltavskiy`), курсы — как обычному ученику.
@@ -199,6 +219,13 @@ row-lock промокодов на SQLite пропускается. Старые
   уроков с эфиром): `LessonWatchController::liveCorm`, счётчики `lesson_views.live_corm_seconds`/`live_corm`; уведомление —
   `window.lcCormGift` из live-chat.js (без нашего чата — плашка в watch-tracker).
   Активность в чате — в отчёте по ученику (`StudentReport::chatActivity`). Настройка сервера — `deploy/README.md`, раздел 11.
+  Боты чата (`app/Service/LiveChat/Bots/`, пульт админа «🤖 Боты»: запуск, темп, стоп) — «Кибер Булат» в манере
+  ушедшего ученика (описание стиля — `bulat_style/` в корне папки проекта). Бот — гость (`chat_guests.bot`, плашка
+  «Бот»), состояние — `chat_bot_runs`. Отдельного процесса нет: ход бота делает опрос ленты (`ChatBots::tick` из
+  `FeedController::feed`, захват хода условным UPDATE по `next_tick_at`). Действия — в очереди с задержкой «на набор»
+  (`BotTick`). Что за сообщение — правила `ChatReader`; вопросы по теме — из баз терминов/личностей/дат (`TopicKnowledge`).
+  В опросах боты не голосуют (решение автора: сбивает «пон / не пон»), из героев/итогов/статистики исключены
+  (`ChatBots::ids`). Личность — класс `ChatBotPersona` + строка в `config/live_chat.php` (`bots.personas`, темпы — `bots.tempos`).
 
 - Отчёт по ученику — `/admin/users/{id}` (`Admin\User\ShowController` → `Service\StudentReport`,
   только читает). Данные для него собираются в других местах: просмотр уроков —
@@ -376,8 +403,8 @@ erDiagram
 
 Термины из продукта/кода, которые не всегда очевидны по названиям классов:
 
-- **Пробник** — тренировочный экзамен с фиксированным таймером 3ч30м
-  (`Homework::MOCK_TIME_LIMIT_MINUTES`), `Homework.mock_number` отличает его от обычной домашки.
+- **Пробник** — тренировочный экзамен с фиксированным таймером: время экзамена курса (ЕГЭ 3ч30м,
+  ОГЭ 3ч — `Homework::mockTimeLimitMinutes()`), `Homework.mock_number` отличает его от обычной домашки.
 - **Визард (домашки)** — пошаговый флоу сдачи: один вопрос на страницу
   (`student/submissions/{submission}/questions/{position}`), см.
   `Student\SubmissionController::question/check/save/finish`.
@@ -489,7 +516,6 @@ erDiagram
   `python tools/theme/tokenize_colors.py <файл>` (пишет `rgb(var(--d-…, исходный))` —
   днём цвет прежний), нераспознанное доведи руками. Новую цветовую шкалу в кабинете —
   в `THEMED_TW`. Проверка — скриншот экрана в обеих темах.
-
 
 - Контроллеры admin-CRUD разбиты по одному классу на действие (`IndexController`,
   `CreateController`, `StoreController`, `ShowController`, `EditController`,

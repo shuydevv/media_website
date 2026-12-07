@@ -23,6 +23,8 @@ class StoreRequest extends FormRequest
     {
         return [
             'title' => 'required|string',
+            // ЕГЭ или ОГЭ — см. App\Support\Exam.
+            'exam' => 'required|in:ege,oge',
         ];
     }
 }

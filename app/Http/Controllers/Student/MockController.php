@@ -133,6 +133,14 @@ class MockController extends Controller
             $autoPct = $pct($autoScore, $autoMax);
             $manualPct = $pct($manualScore, $manualMax);
 
+            // ОГЭ: стобалльной шкалы нет — показываем первичный балл и
+            // отметку 2–5 (решение автора 02.12.2026). Отметку — только когда
+            // работа проверена целиком, иначе она ещё изменится.
+            $isOge = $hw->isOge();
+            $grade = $isOge && $progressSubmission?->status === 'checked'
+                ? \App\Support\Exam::ogeGrade($totalScore)
+                : null;
+
             return [
                 'homework'     => $hw,
                 'courseTitle'  => $hw->course->title ?? 'Курс',
@@ -147,6 +155,12 @@ class MockController extends Controller
                 'autoPct'      => $autoPct,
                 'manualPct'    => $manualPct,
                 'scaledScore'  => $scaledScore,
+                'isOge'        => $isOge,
+                'autoScore'    => $autoScore,
+                'manualScore'  => $manualScore,
+                'totalScore'   => $totalScore,
+                'totalMax'     => $totalMax,
+                'grade'        => $grade,
             ];
         });
 

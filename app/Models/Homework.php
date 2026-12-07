@@ -13,10 +13,28 @@ class Homework extends Model
     protected $fillable = ['title', 'description', 'type', 'course_id', 'lesson_id', 'attempts_allowed', 'due_at', 'mock_number',];
 
     /**
-     * Длительность пробника всегда фиксированная (3ч30м) — не поле в БД и не
-     * настройка в админке, единственный источник истины для таймера.
+     * Длительность пробника ЕГЭ (3ч30м). Не поле в БД и не настройка в
+     * админке: время пробника — время экзамена курса, см.
+     * mockTimeLimitMinutes() и config/exam.php (у ОГЭ — 3 часа).
      */
     public const MOCK_TIME_LIMIT_MINUTES = 210;
+
+    /** Минуты на пробник — по экзамену курса (ЕГЭ 210, ОГЭ 180). */
+    public function mockTimeLimitMinutes(): int
+    {
+        return \App\Support\Exam::mockMinutes(\App\Support\Exam::ofHomework($this));
+    }
+
+    /** «ЕГЭ» / «ОГЭ» — по категории курса домашки. */
+    public function examLabel(): string
+    {
+        return \App\Support\Exam::label(\App\Support\Exam::ofHomework($this));
+    }
+
+    public function isOge(): bool
+    {
+        return \App\Support\Exam::ofHomework($this) === \App\Support\Exam::OGE;
+    }
 
     protected $casts = [
         'due_at' => 'datetime', // удобно форматировать

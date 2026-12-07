@@ -227,4 +227,46 @@ class AutoGraderTest extends TestCase
         $this->assertTrue($result['fully_auto']);
         $this->assertSame(3, $result['score']);
     }
+
+    /** @test ОГЭ, задание 2: слово засчитывается только целиком, не набором букв. */
+    public function word_answer_needs_the_whole_word()
+    {
+        $grader = new AutoGrader();
+        $task = $this->task(['type' => 'word', 'answer' => 'Политические', 'max_score' => 1]);
+
+        $this->assertSame(1, $grader->scoreOne($task, ' политические ')['score']);
+        $this->assertSame(0, $grader->scoreOne($task, 'политическиеи')['score']);
+        $this->assertSame(0, $grader->scoreOne($task, 'еиксечитилоп')['score']);
+
+        $hymn = $this->task(['type' => 'word', 'answer' => 'гимн|государственный гимн', 'max_score' => 1]);
+        $this->assertSame(1, $grader->scoreOne($hymn, 'Государственный гимн')['score']);
+        $this->assertSame(0, $grader->scoreOne($hymn, 'мгин')['score']);
+    }
+
+    /** @test ОГЭ, задание 3: внутри пар порядок любой, сами пары — по порядку. */
+    public function answer_variants_keep_the_pairs_in_order()
+    {
+        $grader = new AutoGrader();
+        $task = $this->task(['type' => 'test', 'answer' => '1324|1342|3124|3142', 'max_score' => 1]);
+
+        foreach (['1324', '3142', '1342'] as $ok) {
+            $this->assertSame(1, $grader->scoreOne($task, $ok)['score'], $ok);
+        }
+        foreach (['2413', '1234', '13245'] as $wrong) {
+            $this->assertSame(0, $grader->scoreOne($task, $wrong)['score'], $wrong);
+        }
+        $this->assertSame('1324 или 1342 или 3124 или 3142', AutoGrader::displayAnswer($task->answer));
+        $this->assertSame('1324', AutoGrader::primaryAnswer($task->answer));
+    }
+
+    /** @test ОГЭ, задание 14: соответствие на 2 балла — одна ошибка даёт 1. */
+    public function oge_matching_scores_like_fipi()
+    {
+        $grader = new AutoGrader();
+        $task = $this->task(['type' => 'matching', 'answer' => '22111', 'max_score' => 2]);
+
+        $this->assertSame(2, $grader->scoreOne($task, '22111')['score']);
+        $this->assertSame(1, $grader->scoreOne($task, '22112')['score']);
+        $this->assertSame(0, $grader->scoreOne($task, '12112')['score']);
+    }
 }

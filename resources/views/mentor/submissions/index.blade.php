@@ -87,7 +87,7 @@
          class="block rounded-2xl border border-red-200 bg-surface px-4 py-3 mb-2 hover:bg-red-50">
         <div class="flex items-center justify-between">
           <div>
-            <div class="font-medium">#{{ $s->id }} · {{ $s->homework->title ?? 'Домашка' }}</div>
+            <div class="font-medium">#{{ $s->id }} · {{ $s->homework->title ?? 'Домашка' }}@if($s->homework?->isOge()) <span class="ml-1 rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">ОГЭ</span>@endif</div>
             <div class="text-sm text-gray-600">
               Ученик: {{ $s->user->name ?? ('ID '.$s->user_id) }}
             </div>
@@ -111,7 +111,7 @@
       <a href="{{ route('mentor.submissions.show', $s) }}" class="block rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 mb-2 hover:bg-amber-100">
         <div class="flex items-center justify-between">
           <div>
-            <div class="font-medium">#{{ $s->id }} · {{ $s->homework->title ?? 'Домашка' }}</div>
+            <div class="font-medium">#{{ $s->id }} · {{ $s->homework->title ?? 'Домашка' }}@if($s->homework?->isOge()) <span class="ml-1 rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">ОГЭ</span>@endif</div>
             <div class="text-sm text-gray-600">
               Ученик: {{ $s->user->name ?? ('ID '.$s->user_id) }}
             </div>
@@ -142,7 +142,7 @@
     <a href="{{ route('mentor.submissions.show', $s) }}" class="block rounded-2xl border border-gray-200 bg-surface px-4 py-3 mb-2 hover:bg-gray-50">
       <div class="flex items-center justify-between">
         <div>
-          <div class="font-medium">#{{ $s->id }} · {{ $s->homework->title ?? 'Домашка' }}</div>
+          <div class="font-medium">#{{ $s->id }} · {{ $s->homework->title ?? 'Домашка' }}@if($s->homework?->isOge()) <span class="ml-1 rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">ОГЭ</span>@endif</div>
           <div class="text-sm text-gray-600">
             Ученик: {{ $s->user->name ?? ('ID '.$s->user_id) }}
           </div>
@@ -171,7 +171,7 @@
           <a href="{{ route('mentor.submissions.show', $s) }}" class="block rounded-xl border border-gray-200 bg-surface px-4 py-2 hover:bg-gray-50">
             <div class="flex items-center justify-between">
               <div>
-                <div class="font-medium">#{{ $s->id }} · {{ $s->homework->title ?? 'Домашка' }}</div>
+                <div class="font-medium">#{{ $s->id }} · {{ $s->homework->title ?? 'Домашка' }}@if($s->homework?->isOge()) <span class="ml-1 rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">ОГЭ</span>@endif</div>
                 <div class="text-sm text-gray-600">
                   Ученик: {{ $s->user->name ?? ('ID '.$s->user_id) }}
                 </div>

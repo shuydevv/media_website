@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Кому открыт тренажёр терминов. Достаточно одного из условий:
  *  - активный доступ к курсу обществознания (категория курса определяется
- *    по названию — отдельного признака предмета у курса нет);
+ *    по названию — отдельного признака предмета у курса нет) и только
+ *    среди категорий ЕГЭ: у ОГЭ свои тренажёры (решение автора 02.12.2026);
  *  - активный доступ к курсу, который админ привязал к тренажёру
  *    (term_trainer_courses);
  *  - личная выдача админом (term_trainer_users) — курсы не нужны.
@@ -37,6 +38,7 @@ class TermAccess
         foreach ($user->courses()->with('category')->get() as $course) {
             $isSubject = $keyword !== ''
                 && $course->category
+                && !$course->category->isOge()
                 && str_contains(mb_strtolower($course->category->title), $keyword);
 
             if (($isSubject || $linked->has($course->id)) && $this->billing->hasAccess($user, $course)) {

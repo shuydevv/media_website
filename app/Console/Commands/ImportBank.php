@@ -9,10 +9,10 @@ class ImportBank extends Command
 {
     protected $signature = 'bank:import
         {path? : Путь к JSON (по умолчанию config task_trainer.path)}
-        {--category= : id категории (по умолчанию — обществознание по названию)}
+        {--category= : id категории (по умолчанию — обществознание ЕГЭ по названию; банк ОГЭ — только с id категории ОГЭ)}
         {--dry-run : Только проверить файл и показать, что изменится}';
 
-    protected $description = 'Заливает задания ЕГЭ из docs/bank/tasks.json в банк; правки в админке не перетирает';
+    protected $description = 'Заливает задания ЕГЭ (docs/bank/tasks.json) или ОГЭ (docs/bank_oge/tasks.json + --category) в банк; правки в админке не перетирает';
 
     public function handle(BankImporter $importer): int
     {
@@ -50,10 +50,24 @@ class ImportBank extends Command
             return self::FAILURE;
         }
 
+        // Файл ОГЭ в категорию ЕГЭ (и наоборот) — почти наверняка ошибка.
+        $fileExam = $data['exam'] ?? 'ege';
+        if ($fileExam !== $category->exam) {
+            $this->error("Файл — банк {$fileExam}, а категория «{$category->title}» — {$category->exam}. Укажите нужную: --category=ID");
+
+            return self::FAILURE;
+        }
+
         $dryRun = (bool) $this->option('dry-run');
-        $stats = $dryRun
-            ? $importer->plan($data, $category)
-            : $importer->apply($data, $category, dirname($path).DIRECTORY_SEPARATOR.'images');
+        try {
+            $stats = $dryRun
+                ? $importer->plan($data, $category)
+                : $importer->apply($data, $category, dirname($path).DIRECTORY_SEPARATOR.'images');
+        } catch (\RuntimeException $e) {
+            $this->error($e->getMessage());
+
+            return self::FAILURE;
+        }
 
         $this->info(($dryRun ? 'Пробный прогон, база не менялась' : 'Залито').' — категория «'.$category->title.'»:');
         $this->line(sprintf(

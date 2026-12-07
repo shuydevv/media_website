@@ -23,6 +23,7 @@ class AccessController extends Controller
 
         $isSubject = fn (Course $c) => $keyword !== ''
             && $c->category
+            && !$c->category->isOge()
             && str_contains(mb_strtolower($c->category->title), $keyword);
 
         $grants = DB::table('term_trainer_users')

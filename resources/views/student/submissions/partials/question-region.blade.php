@@ -135,7 +135,7 @@
   <div class="rounded-2xl border border-gray-200 bg-surface card-surface p-4 sm:p-6">
     <div class="flex items-center justify-between gap-3 mb-4 sm:mb-5">
       <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-        <span class="shrink-0 inline-block px-2 py-0.5 text-xs rounded-full bg-zinc-100 border border-zinc-200 text-zinc-700 whitespace-nowrap" title="Номер задания в ЕГЭ">
+        <span class="shrink-0 inline-block px-2 py-0.5 text-xs rounded-full bg-zinc-100 border border-zinc-200 text-zinc-700 whitespace-nowrap" title="Номер задания в {{ $homework->examLabel() }}">
           №{{ $task->number ?? '—' }}
         </span>
         <span class="sans-medium text-lg text-zinc-900 whitespace-nowrap">Вопрос {{ $position }} из {{ $total }}</span>
@@ -240,8 +240,11 @@
           }
         }
 
-        $pinAllowed = $type === 'image_auto' ? 'alnum' : 'digits';
-        $pinMax = 17;
+        $pinAllowed = in_array($type, ['image_auto', 'word'], true) ? 'alnum' : 'digits';
+        $pinMax = $type === 'word' ? 40 : 17;
+        // Несколько верных вариантов записи (ОГЭ, задание 3) — подсказка
+        // «порядок не важен» была бы неправдой: порядок задаёт условие.
+        $hasVariants = str_contains((string) ($task->answer ?? ''), \App\Service\Homework\AutoGrader::ALT);
         if ($type === 'matching' && !empty($task->matches['left']) && is_array($task->matches['left'])) {
           $pinMax = count($task->matches['left']);
         }
@@ -259,6 +262,8 @@
           Ваш ответ
           @if(in_array($type, ['test','text_with_questions','matching','table']))
             <span class="text-zinc-400">(строка цифр)</span>
+          @elseif($type === 'word')
+            <span class="text-zinc-400">(слово или словосочетание)</span>
           @else
             <span class="text-zinc-400">(цифры или буквы)</span>
           @endif
@@ -291,7 +296,11 @@
         </div>
 
         <div class="text-[11px] sm:text-xs text-zinc-500 mt-2 sm:mt-3">
-          @if($type==='text_with_questions')
+          @if($hasVariants)
+            Запишите цифры в том порядке, который указан в задании.
+          @elseif($type==='word')
+            Регистр и «ё/е» не важны.
+          @elseif($type==='text_with_questions')
             Порядок не важен (например, 135 = 531).
           @elseif($type==='test')
             {{ $orderMatters ? 'Порядок важен.' : 'Порядок не важен (234 = 432).' }}

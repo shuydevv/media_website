@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Service\Trainers\DailyPlanService;
 use App\Service\Trainers\TrainerGym;
 use App\Service\Trainers\TrainerHub;
+use App\Support\Exam;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -20,7 +21,13 @@ class TrainersController extends Controller
     public function index(Request $request, TrainerHub $hub, TrainerGym $gym)
     {
         $user = $request->user();
-        $gym = $gym->build($hub->forUser($user), $request->query('hall'));
+        $gym = $gym->build($hub->forUser($user), $request->query('hall'), Exam::forUser($user));
+
+        // Залов своего экзамена нет (ученик ОГЭ, пока у ОГЭ нет своих
+        // тренажёров) — кнопки «Тренажёры» у него тоже нет, ведём на дашборд.
+        if ($gym['halls'] === []) {
+            return redirect()->route('student.dashboard');
+        }
 
         return view('student.trainers.index', $gym + [
             'cormBalance' => (int) $user->fish_corm_balance,

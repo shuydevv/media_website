@@ -216,12 +216,13 @@ class DesktopGradingExchange
                 $sources[$sourceId] = $passage;
             }
 
-            $rules = $this->grader->subjectRulesFile($p['subject']);
+            $rules = $this->grader->subjectRulesFile($p['subject'], $p['exam']);
             $items[] = [
                 'id'                     => $this->itemId($owner, $t),
                 'submission_id'          => $owner instanceof TaskReview ? 'r' . $owner->id : $owner->id,
                 'task_id'                => $t->id,
                 'subject'                => $p['subject'],
+                'exam'                   => $p['exam'],
                 'rules'                  => $rules !== null ? Str::beforeLast($rules, '.md') : null,
                 'number'                 => $p['number'],
                 'max_score'              => (int) $p['max_score'],

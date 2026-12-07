@@ -7,6 +7,7 @@ use App\Models\HomeworkTask;
 use App\Models\Submission;
 use App\Models\Task;
 use App\Models\TaskReview;
+use App\Support\Exam;
 use GuzzleHttp\Client as GuzzleClient;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -20,16 +21,22 @@ use RuntimeException;
  * что-то получает (см. Mentor\ReviewAiController).
  *
  * Правила проверки живут в resources/ai/grading/*.md: base.md — общие для
- * любого предмета, плюс файл предмета (по названию категории). Весь этот
+ * любого предмета, плюс файл предмета (по названию категории и экзамену:
+ * у ОГЭ свои файлы *_oge.md, правила ЕГЭ к ним не подмешиваются). Весь этот
  * текст уходит в system и кешируется — он одинаков для всех запросов по
  * предмету, меняются только данные задания и ответ ученика.
  */
 class ClaudeGrader
 {
-    /** Подстрока в Category::title → файл правил предмета. */
+    /** Экзамен → подстрока в Category::title → файл правил предмета. */
     private const SUBJECT_RULES = [
-        'обществ' => 'obshchestvoznanie.md',
-        'истор'   => 'istoriya.md',
+        Exam::EGE => [
+            'обществ' => 'obshchestvoznanie.md',
+            'истор'   => 'istoriya.md',
+        ],
+        Exam::OGE => [
+            'обществ' => 'obshchestvoznanie_oge.md',
+        ],
     ];
 
     public function isEnabled(): bool
@@ -52,6 +59,7 @@ class ClaudeGrader
 
         return [
             'subject'         => $this->subjectFor($submission, $task),
+            'exam'            => $this->examFor($submission, $task),
             'number'          => $task->number,
             'max_score'       => (int) ($task->max_score ?? 3),
             'question'        => $task->question_text,
@@ -72,6 +80,7 @@ class ClaudeGrader
     {
         return [
             'subject'         => $task->category?->title,
+            'exam'            => Exam::label(Exam::ofCategory($task->category)),
             'number'          => $task->number,
             'max_score'       => (int) ($task->max_score ?? 3),
             'question'        => $task->question_text,
@@ -89,6 +98,12 @@ class ClaudeGrader
     public function subjectFor(Submission $submission, HomeworkTask $task): ?string
     {
         return $task->task?->category?->title ?? $submission->homework?->course?->category?->title;
+    }
+
+    /** «ЕГЭ» / «ОГЭ» — по той же категории, что и предмет. */
+    public function examFor(Submission $submission, HomeworkTask $task): string
+    {
+        return Exam::label(Exam::ofCategory($task->task?->category ?? $submission->homework?->course?->category));
     }
 
     /**
@@ -140,7 +155,7 @@ class ClaudeGrader
             'maxTokens'    => 16000,
             'system'       => [[
                 'type'         => 'text',
-                'text'         => $this->systemPrompt($task['subject'] ?? null),
+                'text'         => $this->systemPrompt($task['subject'] ?? null, $task['exam'] ?? null),
                 'cacheControl' => ['type' => 'ephemeral'],
             ]],
             'messages'     => [['role' => 'user', 'content' => $this->userContent($task, max(0, (int) $task['max_score']))]],
@@ -266,12 +281,12 @@ class ClaudeGrader
      * Детерминированный текст: любой байт, меняющийся между запросами
      * (дата, id), сломал бы кеш промпта.
      */
-    private function systemPrompt(?string $subject): string
+    private function systemPrompt(?string $subject, ?string $exam = null): string
     {
         $dir = resource_path('ai/grading');
         $text = file_get_contents($dir . '/base.md');
 
-        $file = $this->subjectRulesFile($subject);
+        $file = $this->subjectRulesFile($subject, $exam);
         if ($file !== null) {
             return $text . "\n\n" . file_get_contents($dir . '/' . $file);
         }
@@ -283,14 +298,19 @@ class ClaudeGrader
             . 'Если критериев школы нет и шкала для номера тебе неизвестна точно, включай needs_human_review.';
     }
 
-    /** null — для предмета нет отдельного файла правил, проверка по base.md и критериям школы. */
-    public function subjectRulesFile(?string $subject): ?string
+    /**
+     * null — для предмета нет отдельного файла правил, проверка по base.md и
+     * критериям школы. $exam — «ЕГЭ»/«ОГЭ» (как в payload) или ege/oge;
+     * не указан — ЕГЭ.
+     */
+    public function subjectRulesFile(?string $subject, ?string $exam = null): ?string
     {
         $subjectLower = Str::lower((string) $subject);
         if ($subjectLower === '') {
             return null;
         }
-        foreach (self::SUBJECT_RULES as $needle => $file) {
+        $key = in_array(Str::lower((string) $exam), [Exam::OGE, 'огэ'], true) ? Exam::OGE : Exam::EGE;
+        foreach (self::SUBJECT_RULES[$key] as $needle => $file) {
             if (Str::contains($subjectLower, $needle)) {
                 return $file;
             }
@@ -300,14 +320,17 @@ class ClaudeGrader
 
     private function userContent(array $task, int $maxScore): array
     {
+        $exam = trim((string) ($task['exam'] ?? '')) ?: 'ЕГЭ';
+
         $section = function (string $tag, ?string $value): string {
             $value = trim((string) $value);
             return "<{$tag}>\n" . ($value !== '' ? $value : '(нет)') . "\n</{$tag}>";
         };
 
         $text = implode("\n\n", [
+            'Экзамен: ' . $exam,
             'Предмет: ' . (trim((string) ($task['subject'] ?? '')) ?: 'не указан'),
-            'Номер задания в ЕГЭ: ' . (trim((string) ($task['number'] ?? '')) ?: 'не указан'),
+            "Номер задания в {$exam}: " . (trim((string) ($task['number'] ?? '')) ?: 'не указан'),
             "Максимальный балл: {$maxScore}",
             'Имя ученика: ' . (trim((string) ($task['student_name'] ?? '')) ?: 'не указано'),
             $section('task_text', $task['question'] ?? null),

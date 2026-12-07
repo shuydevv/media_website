@@ -61,11 +61,17 @@ class SubmissionController extends Controller
         $grader = app(\App\Service\Homework\ClaudeGrader::class);
         if ($grader->isEnabled()) {
             $candidates = app(\App\Service\Homework\ClaudeBatchGrader::class)->candidates($queue);
+            // Группа — предмет вместе с экзаменом («Обществознание · ОГЭ»):
+            // правила проверки у ЕГЭ и ОГЭ разные.
             $bySubject = $candidates
-                ->groupBy(fn ($pair) => $grader->subjectFor($pair[0], $pair[1]) ?: 'Предмет не указан')
-                ->map(fn ($items, $subject) => [
+                ->groupBy(fn ($pair) => ($grader->subjectFor($pair[0], $pair[1]) ?: 'Предмет не указан')
+                    . ' · ' . $grader->examFor($pair[0], $pair[1]))
+                ->map(fn ($items) => [
                     'count'     => $items->count(),
-                    'has_rules' => $grader->subjectRulesFile($subject) !== null,
+                    'has_rules' => $grader->subjectRulesFile(
+                        $grader->subjectFor($items->first()[0], $items->first()[1]),
+                        $grader->examFor($items->first()[0], $items->first()[1]),
+                    ) !== null,
                 ]);
             $aiBatch = [
                 'count'       => $candidates->count(),

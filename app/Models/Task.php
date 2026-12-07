@@ -52,8 +52,13 @@ class Task extends Model
     /** Задания, которые выдаёт станция «Задания» (импорт ege-hub и т. п.). */
     public function scopeForTrainer($query)
     {
+        // Тренажёр «Задания» — ЕГЭ: задания банка ОГЭ (категория с exam = oge)
+        // сюда не попадают, у ОГЭ будут свои тренажёры.
         // Демо-ученику — только лёгкий набор из config/demo.php.
-        return \App\Service\Demo\DemoMode::restrict($query->where('status', 'active')->whereNotNull('block'), 'tasks', 'external_id');
+        return \App\Service\Demo\DemoMode::restrict(
+            $query->where('status', 'active')->whereNotNull('block')
+                ->whereIn('category_id', \App\Models\Category::ege()->select('id')),
+            'tasks', 'external_id');
     }
 
     // Тот же список ролей, что и у HomeworkTask — единственный источник

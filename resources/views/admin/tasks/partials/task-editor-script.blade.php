@@ -55,9 +55,12 @@ document.addEventListener('DOMContentLoaded', () => {
         // уже несёт "образцовый ответ" в textWrap выше. disabled, а не только
         // hidden — иначе значение всё равно уйдёт на сервер для типа, где оно
         // не должно применяться.
+        // «Слово» (ОГЭ, задание 2) — ответ текстом, но проверяется
+        // автоматически: разбор ему тоже нужен.
+        const withExplanation = usePin || type === 'word';
         const explanationWrap = root.querySelector('.task-explanation');
-        explanationWrap?.classList.toggle('hidden', !usePin);
-        explanationWrap?.querySelector('textarea')?.toggleAttribute('disabled', !usePin);
+        explanationWrap?.classList.toggle('hidden', !withExplanation);
+        explanationWrap?.querySelector('textarea')?.toggleAttribute('disabled', !withExplanation);
 
         // Для таблицы ответ выводится ТОЛЬКО из значений пропусков в
         // таблице — печатать его тут же второй раз нельзя, иначе два места

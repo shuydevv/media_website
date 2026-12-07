@@ -36,6 +36,7 @@ class HistAccess
         foreach ($user->courses()->with('category')->get() as $course) {
             $isSubject = $keyword !== ''
                 && $course->category
+                && !$course->category->isOge()
                 && str_contains(mb_strtolower($course->category->title), $keyword);
 
             if (($isSubject || $linked->has($course->id)) && $this->billing->hasAccess($user, $course)) {

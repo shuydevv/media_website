@@ -11,6 +11,11 @@
 
         <x-ui.card class="space-y-4">
             <x-ui.input name="title" label="Название категории" value="{{ old('title') }}" placeholder="Введите название" required />
+            <x-ui.select name="exam" label="Экзамен" hint="От экзамена зависят тренажёры, тексты ученику, время пробника и правила ИИ-проверки. ОГЭ — отдельная категория со своими номерами заданий.">
+                @foreach (config('exam.labels') as $value => $label)
+                    <option value="{{ $value }}" @selected(old('exam', 'ege') === $value)>{{ $label }}</option>
+                @endforeach
+            </x-ui.select>
         </x-ui.card>
 
         <x-ui.form-actions>

@@ -2,6 +2,7 @@
 
 namespace App\Service\Trainers;
 
+use App\Support\Exam;
 use App\Support\Text;
 
 /**
@@ -34,7 +35,11 @@ class TrainerGym
      *   quests — открытые ученику тренажёры всех залов, срочные первыми;
      *   plan — «План на сегодня» из хаба (null — норма не выбрана).
      */
-    public function build(array $hub, ?string $requested = null): array
+    /**
+     * $exams — экзамены ученика (App\Support\Exam::forUser): залы чужого
+     * экзамена не показываются вовсе, даже закрытыми.
+     */
+    public function build(array $hub, ?string $requested = null, array $exams = Exam::ALL): array
     {
         $available = [];
         foreach ($hub['trainers'] as $t) {
@@ -45,6 +50,9 @@ class TrainerGym
         $quests = [];
 
         foreach (config('trainers.halls', []) as $key => $hall) {
+            if (!in_array($hall['exam'] ?? Exam::EGE, $exams, true)) {
+                continue;
+            }
             $stations = [];
             $hasTrainers = false;
 

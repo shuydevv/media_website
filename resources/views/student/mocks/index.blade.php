@@ -70,20 +70,26 @@
                                 data-manual-pct="{{ $row['manualPct'] }}"
                             ></canvas>
                             <div class="mock-chart-center">
-                                <div class="mock-chart-score">{{ $row['scaledScore'] }}<span class="mock-chart-score-max">/100</span></div>
-                                <div class="mock-chart-score-label">баллов</div>
+                                @if($row['isOge'])
+                                    {{-- ОГЭ: первичный балл и отметка, стобалльной шкалы нет. --}}
+                                    <div class="mock-chart-score">{{ $row['totalScore'] }}<span class="mock-chart-score-max">/{{ $row['totalMax'] }}</span></div>
+                                    <div class="mock-chart-score-label">{{ $row['grade'] !== null ? 'оценка «'.$row['grade'].'»' : 'баллов' }}</div>
+                                @else
+                                    <div class="mock-chart-score">{{ $row['scaledScore'] }}<span class="mock-chart-score-max">/100</span></div>
+                                    <div class="mock-chart-score-label">баллов</div>
+                                @endif
                             </div>
                         </div>
                         <div class="mock-legend">
                             <div class="mock-legend-row">
                                 <span class="mock-legend-dot" style="background:#007AFF"></span>
                                 <span class="mock-legend-label">Первая часть</span>
-                                <span class="mock-legend-value">{{ $row['autoScaled'] }}</span>
+                                <span class="mock-legend-value">{{ $row['isOge'] ? $row['autoScore'] : $row['autoScaled'] }}</span>
                             </div>
                             <div class="mock-legend-row">
                                 <span class="mock-legend-dot" style="background:#AF52DE"></span>
                                 <span class="mock-legend-label">Вторая часть</span>
-                                <span class="mock-legend-value">{{ $row['manualScaled'] }}</span>
+                                <span class="mock-legend-value">{{ $row['isOge'] ? $row['manualScore'] : $row['manualScaled'] }}</span>
                             </div>
                         </div>
                     </div>

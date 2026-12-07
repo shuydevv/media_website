@@ -10,6 +10,7 @@
         'rows' => [
             'ID' => $category->id,
             'Название' => $category->title,
+            'Экзамен' => $category->examLabel(),
         ],
         'editUrl' => route('admin.category.edit', $category),
         'deleteUrl' => route('admin.category.delete', $category->id),

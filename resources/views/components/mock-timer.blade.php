@@ -1,6 +1,6 @@
 {{-- resources/views/components/mock-timer.blade.php
-     Обратный отсчёт до конца пробника (фиксированные 3ч30м, см.
-     Homework::MOCK_TIME_LIMIT_MINUTES). Подключается через @include в
+     Обратный отсчёт до конца пробника (время экзамена курса: ЕГЭ 3ч30м, ОГЭ 3ч, см.
+     Homework::mockTimeLimitMinutes()). Подключается через @include в
      question-region.blade.php и finish-region.blade.php — оба переживают
      htmx hx-swap="innerHTML" на #wizard-app, поэтому интервал каждый раз
      пересоздаётся и обязательно чистит предыдущий (см. скрипт ниже), иначе

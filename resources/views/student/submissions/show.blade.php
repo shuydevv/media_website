@@ -254,6 +254,12 @@
 
       <div class="flex-1 min-w-[10rem]">
         <div class="text-lg sm:text-xl font-medium text-zinc-900">{{ $verdict }}</div>
+        @if($homework->type === 'mock' && $homework->isOge() && !$hasPendingManual)
+          {{-- ОГЭ: рядом с первичным баллом — отметка (шкала — config/exam.php). --}}
+          <div class="mt-1 text-sm text-zinc-600">
+            Оценка на ОГЭ: <span class="font-medium text-zinc-900 tabular-nums">{{ \App\Support\Exam::ogeGrade($totalScore) }}</span>
+          </div>
+        @endif
         @if($allCorrect)
           <div class="mt-1 text-sm text-zinc-500">
             Верно {{ $tasksTotal }} из {{ $tasksTotal }} {{ $plural($tasksTotal, ['задания', 'заданий', 'заданий']) }}
@@ -393,7 +399,11 @@
 
       // Ответы
       $studentAns = $row['answer']  ?? ($submission->answers[$tid] ?? null);
-      $correctAns = $row['correct'] ?? ($t->answer ?? null);
+      // Несколько верных вариантов («1324|3124») — подсветка по первому,
+      // показ — все через «или».
+      $correctRaw   = $row['correct'] ?? ($t->answer ?? null);
+      $correctAns   = \App\Service\Homework\AutoGrader::primaryAnswer($correctRaw);
+      $correctShown = \App\Service\Homework\AutoGrader::displayAnswer($correctRaw);
 
       // Пояснение куратора (может храниться в reason/comment)
       $mentorNote   = $row['comment'] ?? null;
@@ -713,7 +723,7 @@
     @if($hasScore && !$skipped && trim((string)$correctAns) !== '')
       <div class="rounded-xl bg-apple-green-50 px-4 py-3">
         <div class="text-xs text-apple-green-800 mb-2">Образцовый ответ</div>
-        <div class="text-sm text-zinc-700 whitespace-pre-wrap break-words">{{ $norm($correctAns) }}</div>
+        <div class="text-sm text-zinc-700 whitespace-pre-wrap break-words">{{ $norm($correctShown) }}</div>
       </div>
     @endif
   </div>

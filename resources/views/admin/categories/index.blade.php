@@ -10,5 +10,6 @@
         'createRoute' => 'admin.category.create',
         'createLabel' => 'Создать категорию',
         'emptyText' => 'Категорий пока нет.',
+        'meta' => fn ($c) => $c->examLabel(),
     ])
 @endsection

@@ -121,12 +121,12 @@ class SubmissionController extends Controller
             }
         }
 
-        // Пробник — фиксированный таймер на прохождение (3ч30м, см.
-        // Homework::MOCK_TIME_LIMIT_MINUTES). Проверяется реактивно, см.
-        // autoFinishIfExpired().
+        // Пробник — фиксированный таймер на прохождение: время экзамена
+        // курса (ЕГЭ 3ч30м, ОГЭ 3ч — Homework::mockTimeLimitMinutes()).
+        // Проверяется реактивно, см. autoFinishIfExpired().
         if ($homework->type === 'mock') {
             $attrs['started_at'] = now();
-            $attrs['expires_at'] = now()->addMinutes(Homework::MOCK_TIME_LIMIT_MINUTES);
+            $attrs['expires_at'] = now()->addMinutes($homework->mockTimeLimitMinutes());
         }
 
         try {

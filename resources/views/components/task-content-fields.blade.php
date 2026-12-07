@@ -152,6 +152,7 @@
             <option value="test" @selected($currentType==='test')>Тест с вариантами</option>
             <option value="text_with_questions" @selected($currentType==='text_with_questions')>Текст с вопросами</option>
             <option value="matching" @selected($currentType==='matching')>Соотнесение</option>
+            <option value="word" @selected($currentType==='word')>Слово (автопроверка)</option>
             <option value="image_auto" @selected($currentType==='image_auto')>Картинка (автопроверка)</option>
             <option value="image_manual" @selected($currentType==='image_manual')>Картинка (ручная проверка)</option>
             <option value="written" @selected($currentType==='written')>Развёрнутый ответ</option>
