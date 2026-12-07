@@ -744,12 +744,12 @@ div.lc-menu > .lc-pop-names:only-child { padding: 8px 10px; max-width: 260px; }
   --fill: rgb(var(--d-slate-50, 246 248 250)); --hover: rgb(var(--d-gray-100, 238 242 245)); --line: rgb(var(--d-slate-300, 201 211 219)); --low: rgb(var(--d-gray-300, 213 222 229)); --bar: rgb(var(--d-slate-200, 226 232 240)); --strong: rgb(var(--d-slate-400, 148 163 184)); --ink: rgb(var(--d-gray-800, 29 46 58));
   height: 46px; padding: 0 12px 0 6px; border: 1.5px solid var(--line); border-radius: 14px;
   background: var(--fill) !important; color: var(--ink) !important; font-size: 15px; font-weight: 600;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .9), inset 0 -4px 0 var(--low);
+  box-shadow: inset 0 2px 0 var(--d-shine, rgba(255, 255, 255, .9)), inset 0 -4px 0 var(--low);
   transition: transform .08s ease, box-shadow .08s ease, background-color .15s ease, border-color .2s ease;
 }
 .lc .lc-poll-opt.is-yes { --fill: rgb(var(--d-green-50, 240 253 244)); --hover: rgb(var(--d-green-100, 220 252 231)); --line: rgb(var(--d-green-300, 134 239 172)); --low: rgb(var(--d-green-200, 179 227 195)); --bar: rgb(var(--d-green-200, 187 247 208)); --strong: rgb(var(--d-green-500, 34 197 94)); --ink: rgb(var(--d-green-700, 21 128 61)); }
 .lc .lc-poll-opt.is-no { --fill: rgb(var(--d-amber-50, 255 251 235)); --hover: rgb(var(--d-amber-100, 254 243 199)); --line: rgb(var(--d-amber-300, 252 211 77)); --low: rgb(var(--d-amber-200, 245 220 138)); --bar: rgb(var(--d-amber-200, 253 230 138)); --strong: rgb(var(--d-amber-500, 245 158 11)); --ink: rgb(var(--d-amber-700, 180 83 9)); }
-.lc .lc-poll-opt:not(:disabled):hover { background: var(--hover) !important; transform: none; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .9), inset 0 -4px 0 var(--low); }
+.lc .lc-poll-opt:not(:disabled):hover { background: var(--hover) !important; transform: none; box-shadow: inset 0 2px 0 var(--d-shine, rgba(255, 255, 255, .9)), inset 0 -4px 0 var(--low); }
 .lc .lc-poll-opt:not(:disabled):active { transform: translateY(1px); box-shadow: inset 0 1px 0 var(--low); }
 .lc .lc-poll-opt:focus-visible { outline: 3px solid #93C5FD; outline-offset: 2px; }
 .lc-poll-label { gap: 8px; }
@@ -771,7 +771,7 @@ div.lc-menu > .lc-pop-names:only-child { padding: 8px 10px; max-width: 260px; }
 @keyframes lc-voted2 { 0% { transform: translateY(1px); } 40% { transform: translateY(2px) scale(.98); } 100% { transform: none; } }
 @media (max-width: 640px) {
   /* на телефоне объём тоньше: полоса снизу 2px вместо 4px, блик — 1px */
-  .lc .lc-poll-opt, .lc .lc-poll-opt:not(:disabled):hover { height: 44px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -2px 0 var(--low); }
+  .lc .lc-poll-opt, .lc .lc-poll-opt:not(:disabled):hover { height: 44px; box-shadow: inset 0 1px 0 var(--d-shine, rgba(255, 255, 255, .9)), inset 0 -2px 0 var(--low); }
   .lc .lc-poll-opt:not(:disabled):active { box-shadow: inset 0 1px 0 var(--low); }
 }
 
@@ -876,7 +876,7 @@ html.lc-landscape .lc-layout .lc-poll { flex-wrap: wrap; }
 html.lc-landscape .lc-layout .lc-poll-ring { width: 20px; height: 20px; }
 html.lc-landscape .lc-layout .lc-poll-ring svg { width: 20px; height: 20px; }
 html.lc-landscape .lc-layout .lc-poll-ring .lc-poll-time { font-size: 8.5px; }
-html.lc-landscape .lc-layout .lc .lc-poll-opt { height: 32px; border-radius: 10px; font-size: 12px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -2px 0 var(--low); }
+html.lc-landscape .lc-layout .lc .lc-poll-opt { height: 32px; border-radius: 10px; font-size: 12px; box-shadow: inset 0 1px 0 var(--d-shine, rgba(255, 255, 255, .9)), inset 0 -2px 0 var(--low); }
 html.lc-landscape .lc-layout .lc .lc-poll-opt:not(:disabled):active { box-shadow: inset 0 1px 0 var(--low); }
 html.lc-landscape .lc-layout .lc-poll-q { order: 0; flex-basis: 100%; margin: 0 0 3px; font-size: 12px; }
 html.lc-landscape .lc-layout .lc-poll-opts.is-many { gap: 4px; }

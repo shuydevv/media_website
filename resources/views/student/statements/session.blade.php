@@ -91,7 +91,7 @@
   .st-result-head { text-align: center; margin: 0 0 12px; padding: 18px 16px 20px; border-radius: 20px;
     background: linear-gradient(160deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .12));
     border: 1px solid rgb(var(--d-surface, 255 255 255) / .7);
-    box-shadow: 0 8px 28px rgba(37, 99, 235, .08), inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 0 1px rgba(228, 228, 231, .6);
+    box-shadow: 0 8px 28px rgba(37, 99, 235, .08), inset 0 1px 0 var(--d-shine, rgba(255, 255, 255, .9)), inset 0 0 0 1px rgba(228, 228, 231, .6);
     -webkit-backdrop-filter: blur(2px) saturate(1.15); backdrop-filter: blur(2px) saturate(1.15); }
   /* Без поддержки размытия — просто светлее, чтобы текст читался. */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .st-result-head { background: rgb(var(--d-surface, 255 255 255) / .85); } }

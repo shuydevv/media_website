@@ -22,12 +22,12 @@
     border: 1.5px solid var(--line); border-radius: .875rem; background: var(--fill);
     font-weight: 600; font-size: 1rem; line-height: 1.1; color: rgb(var(--d-gray-800, 29 46 58)); text-align: center;
     text-decoration: none; cursor: pointer;
-    box-shadow: inset 0 2px 0 rgba(255, 255, 255, .9), inset 0 -4px 0 var(--low);
+    box-shadow: inset 0 2px 0 var(--d-shine, rgba(255, 255, 255, .9)), inset 0 -4px 0 var(--low);
     transition: transform .08s ease, box-shadow .08s ease, background-color .15s ease;
   }
   .game-btn--main, .eg-btn, .st-btn-main, .st-action-btn, .st-go { --fill: rgb(var(--d-blue-50, 234 243 253)); --hover: rgb(var(--d-blue-100, 221 235 251)); --line: rgb(var(--d-blue-300, 141 184 232)); --low: rgb(var(--d-blue-200, 195 218 243)); }
   .game-btn--ghost, .eg-btn-ghost, .st-btn-ghost { --fill: rgb(var(--d-slate-50, 246 248 250)); --hover: rgb(var(--d-gray-100, 238 242 245)); --line: rgb(var(--d-slate-300, 201 211 219)); --low: rgb(var(--d-gray-300, 213 222 229)); }
-  .game-btn--yes, .st-btn-yes { --fill: rgb(var(--d-green-50, 240 253 244)); --hover: rgb(var(--d-green-100, 220 252 231)); --line: rgb(var(--d-green-300, 134 239 172)); --low: #B3E3C3; color: rgb(var(--d-green-700, 21 128 61)); }
+  .game-btn--yes, .st-btn-yes { --fill: rgb(var(--d-green-50, 240 253 244)); --hover: rgb(var(--d-green-100, 220 252 231)); --line: rgb(var(--d-green-300, 134 239 172)); --low: rgb(var(--d-green-200, 179 227 195)); color: rgb(var(--d-green-700, 21 128 61)); }
   .game-btn--no, .st-btn-no { --fill: rgb(var(--d-red-50, 254 242 242)); --hover: rgb(var(--d-red-100, 254 226 226)); --line: rgb(var(--d-red-300, 252 165 165)); --low: rgb(var(--d-red-200, 254 202 202)); color: rgb(var(--d-red-700, 185 28 28)); }
 
   :is(.game-btn, .eg-btn, .st-btn, .st-action-btn, .st-go):not(:disabled):hover { background: var(--hover); color: rgb(var(--d-gray-800, 29 46 58)); }

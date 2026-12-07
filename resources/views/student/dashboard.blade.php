@@ -120,7 +120,7 @@
             color: rgb(var(--d-gray-800, 29 46 58));
             text-decoration: none;
             cursor: pointer;
-            box-shadow: inset 0 2px 0 rgba(255,255,255,.9), inset 0 -4px 0 var(--low);
+            box-shadow: inset 0 2px 0 var(--d-shine, rgba(255, 255, 255, .9)), inset 0 -4px 0 var(--low);
             transition: transform .08s ease, box-shadow .08s ease, background-color .15s ease;
         }
         .fish-btn:hover { background: var(--hover); }
@@ -696,8 +696,8 @@
         .fish-btn--feed.is-ready { animation: fish-feed-glow 2.4s ease-in-out infinite; }
         .fish-btn--feed.is-ready:active { animation: none; }
         @keyframes fish-feed-glow {
-            0%, 100% { box-shadow: inset 0 2px 0 rgba(255,255,255,.9), inset 0 -4px 0 var(--low), 0 0 0 0 rgba(59,130,246,0); }
-            50%      { box-shadow: inset 0 2px 0 rgba(255,255,255,.9), inset 0 -4px 0 var(--low), 0 0 0 5px rgba(59,130,246,.18); }
+            0%, 100% { box-shadow: inset 0 2px 0 var(--d-shine, rgba(255, 255, 255, .9)), inset 0 -4px 0 var(--low), 0 0 0 0 rgba(59,130,246,0); }
+            50%      { box-shadow: inset 0 2px 0 var(--d-shine, rgba(255, 255, 255, .9)), inset 0 -4px 0 var(--low), 0 0 0 5px rgba(59,130,246,.18); }
         }
         /* Запас корма в кнопке «подпрыгивает», когда число поменялось. */
         .fish-btn-stock { display: inline-block; }
