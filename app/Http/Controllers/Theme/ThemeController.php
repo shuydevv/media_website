@@ -22,8 +22,11 @@ class ThemeController extends Controller
         $user = $request->user();
         abort_unless(Theme::available($user), 403);
 
-        // Вход админа под учеником — выбор ученика не трогаем.
-        if (!session('impersonator_id')) {
+        // Вход админа под учеником — выбор ученика не трогаем, тема админа
+        // держится в сессии до выхода из режима (Theme::for).
+        if (Theme::impersonating()) {
+            session(['theme_preview' => $data['theme']]);
+        } else {
             $user->theme = $data['theme'] === 'auto' ? null : $data['theme'];
             $user->save();
         }

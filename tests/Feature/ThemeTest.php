@@ -36,4 +36,16 @@ class ThemeTest extends TestCase
 
         $this->actingAs($admin)->postJson(route('theme.update'), ['theme' => 'neon'])->assertUnprocessable();
     }
+
+    public function test_admin_impersonating_student_sees_theme_without_changing_student_choice(): void
+    {
+        config(['theme.rollout' => 'admins']);
+        $student = User::factory()->create(['role' => User::ROLE_READER, 'theme' => null]);
+
+        $this->actingAs($student)->withSession(['impersonator_id' => 1])
+            ->postJson(route('theme.update'), ['theme' => 'dark'])->assertNoContent();
+
+        $this->assertNull($student->fresh()->theme);
+        $this->assertSame('dark', Theme::for($student->fresh()));
+    }
 }

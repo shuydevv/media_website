@@ -21,7 +21,9 @@ class Theme
 
         return match (config('theme.rollout')) {
             'all' => true,
-            'admins' => $user->isAdmin(),
+            // Админ, вошедший под учеником, — тоже админ: кабинет ученика
+            // смотрят именно так (вход под учеником в админке).
+            'admins' => $user->isAdmin() || self::impersonating(),
             default => false,
         };
     }
@@ -32,6 +34,15 @@ class Theme
             return 'light';
         }
 
-        return in_array($user->theme, ['light', 'dark'], true) ? $user->theme : 'auto';
+        // Под учеником выбор админа живёт в его сессии, настройку ученика
+        // не трогаем (см. ThemeController).
+        $choice = self::impersonating() ? (session('theme_preview') ?? $user->theme) : $user->theme;
+
+        return in_array($choice, ['light', 'dark'], true) ? $choice : 'auto';
+    }
+
+    public static function impersonating(): bool
+    {
+        return app()->bound('session') && session()->has('impersonator_id');
     }
 }
