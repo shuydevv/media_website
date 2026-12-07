@@ -3,6 +3,7 @@
 
     python tools/theme/tokenize_colors.py resources/views/student/dashboard.blade.php [...]
     python tools/theme/tokenize_colors.py --check resources/views/student   # только отчёт
+    python tools/theme/tokenize_colors.py public/css/live-chat.css           # .css — весь файл
 
 Что делает (только внутри <style>…</style>, JS и разметку не трогает):
   - hex, близкий к цвету палитры (расстояние RGB <= MAX_DIST), становится
@@ -135,8 +136,9 @@ def convert_line(line, pal, misses):
 def process(path, pal, check):
     text = path.read_text(encoding='utf-8')
     out, in_style, misses, changed = [], False, [], 0
+    whole_css = path.suffix == '.css'   # обычный .css — весь файл стили
     for line in text.splitlines(keepends=True):
-        if re.search(r'<style\b', line):
+        if whole_css or re.search(r'<style\b', line):
             in_style = True
         if in_style:
             new = convert_line(line, pal, misses)
@@ -162,7 +164,7 @@ def main():
         p = p if p.is_absolute() else ROOT / p
         files = sorted(p.rglob('*.blade.php')) if p.is_dir() else [p]
         for f in files:
-            if '<style' in f.read_text(encoding='utf-8'):
+            if f.suffix == '.css' or '<style' in f.read_text(encoding='utf-8'):
                 process(f, pal, check)
 
 
