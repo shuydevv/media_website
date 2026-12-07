@@ -100,7 +100,7 @@
          колонок — шириной ровно в одну карточку. Слева — погон текущего
          звания в квадратике, справа — звание и прогресс до следующего. --}}
     <div class="grid gap-4 md:grid-cols-3 mt-4">
-      <div class="prs-rankbar bg-white border border-gray-200 card-surface">
+      <div class="prs-rankbar bg-surface border border-gray-200 card-surface">
         <div class="prs-rankbar-pic">@include('student.persons.partials.rank-insignia', ['board' => $rs['rank']['board'], 'size' => 50])</div>
         <div class="prs-rankbar-now">
           <div class="prs-rankbar-t">{{ $rs['rank']['title'] }}</div>

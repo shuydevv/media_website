@@ -23,7 +23,7 @@
 
 <div id="{{ $cancelModalId }}" class="cancel-attempt-modal fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4"
      role="dialog" aria-modal="true" aria-labelledby="{{ $cancelModalId }}-title">
-  <div class="cancel-attempt-panel bg-white rounded-2xl p-5 sm:p-6 max-w-sm w-full shadow-xl text-left whitespace-normal">
+  <div class="cancel-attempt-panel bg-surface rounded-2xl p-5 sm:p-6 max-w-sm w-full shadow-xl text-left whitespace-normal">
     <div class="flex justify-center mb-3">
       <div class="w-28 h-28 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden">
         <img src="{{ $cancelMascot }}" alt="" class="w-full h-full object-contain">

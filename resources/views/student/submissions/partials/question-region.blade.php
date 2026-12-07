@@ -132,7 +132,7 @@
     </div>
   @endif
 
-  <div class="rounded-2xl border border-gray-200 bg-white card-surface p-4 sm:p-6">
+  <div class="rounded-2xl border border-gray-200 bg-surface card-surface p-4 sm:p-6">
     <div class="flex items-center justify-between gap-3 mb-4 sm:mb-5">
       <div class="flex items-center gap-2 sm:gap-3 min-w-0">
         <span class="shrink-0 inline-block px-2 py-0.5 text-xs rounded-full bg-zinc-100 border border-zinc-200 text-zinc-700 whitespace-nowrap" title="Номер задания в ЕГЭ">
@@ -337,7 +337,7 @@
       $mascotSrc = app(\App\Service\FishFoodService::class)->mascotImageUrl($fishLevel, $mascotState, auth()->user()?->fish_career);
     @endphp
     <div id="check-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" data-status="{{ $checkResult['status'] }}">
-      <div class="check-modal-panel bg-white rounded-2xl p-5 sm:p-6 max-w-sm w-full shadow-xl">
+      <div class="check-modal-panel bg-surface rounded-2xl p-5 sm:p-6 max-w-sm w-full shadow-xl">
         <div class="check-modal-mascot flex justify-center mb-3">
           <div class="w-36 h-36 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden">
             <img src="{{ $mascotSrc }}" alt="" class="w-full h-full object-contain">

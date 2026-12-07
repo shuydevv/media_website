@@ -23,7 +23,7 @@
   @endphp
   <div id="tz-prompt" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4"
        role="dialog" aria-modal="true" aria-labelledby="tz-prompt-title">
-    <div class="bg-white rounded-2xl p-5 sm:p-6 max-w-sm w-full shadow-xl text-left">
+    <div class="bg-surface rounded-2xl p-5 sm:p-6 max-w-sm w-full shadow-xl text-left">
       <div id="tz-prompt-title" class="sans-medium text-lg text-zinc-900 mb-2">
         Ваш часовой пояс — <span data-tz-browser-label></span>?
       </div>

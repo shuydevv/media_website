@@ -159,7 +159,7 @@
 (function () {
     // Вкладки: классы активной/неактивной — те же, что в x-ui.tab. Выбранная
     // пишется в адрес (?tab=), чтобы «назад» со страницы домашки её не сбрасывал.
-    var ACTIVE = ['bg-white', 'text-zinc-900', 'shadow-sm', 'font-medium'];
+    var ACTIVE = ['bg-surface', 'text-zinc-900', 'shadow-sm', 'font-medium'];
     var IDLE = ['text-zinc-500', 'hover:text-zinc-900'];
     var buttons = document.querySelectorAll('[data-filter]');
 

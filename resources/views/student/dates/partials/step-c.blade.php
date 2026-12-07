@@ -17,12 +17,12 @@
     @if($answered)
       <div @if($i === $oddIndex) data-pulse @endif
            class="w-full text-left rounded-xl border px-4 py-3 text-sm sm:text-base
-                  {{ $i === $oddIndex ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : ($reveal !== null && $i === $reveal['choice'] ? 'bg-amber-50 border-amber-300 text-amber-800' : ($done ? 'term-option-faded bg-white border-gray-200 text-zinc-300' : 'bg-white border-gray-200 text-zinc-700')) }}">
+                  {{ $i === $oddIndex ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : ($reveal !== null && $i === $reveal['choice'] ? 'bg-amber-50 border-amber-300 text-amber-800' : ($done ? 'term-option-faded bg-surface border-gray-200 text-zinc-300' : 'bg-surface border-gray-200 text-zinc-700')) }}">
         {{ $text }}
       </div>
     @else
       <button type="button"
-              class="term-option w-full text-left rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm sm:text-base text-zinc-900 hover:bg-zinc-50 active:bg-zinc-100 transition"
+              class="term-option w-full text-left rounded-xl border border-zinc-300 bg-surface px-4 py-3 text-sm sm:text-base text-zinc-900 hover:bg-zinc-50 active:bg-zinc-100 transition"
               hx-post="{{ route('student.dates.session.choose', $session) }}"
               hx-vals='{"choice": {{ $i }}}'
               hx-target="#terms-app" hx-swap="innerHTML"

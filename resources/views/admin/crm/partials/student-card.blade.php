@@ -8,7 +8,7 @@
         'rose'    => 'bg-rose-50 text-rose-700 border-rose-300',
     ];
 @endphp
-<div class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5" data-student-row data-user-id="{{ $student->id }}">
+<div class="rounded-2xl border border-gray-200 bg-surface p-4 sm:p-5" data-student-row data-user-id="{{ $student->id }}">
 
     <div class="flex items-start justify-between gap-3 flex-wrap">
         <div class="flex items-start gap-3 min-w-0">
@@ -80,13 +80,13 @@
         <div class="shrink-0 flex items-center gap-2 relative" data-reminder-widget>
             <button type="button" data-reminder-toggle class="relative p-2.5 -m-2.5 text-amber-500 hover:text-amber-600" title="Напоминания" aria-label="Напоминания">
                 <x-icon name="bell-01" class="w-5 h-5" />
-                <span class="absolute top-1.5 right-1.5 bg-white rounded-full leading-none">
+                <span class="absolute top-1.5 right-1.5 bg-surface rounded-full leading-none">
                     <x-icon name="plus" class="w-3 h-3" />
                 </span>
             </button>
 
             <div data-reminder-popover hidden
-                 class="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100vw-2rem)] max-w-sm max-h-[80vh] overflow-y-auto sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:translate-x-0 sm:translate-y-0 sm:w-72 sm:max-h-none sm:overflow-visible bg-white border border-zinc-200 rounded-xl shadow-lg p-3 z-30 text-left">
+                 class="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100vw-2rem)] max-w-sm max-h-[80vh] overflow-y-auto sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:translate-x-0 sm:translate-y-0 sm:w-72 sm:max-h-none sm:overflow-visible bg-surface border border-zinc-200 rounded-xl shadow-lg p-3 z-30 text-left">
                 <div class="sans text-xs text-zinc-400 uppercase tracking-wide mb-2">Напоминания</div>
                 <div class="space-y-1.5 mb-2 empty:mb-0" data-reminder-popover-list>
                     @foreach($student->crmReminders as $reminder)

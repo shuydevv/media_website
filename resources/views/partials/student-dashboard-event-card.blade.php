@@ -67,7 +67,7 @@
             </div>
             <div class="text-base font-medium text-zinc-900 leading-snug truncate">{{ $title }}</div>
             <div class="min-w-0">
-                <span class="inline-block bg-white text-zinc-700 text-xs px-2 pt-0.5 pb-1 rounded-full truncate max-w-full">{{ $subject }}</span>
+                <span class="inline-block bg-surface text-zinc-700 text-xs px-2 pt-0.5 pb-1 rounded-full truncate max-w-full">{{ $subject }}</span>
             </div>
     @if($href)
         </a>

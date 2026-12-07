@@ -7,7 +7,7 @@
     $fullName = trim(($user->first_name ?? '').' '.($user->last_name ?? '')) ?: ($user->name ?: 'Пользователь #'.$user->id);
     // Те же классы, что у x-ui.card и у роли Caption из шкалы шрифтов —
     // переменными, потому что карточек на странице семь, а подписей три десятка.
-    $card = 'rounded-2xl border border-gray-200 bg-white p-4 sm:p-5';
+    $card = 'rounded-2xl border border-gray-200 bg-surface p-4 sm:p-5';
     $label = 'sans-medium text-xs uppercase tracking-wide text-zinc-400';
 @endphp
 

@@ -25,7 +25,7 @@
         align-items: center;
         justify-content: center;
         border-radius: 8px;
-        background: #fff;
+        background: rgb(var(--d-surface, 255 255 255));
         border: 1px solid rgb(var(--c-gray-200, 229 231 235));
         box-shadow: 0 1px 2px rgba(0, 0, 0, .05);
         color: rgb(var(--c-zinc-500, 113 113 122)); /* zinc-500 */
@@ -34,7 +34,7 @@
         z-index: 20;
     }
     #student-notification-bell:hover {
-        color: #b45309;
+        color: rgb(var(--d-amber-700, 180 83 9));
         background: rgb(var(--c-gray-50, 249 250 251));
     }
     #student-notification-bell svg {
@@ -49,7 +49,7 @@
         height: 18px;
         padding: 0 4px;
         border-radius: 9999px;
-        background: #d97706;
+        background: rgb(var(--d-amber-600, 217 119 6));
         color: #fff;
         font-size: 10px;
         font-weight: 500;
@@ -65,7 +65,7 @@
         max-width: calc(100vw - 32px);
         max-height: 420px;
         overflow-y: auto;
-        background: #fff;
+        background: rgb(var(--d-surface, 255 255 255));
         border: 1px solid rgb(var(--c-gray-200, 229 231 235));
         border-radius: 12px;
         box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
@@ -111,7 +111,7 @@
         background: rgb(var(--c-gray-50, 249 250 251));
     }
     .notif-panel-item.unread .notif-panel-item-btn {
-        background: #fffbeb;
+        background: rgb(var(--d-amber-50, 255 251 235));
     }
     .notif-panel-item-title {
         font-size: 13px;
@@ -150,8 +150,8 @@
         padding: 0;
     }
     .notif-panel-item-delete:hover {
-        background: #fee2e2;
-        color: #dc2626;
+        background: rgb(var(--d-red-100, 254 226 226));
+        color: rgb(var(--d-red-600, 220 38 38));
     }
     #notif-panel-footer {
         padding: 10px 14px;
@@ -162,7 +162,7 @@
         text-align: center;
         font-size: 13px;
         font-weight: 500;
-        color: #b45309;
+        color: rgb(var(--d-amber-700, 180 83 9));
         text-decoration: none;
     }
     #notif-panel-footer a:hover {

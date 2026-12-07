@@ -164,9 +164,9 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div>
-                    <div class="bg-white border rounded-2xl p-5">
+                    <div class="bg-surface border rounded-2xl p-5">
                         <div class="font-medium">Заголовок</div>
-                        <div class="text-sm text-gray-600">bg-white border rounded-2xl p-5</div>
+                        <div class="text-sm text-gray-600">bg-surface border rounded-2xl p-5</div>
                     </div>
                     <p class="ds-swatch-label text-xs text-gray-500 mt-2"><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/billing/show.blade.php:31" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">billing/show:31,84</a>; <a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/dashboard.blade.php:111" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">dashboard:111,127,167</a> — без тени</p>
                 </div>
@@ -185,42 +185,42 @@
                     <p class="ds-swatch-label text-xs text-gray-500 mt-2"><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/courses/show.blade.php:211" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">courses/show.blade.php:211</a></p>
                 </div>
                 <div>
-                    <div class="rounded-2xl border bg-white p-3">
+                    <div class="rounded-2xl border bg-surface p-3">
                         <div class="font-medium">Заголовок</div>
-                        <div class="text-sm text-gray-600">border bg-white p-3/p-4, без тени</div>
+                        <div class="text-sm text-gray-600">border bg-surface p-3/p-4, без тени</div>
                     </div>
                     <p class="ds-swatch-label text-xs text-gray-500 mt-2"><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/dashboard.blade.php:673" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">dashboard.blade.php:673</a> — меньше паддинг, чем у соседей</p>
                 </div>
                 <div>
-                    <div class="bg-white border rounded-2xl p-6 shadow-sm">
+                    <div class="bg-surface border rounded-2xl p-6 shadow-sm">
                         <div class="font-medium">Заголовок</div>
                         <div class="text-sm text-gray-600">.profile-card — p-6 shadow-sm</div>
                     </div>
                     <p class="ds-swatch-label text-xs text-gray-500 mt-2"><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/profile/show.blade.php:238" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">profile/show.blade.php:238,323,453</a></p>
                 </div>
                 <div>
-                    <div class="rounded-2xl border bg-white p-4 hover:shadow-sm transition">
+                    <div class="rounded-2xl border bg-surface p-4 hover:shadow-sm transition">
                         <div class="font-medium">Заголовок</div>
                         <div class="text-sm text-gray-600">тень только на hover</div>
                     </div>
                     <p class="ds-swatch-label text-xs text-gray-500 mt-2"><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/homeworks/index.blade.php:90" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">homeworks/index:90</a>, <a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/notifications/index.blade.php:50" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">notifications/index:50</a></p>
                 </div>
                 <div>
-                    <div class="rounded-2xl border border-gray-200 bg-white p-4 py-6">
+                    <div class="rounded-2xl border border-gray-200 bg-surface p-4 py-6">
                         <div class="font-medium">Заголовок</div>
                         <div class="text-sm text-gray-600">border-gray-200 явно, p-4 py-6</div>
                     </div>
                     <p class="ds-swatch-label text-xs text-gray-500 mt-2"><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/submissions/show.blade.php:139" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">submissions/show.blade.php:139,149</a></p>
                 </div>
                 <div>
-                    <div class="rounded-2xl shadow bg-white p-5">
+                    <div class="rounded-2xl shadow bg-surface p-5">
                         <div class="font-medium">Заголовок</div>
                         <div class="text-sm text-gray-600">shadow (не shadow-sm), без border вообще</div>
                     </div>
                     <p class="ds-swatch-label text-xs text-gray-500 mt-2"><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/submissions/show.blade.php:177" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">submissions/show.blade.php:177</a></p>
                 </div>
                 <div>
-                    <div class="rounded-2xl border border-gray-200 bg-white p-5">
+                    <div class="rounded-2xl border border-gray-200 bg-surface p-5">
                         <div class="font-medium">Заголовок</div>
                         <div class="text-sm text-gray-600">border, без тени</div>
                     </div>
@@ -234,28 +234,28 @@
                     <p class="ds-swatch-label text-xs text-gray-500 mt-2"><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/lessons/show.blade.php:48" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">lessons/show.blade.php:48,73</a></p>
                 </div>
                 <div>
-                    <div class="p-6 rounded-xl border bg-white text-gray-600">
+                    <div class="p-6 rounded-xl border bg-surface text-gray-600">
                         Пустое состояние
                         <div class="text-sm">rounded-xl, не rounded-2xl</div>
                     </div>
                     <p class="ds-swatch-label text-xs text-gray-500 mt-2"><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/billing/show.blade.php:24" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">billing/show:24</a>, <a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/dashboard.blade.php:658" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">dashboard:658</a></p>
                 </div>
                 <div>
-                    <div class="bg-white rounded-xl border px-4 pt-6 pb-4">
+                    <div class="bg-surface rounded-xl border px-4 pt-6 pb-4">
                         <div class="font-medium">Заголовок</div>
                         <div class="text-sm text-gray-600">rounded-xl обёртка свайпера</div>
                     </div>
                     <p class="ds-swatch-label text-xs text-gray-500 mt-2"><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/dashboard.blade.php:496" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">dashboard.blade.php:496</a></p>
                 </div>
                 <div>
-                    <div class="rounded-xl border border-gray-200 bg-white p-4">
+                    <div class="rounded-xl border border-gray-200 bg-surface p-4">
                         Пустое состояние
                         <div class="text-sm text-gray-600">rounded-xl, другой радиус</div>
                     </div>
                     <p class="ds-swatch-label text-xs text-gray-500 mt-2"><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/submissions/show.blade.php:893" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">submissions/show.blade.php:893</a></p>
                 </div>
                 <div>
-                    <div class="p-6 rounded-2xl border bg-white text-gray-600 text-center">
+                    <div class="p-6 rounded-2xl border bg-surface text-gray-600 text-center">
                         Пустое состояние
                         <div class="text-sm">rounded-2xl + text-center</div>
                     </div>
@@ -435,7 +435,7 @@
                     <p class="ds-swatch-label text-xs text-gray-500 mt-1"><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/courses/show.blade.php:67" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">courses/show:67</a> — голый текст, без обёртки</p>
                 </div>
                 <div>
-                    <div class="p-6 rounded-xl border bg-white text-gray-600">Активных курсов нет.</div>
+                    <div class="p-6 rounded-xl border bg-surface text-gray-600">Активных курсов нет.</div>
                     <p class="ds-swatch-label text-xs text-gray-500 mt-1"><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/billing/show.blade.php:24" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">billing/show:24-26</a> — карточка rounded-xl</p>
                 </div>
                 <div>
@@ -447,15 +447,15 @@
                     <p class="ds-swatch-label text-xs text-gray-500 mt-1"><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/partials/student-dashboard-event-card.blade.php:41" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">student-dashboard-event-card:41-43</a> — пунктирная рамка, свой вариант</p>
                 </div>
                 <div>
-                    <div class="p-6 rounded-2xl border bg-white text-gray-600 text-center">Домашек в очереди нет 🎉</div>
+                    <div class="p-6 rounded-2xl border bg-surface text-gray-600 text-center">Домашек в очереди нет 🎉</div>
                     <p class="ds-swatch-label text-xs text-gray-500 mt-1"><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/homeworks/index.blade.php:36" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">homeworks/index:36-38</a> — rounded-2xl, text-center, + эмодзи</p>
                 </div>
                 <div>
-                    <div class="p-6 rounded-2xl border bg-white text-gray-600 text-center">Уведомлений пока нет</div>
+                    <div class="p-6 rounded-2xl border bg-surface text-gray-600 text-center">Уведомлений пока нет</div>
                     <p class="ds-swatch-label text-xs text-gray-500 mt-1"><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/notifications/index.blade.php:21" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">notifications/index:21-23</a> — совпадает с соседом слева</p>
                 </div>
                 <div>
-                    <div class="rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-600">Заданий нет.</div>
+                    <div class="rounded-xl border border-gray-200 bg-surface p-4 text-sm text-gray-600">Заданий нет.</div>
                     <p class="ds-swatch-label text-xs text-gray-500 mt-1"><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/submissions/show.blade.php:893" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">submissions/show:893-895</a> — rounded-xl, другой радиус, чем у остальных на той же странице</p>
                 </div>
             </div>
@@ -488,10 +488,10 @@
 
             <h3 class="text-lg font-medium text-gray-700 mb-3">3. Круглые бейджи-иконки на картинке урока — единственный не-текстовый вариант</h3>
             <div class="flex gap-2 mb-2">
-                <span class="w-8 h-8 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center text-red-500">
+                <span class="w-8 h-8 rounded-full bg-surface border border-gray-200 shadow-sm flex items-center justify-center text-red-500">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><rect x="6" y="3" width="12" height="18" rx="2"></rect><path d="M9 3v2a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1V3"></path><path d="M9 12l2 2 4-4"></path></svg>
                 </span>
-                <span class="w-8 h-8 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center text-gray-700">
+                <span class="w-8 h-8 rounded-full bg-surface border border-gray-200 shadow-sm flex items-center justify-center text-gray-700">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H18a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H6.5A2.5 2.5 0 0 1 4 18.5v-14Z"></path><path d="M8 7h8M8 11h8M8 15h5"></path></svg>
                 </span>
             </div>
@@ -539,7 +539,7 @@
                         </div>
                         <div class="font-medium text-base text-gray-800 leading-snug">Производная функции</div>
                         <div>
-                            <span class="inline-block bg-white text-gray-700 text-xs px-2 pt-0.5 pb-1 rounded-md">Математика</span>
+                            <span class="inline-block bg-surface text-gray-700 text-xs px-2 pt-0.5 pb-1 rounded-md">Математика</span>
                         </div>
                     </div>
                     <p class="ds-swatch-label text-xs text-gray-500 mt-2">space-y-2, эмодзи-иконка, свой статус-бейдж, предмет — таблетка, а не голый текст; нет truncate/min-w-0 — в слайде фиксированной ширины пока не стреляло, но это тот же риск переполнения, что чинили в event-card</p>
@@ -610,7 +610,7 @@
 
             <div class="mb-6">
                 <div class="inline-flex p-1 gap-0.5 bg-gray-100 rounded-xl">
-                    <button class="px-4 py-2 rounded-lg text-sm font-medium bg-white text-gray-900 shadow-sm">Персонаж</button>
+                    <button class="px-4 py-2 rounded-lg text-sm font-medium bg-surface text-gray-900 shadow-sm">Персонаж</button>
                     <button class="px-4 py-2 rounded-lg text-sm font-medium text-gray-500">Аккаунт</button>
                 </div>
                 <p class="ds-swatch-label text-xs text-gray-500 mt-2"><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/profile/show.blade.php:231" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">profile/show.blade.php:231-234</a> — «сегментный контрол», активная вкладка белая на серой дорожке, состояние в localStorage</p>
@@ -631,7 +631,7 @@
             <p class="text-gray-600 mb-6">Три независимые реализации «окна поверх контента», ни одна не переиспользует другую.</p>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
-                <div class="rounded-xl border border-gray-200 p-4 bg-white">
+                <div class="rounded-xl border border-gray-200 p-4 bg-surface">
                     <div class="font-medium mb-2">Модалка результата ответа</div>
                     <div class="text-gray-600 space-y-1 ds-swatch-label text-xs">
                         <div><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/submissions/partials/question-region.blade.php:277" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">question-region.blade.php:277-314</a></div>
@@ -640,7 +640,7 @@
                         <div>анимация: GSAP-таймлайн</div>
                     </div>
                 </div>
-                <div class="rounded-xl border border-gray-200 p-4 bg-white">
+                <div class="rounded-xl border border-gray-200 p-4 bg-surface">
                     <div class="font-medium mb-2">Модалка покупки фона</div>
                     <div class="text-gray-600 space-y-1 ds-swatch-label text-xs">
                         <div><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/student/profile/show.blade.php:308" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">profile/show.blade.php:308-317</a></div>
@@ -649,7 +649,7 @@
                         <div>анимация: нет</div>
                     </div>
                 </div>
-                <div class="rounded-xl border border-gray-200 p-4 bg-white">
+                <div class="rounded-xl border border-gray-200 p-4 bg-surface">
                     <div class="font-medium mb-2">Панель уведомлений (дропдаун)</div>
                     <div class="text-gray-600 space-y-1 ds-swatch-label text-xs">
                         <div><a href="vscode://file/C:/Users/anona/OneDrive/Рабочий%20стол/poltavskiy-media/main-app/resources/views/partials/student-notification-bell.blade.php" class="underline decoration-dotted decoration-gray-300 hover:text-blue-600 hover:decoration-blue-400">partials/student-notification-bell.blade.php</a></div>
@@ -676,7 +676,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr class="odd:bg-white">
+                        <tr class="odd:bg-surface">
                             <td class="px-3 py-2 border border-gray-200">1799</td>
                             <td class="px-3 py-2 border border-gray-200">
                                 <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold">?</span>
@@ -735,7 +735,7 @@
                 </div>
                 <div class="text-center">
                     <div class="w-24 h-24 rounded-full flex items-center justify-center" style="background: conic-gradient(#7c3aed 0% 74%, #ede9fe 74% 100%);">
-                        <div class="w-16 h-16 rounded-full bg-white flex items-center justify-center text-sm font-semibold">74%</div>
+                        <div class="w-16 h-16 rounded-full bg-surface flex items-center justify-center text-sm font-semibold">74%</div>
                     </div>
                     <p class="ds-swatch-label text-xs text-gray-500 mt-2">submissions/show.blade.php — Chart.js canvas-полукруг («pill gauge»), 2 использования (авто/ручная проверка), только приблизительная имитация здесь — реальный на canvas</p>
                 </div>

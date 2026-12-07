@@ -171,36 +171,36 @@
 @include('student.ege.partials.styles')
 <style>
   .egw-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
-  .egw-banner { margin-bottom: 14px; padding: 14px 16px; border-radius: 18px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 14px; line-height: 1.45; }
+  .egw-banner { margin-bottom: 14px; padding: 14px 16px; border-radius: 18px; background: rgb(var(--d-blue-50, 239 246 255)); border: 1px solid rgb(var(--d-blue-200, 191 219 254)); color: rgb(var(--d-blue-900, 30 58 138)); font-size: 14px; line-height: 1.45; }
   .egw-banner b { display: block; font-size: 16px; margin-bottom: 2px; }
-  .egw-banner.is-checked { background: #f0fdf4; border-color: #86efac; color: #14532d; }
-  .egw-corm { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 3px 10px; border-radius: 99px; background: #fff7ed; color: #c2410c; font-weight: 600; }
+  .egw-banner.is-checked { background: rgb(var(--d-green-50, 240 253 244)); border-color: rgb(var(--d-green-300, 134 239 172)); color: rgb(var(--d-green-900, 20 83 45)); }
+  .egw-corm { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 3px 10px; border-radius: 99px; background: rgb(var(--d-orange-50, 255 247 237)); color: rgb(var(--d-orange-700, 194 65 12)); font-weight: 600; }
   .egw-corm img { width: 18px; height: 18px; }
-  .egw-comment { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #fff; color: #18181b; white-space: pre-line; }
-  .egw-comment span { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #a1a1aa; margin-bottom: 2px; }
+  .egw-comment { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #fff; color: rgb(var(--d-gray-900, 24 24 27)); white-space: pre-line; }
+  .egw-comment span { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: rgb(var(--d-gray-400, 161 161 170)); margin-bottom: 2px; }
   .egw-passage { margin-bottom: 14px; }
-  .egw-passage summary { cursor: pointer; font-weight: 600; color: #2563eb; margin-bottom: 4px; }
+  .egw-passage summary { cursor: pointer; font-weight: 600; color: rgb(var(--d-blue-600, 37 99 235)); margin-bottom: 4px; }
   .egw-passage .eg-q { margin-top: 8px; font-size: 15px; }
   .egw-task + .egw-task { margin-top: 14px; }
-  .egw-n { font-size: 13px; font-weight: 600; color: #2563eb; margin-bottom: 6px; }
-  .egw-label { display: block; margin-top: 16px; font-size: 13px; font-weight: 600; color: #52525b; }
-  .egw-area { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid #d4d4d8; font-size: 16px; line-height: 1.5; resize: vertical; min-height: 180px; font-family: inherit; }
-  .egw-area:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .12); }
-  .egw-saved { min-height: 18px; margin-top: 8px; font-size: 13px; color: #a1a1aa; text-align: right; }
+  .egw-n { font-size: 13px; font-weight: 600; color: rgb(var(--d-blue-600, 37 99 235)); margin-bottom: 6px; }
+  .egw-label { display: block; margin-top: 16px; font-size: 13px; font-weight: 600; color: rgb(var(--d-gray-600, 82 82 91)); }
+  .egw-area { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid rgb(var(--d-gray-300, 212 212 216)); font-size: 16px; line-height: 1.5; resize: vertical; min-height: 180px; font-family: inherit; }
+  .egw-area:focus { outline: none; border-color: rgb(var(--d-blue-600, 37 99 235)); box-shadow: 0 0 0 3px rgba(37, 99, 235, .12); }
+  .egw-saved { min-height: 18px; margin-top: 8px; font-size: 13px; color: rgb(var(--d-gray-400, 161 161 170)); text-align: right; }
   .egw-actions { display: grid; gap: 12px; margin-top: 12px; }
   @media (min-width: 640px) { .egw-actions { grid-template-columns: 1fr 1fr; } }
   .egw-actions form, .egw-actions a { display: block; }
-  .egw-note { margin: 6px 2px 0; font-size: 13px; color: #71717a; line-height: 1.4; }
+  .egw-note { margin: 6px 2px 0; font-size: 13px; color: rgb(var(--d-gray-500, 113 113 122)); line-height: 1.4; }
 
-  .egw-tabs { display: none; gap: 4px; padding: 4px; margin-top: 14px; border-radius: 12px; background: #f4f4f5; }
-  .egw-tab { flex: 1; padding: 8px 0; border: 0; border-radius: 9px; background: transparent; font-size: 14px; font-weight: 600; color: #52525b; cursor: pointer; }
-  .egw-tab.is-on { background: #fff; color: #18181b; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+  .egw-tabs { display: none; gap: 4px; padding: 4px; margin-top: 14px; border-radius: 12px; background: rgb(var(--d-gray-100, 244 244 245)); }
+  .egw-tab { flex: 1; padding: 8px 0; border: 0; border-radius: 9px; background: transparent; font-size: 14px; font-weight: 600; color: rgb(var(--d-gray-600, 82 82 91)); cursor: pointer; }
+  .egw-tab.is-on { background: #fff; color: rgb(var(--d-gray-900, 24 24 27)); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
   .egw-compare { display: grid; gap: 10px; margin-top: 14px; }
   @media (min-width: 720px) { .egw-compare { grid-template-columns: 1fr 1fr; } }
-  .egw-pane { padding: 12px 14px; border-radius: 14px; border: 1px solid #e4e4e7; background: #fafafa; }
-  .egw-pane-ex { background: #f0fdf4; border-color: #bbf7d0; }
-  .egw-pane-t { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #a1a1aa; margin-bottom: 4px; }
-  .egw-text { white-space: pre-line; font-size: 15px; line-height: 1.55; color: #18181b; }
+  .egw-pane { padding: 12px 14px; border-radius: 14px; border: 1px solid rgb(var(--d-gray-200, 228 228 231)); background: rgb(var(--d-gray-50, 250 250 250)); }
+  .egw-pane-ex { background: rgb(var(--d-green-50, 240 253 244)); border-color: rgb(var(--d-green-200, 187 247 208)); }
+  .egw-pane-t { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: rgb(var(--d-gray-400, 161 161 170)); margin-bottom: 4px; }
+  .egw-text { white-space: pre-line; font-size: 15px; line-height: 1.55; color: rgb(var(--d-gray-900, 24 24 27)); }
   @media (max-width: 719px) {
     .egw-tabs { display: flex; }
     .egw-pane { display: none; }
@@ -209,16 +209,16 @@
   }
 
   .egw-check { margin-top: 16px; }
-  .egw-check-t { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #a1a1aa; margin-bottom: 4px; }
-  .egw-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #f4f4f5; }
+  .egw-check-t { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: rgb(var(--d-gray-400, 161 161 170)); margin-bottom: 4px; }
+  .egw-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid rgb(var(--d-gray-100, 244 244 245)); }
   .egw-item-text { flex: 1; min-width: 0; line-height: 1.35; }
-  .egw-item-text b { display: block; font-size: 15px; color: #18181b; }
-  .egw-item-text span { display: block; font-size: 13px; color: #71717a; margin-top: 2px; }
-  .egw-seg { flex: none; display: inline-flex; padding: 3px; border-radius: 11px; background: #f4f4f5; }
-  .egw-seg button { min-width: 40px; height: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; font-size: 14px; font-weight: 600; color: #52525b; cursor: pointer; }
-  .egw-seg button.is-on { background: #fff; color: #18181b; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+  .egw-item-text b { display: block; font-size: 15px; color: rgb(var(--d-gray-900, 24 24 27)); }
+  .egw-item-text span { display: block; font-size: 13px; color: rgb(var(--d-gray-500, 113 113 122)); margin-top: 2px; }
+  .egw-seg { flex: none; display: inline-flex; padding: 3px; border-radius: 11px; background: rgb(var(--d-gray-100, 244 244 245)); }
+  .egw-seg button { min-width: 40px; height: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; font-size: 14px; font-weight: 600; color: rgb(var(--d-gray-600, 82 82 91)); cursor: pointer; }
+  .egw-seg button.is-on { background: #fff; color: rgb(var(--d-gray-900, 24 24 27)); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
   @media (max-width: 560px) { .egw-item { flex-direction: column; align-items: stretch; } .egw-seg { align-self: flex-start; } }
-  .egw-total { margin-top: 14px; padding: 12px 16px; border-radius: 14px; background: #fff; border: 1px solid #e4e4e7; font-size: 16px; font-weight: 600; text-align: center; color: #18181b; }
+  .egw-total { margin-top: 14px; padding: 12px 16px; border-radius: 14px; background: #fff; border: 1px solid rgb(var(--d-gray-200, 228 228 231)); font-size: 16px; font-weight: 600; text-align: center; color: rgb(var(--d-gray-900, 24 24 27)); }
 </style>
 <script>
   (function () {

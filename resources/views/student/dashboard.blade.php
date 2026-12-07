@@ -65,10 +65,10 @@
         #greeting-mascot {
             position: relative;
             overflow: hidden;
-            border: 2px solid #B9D7F2;
+            border: 2px solid rgb(var(--d-blue-200, 185 215 242));
             border-radius: 1rem;
             box-shadow:
-                0 0 0 4px rgba(234, 243, 253, .9),
+                0 0 0 4px rgb(var(--d-blue-100, 234 243 253) / .9),
                 0 10px 24px -6px rgba(15, 50, 90, .35),
                 0 2px 6px rgba(15, 23, 42, .12);
         }
@@ -102,7 +102,7 @@
            потемнее у нижнего края (inset). «Покормить» — голубая
            (.fish-btn--feed), тренажёры — серые. При нажатии объём уходит. */
         .fish-btn {
-            --fill: #F6F8FA; --hover: #EEF2F5; --line: #C9D3DB; --low: #D5DEE5;
+            --fill: rgb(var(--d-slate-50, 246 248 250)); --hover: rgb(var(--d-gray-100, 238 242 245)); --line: rgb(var(--d-slate-300, 201 211 219)); --low: rgb(var(--d-gray-300, 213 222 229));
             position: relative;
             display: flex;
             align-items: center;
@@ -117,7 +117,7 @@
             font-weight: 600;
             font-size: 1rem;
             line-height: 1;
-            color: #1D2E3A;
+            color: rgb(var(--d-gray-800, 29 46 58));
             text-decoration: none;
             cursor: pointer;
             box-shadow: inset 0 2px 0 rgba(255,255,255,.9), inset 0 -4px 0 var(--low);
@@ -125,16 +125,16 @@
         }
         .fish-btn:hover { background: var(--hover); }
         .fish-btn:active { transform: translateY(1px); box-shadow: inset 0 1px 0 var(--low); }
-        .fish-btn:focus-visible { outline: 3px solid #93C5FD; outline-offset: 2px; }
-        .fish-btn-stock { font-weight: 500; color: #657B8B; }
-        .fish-btn:disabled { --fill: #F4F6F8; --hover: #F4F6F8; --line: #DCE3E8; --low: #E9EEF2; color: #94A3B8; cursor: not-allowed; transform: none; }
+        .fish-btn:focus-visible { outline: 3px solid rgb(var(--d-blue-300, 147 197 253)); outline-offset: 2px; }
+        .fish-btn-stock { font-weight: 500; color: rgb(var(--d-gray-500, 101 123 139)); }
+        .fish-btn:disabled { --fill: rgb(var(--d-gray-100, 244 246 248)); --hover: rgb(var(--d-gray-100, 244 246 248)); --line: rgb(var(--d-gray-200, 220 227 232)); --low: rgb(var(--d-slate-200, 233 238 242)); color: rgb(var(--d-slate-400, 148 163 184)); cursor: not-allowed; transform: none; }
         .fish-btn:disabled img { filter: grayscale(1) opacity(.55); }
         .fish-btn:disabled .fish-btn-stock { color: inherit; }
         /* Гантель легче: меньше и светлее чёрного, чтобы маленькая кнопка не
            тянула взгляд сильнее «Покормить». */
         /* «Покормить» — голубая, тренажёры — серые (решение автора): у кнопок
            разное назначение, одинаковый цвет их путал. */
-        .fish-btn--feed { --fill: #EAF3FD; --hover: #DDEBFB; --line: #8DB8E8; --low: #C3DAF3; }
+        .fish-btn--feed { --fill: rgb(var(--d-indigo-50, 234 243 253)); --hover: rgb(var(--d-blue-100, 221 235 251)); --line: rgb(var(--d-blue-300, 141 184 232)); --low: rgb(var(--d-blue-200, 195 218 243)); }
         .fish-btn--gym { padding: 0 1.1rem; }
         .fish-btn--gym img { width: 1.75rem; height: 1.75rem; opacity: .8; }
         .fish-btn-count {
@@ -146,7 +146,7 @@
             padding: 0 .35rem;
             box-sizing: border-box;
             border-radius: 9999px;
-            background: #2563EB;
+            background: rgb(var(--d-blue-600, 37 99 235));
             color: #fff;
             font-size: .75rem;
             font-weight: 600;
@@ -197,7 +197,7 @@
         .fish-levelup-banner-title {
             font-size: 13px;
             font-weight: 600;
-            color: #fbbf24;
+            color: rgb(var(--d-amber-400, 251 191 36));
         }
 
         /* Реплика рыбы — белое облачко как в мультике: слева от рыбы,
@@ -214,7 +214,7 @@
             width: max-content;
             max-width: 170px;
             border-radius: 16px;
-            background: #fff;
+            background: rgb(var(--d-surface, 255 255 255));
             color: rgb(var(--c-zinc-900, 24 24 27));
             font-size: 13px;
             line-height: 1.35;
@@ -240,11 +240,11 @@
         }
         .fish-bubble.is-top::after {
             bottom: -11px;
-            border-top: 12px solid #fff;
+            border-top: 12px solid rgb(var(--d-surface, 255 255 255));
         }
         .fish-bubble.is-bottom::after {
             top: -11px;
-            border-bottom: 12px solid #fff;
+            border-bottom: 12px solid rgb(var(--d-surface, 255 255 255));
         }
         /* Слева не хватило места (облачко упёрлось бы в край экрана — так
            бывает на планшете, где карточка с рыбой у самого края): облачко
@@ -333,7 +333,7 @@
             align-items: center;
             justify-content: center;
             border-radius: 9999px;
-            background: #fff;
+            background: rgb(var(--d-surface, 255 255 255));
             color: rgb(var(--c-zinc-500, 113 113 122));
             box-shadow: 0 1px 4px rgba(15, 23, 42, .25);
             transition: opacity .15s ease, color .15s ease;
@@ -369,7 +369,7 @@
         }
         .fish-bubble-arrow {
             vertical-align: -3px;
-            color: #2563eb;
+            color: rgb(var(--d-blue-600, 37 99 235));
         }
 
         /* Мобильная версия карточек 1/2 — обычным media-query, не Tailwind-
@@ -432,14 +432,14 @@
             max-width: 100%;
             align-self: flex-start;
             padding: .3rem .75rem .35rem;
-            border: 1.5px solid #D5DEE5;
+            border: 1.5px solid rgb(var(--d-gray-300, 213 222 229));
             border-radius: .75rem;
-            background: #F6F8FA;
-            box-shadow: inset 0 -2px 0 #E4EAEF;
+            background: rgb(var(--d-slate-50, 246 248 250));
+            box-shadow: inset 0 -2px 0 rgb(var(--d-slate-200, 228 234 239));
             font-weight: 600;
             font-size: 1.125rem;
             line-height: 1.3;
-            color: #1D2E3A;
+            color: rgb(var(--d-gray-800, 29 46 58));
             text-decoration: none;
             transition: background-color .15s ease, border-color .15s ease;
         }
@@ -448,9 +448,9 @@
            (на ПК это скрывал container-type: size у карточки, на телефоне его нет). */
         .fish-nameplate > span { min-width: 0; }
         #dashboard-cards-grid > * { min-width: 0; }
-        .fish-nameplate:hover { background: #EEF2F5; border-color: #C9D3DB; }
-        .fish-nameplate-edit { flex-shrink: 0; color: #94A3B8; transition: color .15s ease; }
-        .fish-nameplate:hover .fish-nameplate-edit { color: #2563EB; }
+        .fish-nameplate:hover { background: rgb(var(--d-gray-100, 238 242 245)); border-color: rgb(var(--d-slate-300, 201 211 219)); }
+        .fish-nameplate-edit { flex-shrink: 0; color: rgb(var(--d-slate-400, 148 163 184)); transition: color .15s ease; }
+        .fish-nameplate:hover .fish-nameplate-edit { color: rgb(var(--d-blue-600, 37 99 235)); }
 
         /* Шкала опыта: толстая полоска с объёмом в стиле .fish-btn, в конце
            — тёмный силуэт следующей формы (цель). */
@@ -465,9 +465,9 @@
             flex: 1;
             min-width: 0;
             height: 14px;
-            border: 1.5px solid #C9D3DB;
+            border: 1.5px solid rgb(var(--d-slate-300, 201 211 219));
             border-radius: 9999px;
-            background: #EEF2F5;
+            background: rgb(var(--d-gray-100, 238 242 245));
             box-shadow: inset 0 2px 2px rgba(15, 23, 42, .08);
             overflow: hidden;
         }
@@ -476,7 +476,7 @@
             height: 100%;
             min-width: 10px;
             border-radius: 9999px;
-            background: linear-gradient(180deg, #7DB5F5 0%, #3B82F6 55%, #2563EB 100%);
+            background: linear-gradient(180deg, rgb(var(--d-apple-blue-300, 125 181 245)) 0%, rgb(var(--d-blue-500, 59 130 246)) 55%, rgb(var(--d-blue-600, 37 99 235)) 100%);
             box-shadow: inset 0 2px 0 rgba(255,255,255,.45);
             transition: width .45s cubic-bezier(.22, 1, .36, 1);
             overflow: hidden;
@@ -498,7 +498,7 @@
             100% { left: 110%; opacity: 1; }
         }
         .fish-xp.is-max .fish-xp-fill {
-            background: linear-gradient(180deg, #FDE68A 0%, #F59E0B 60%, #D97706 100%);
+            background: linear-gradient(180deg, rgb(var(--d-amber-200, 253 230 138)) 0%, rgb(var(--d-amber-500, 245 158 11)) 60%, rgb(var(--d-amber-600, 217 119 6)) 100%);
         }
         .fish-xp-next {
             flex-shrink: 0;
@@ -507,15 +507,17 @@
             object-fit: contain;
             filter: brightness(0) opacity(.28);
         }
+        /* Силуэт следующей формы ночью — светлый: чёрный на тёмном не виден. */
+        html.theme-dark .fish-xp-next { filter: brightness(0) invert(1) opacity(.3); }
         .fish-xp-caption {
             /* Ряд шкалы высотой с силуэт (2.25rem), полоска в нём по центру —
                без отрицательного отступа подпись висела бы высоко. */
             margin-bottom: -.4rem;
             line-height: 1.1;
             font-size: .75rem;
-            color: #657B8B;
+            color: rgb(var(--d-gray-500, 101 123 139));
         }
-        .fish-xp-caption b { color: #1D2E3A; font-weight: 600; }
+        .fish-xp-caption b { color: rgb(var(--d-gray-800, 29 46 58)); font-weight: 600; }
         .fish-xp-caption img { vertical-align: -3px; }
 
         /* Отступ над кнопками: на телефоне (рыба сверху, высота свободная)
@@ -629,13 +631,13 @@
         /* Сердечки радости: красные, пустые — серо-голубые; белая обводка —
            stroke под заливкой (paint-order), ≈1.1px как у еды. */
         .fish-hud-heart path {
-            fill: #EF4444;
+            fill: rgb(var(--d-red-500, 239 68 68));
             stroke: #fff;
             stroke-width: 2.4;
             stroke-linejoin: round;
             paint-order: stroke;
         }
-        .fish-hud-heart--empty path { fill: #9FB0BF; }
+        .fish-hud-heart--empty path { fill: rgb(var(--d-gray-400, 159 176 191)); }
         .fish-hud-heart-shine { fill: rgba(255, 255, 255, .7); }
         /* Полоса от 90% (fish.mood.full; ровно 100% держалось бы ~полчаса —
            падение 25% в сутки), и сытость, и радость: значки бьются «тук-тук» волной слева направо, над ними
@@ -660,7 +662,7 @@
             position: absolute;
             width: .55rem;
             height: .55rem;
-            background: #FFF7C2;
+            background: rgb(var(--d-yellow-100, 255 247 194));
             clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
             filter: drop-shadow(0 0 2px rgba(255, 220, 90, .9));
             opacity: 0;
@@ -702,7 +704,7 @@
         .fish-btn-stock.is-bump { animation: fish-stock-bump .35s ease-out; }
         @keyframes fish-stock-bump {
             0% { transform: scale(1); }
-            40% { transform: scale(1.35); color: #2563EB; }
+            40% { transform: scale(1.35); color: rgb(var(--d-blue-600, 37 99 235)); }
             100% { transform: scale(1); }
         }
         /* Счётчик дел на гантели раз в несколько секунд подпрыгивает. */
@@ -728,8 +730,8 @@
             text-shadow: 0 1px 0 #fff, 0 0 6px rgba(255,255,255,.9);
             animation: fish-float-up .8s ease-out forwards;
         }
-        .fish-float.is-plus { color: #2563EB; }
-        .fish-float.is-minus { color: #64748B; font-size: 13px; }
+        .fish-float.is-plus { color: rgb(var(--d-blue-600, 37 99 235)); }
+        .fish-float.is-minus { color: rgb(var(--d-slate-500, 100 116 139)); font-size: 13px; }
         @keyframes fish-float-up {
             0%   { opacity: 0; transform: translate(-50%, -30%) scale(.7); }
             20%  { opacity: 1; transform: translate(-50%, -80%) scale(1.1); }
@@ -746,14 +748,14 @@
             font-weight: 600;
             font-size: 30px;
             line-height: 1;
-            color: #FBBF24;
+            color: rgb(var(--d-amber-400, 251 191 36));
             -webkit-text-stroke: 2px #92400E;
             paint-order: stroke fill;
             text-shadow: 0 3px 0 #92400E, 0 6px 12px rgba(15,23,42,.35);
             transform: translate(-50%, 0);
             animation: fish-combo-pop 1.1s cubic-bezier(.22, 1, .36, 1) forwards;
         }
-        .fish-combo.is-big { font-size: 40px; color: #FB923C; -webkit-text-stroke-color: #9A3412; text-shadow: 0 3px 0 #9A3412, 0 6px 14px rgba(15,23,42,.4); }
+        .fish-combo.is-big { font-size: 40px; color: rgb(var(--d-orange-400, 251 146 60)); -webkit-text-stroke-color: rgb(var(--d-orange-800, 154 52 18)); text-shadow: 0 3px 0 rgb(var(--d-orange-800, 154 52 18)), 0 6px 14px rgba(15,23,42,.4); }
         @keyframes fish-combo-pop {
             0%   { opacity: 0; transform: translate(-50%, 10px) scale(.3) rotate(-12deg); }
             25%  { opacity: 1; transform: translate(-50%, 0) scale(1.25) rotate(4deg); }
@@ -829,14 +831,14 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: linear-gradient(180deg, #7DB5F5 0%, #2563EB 100%);
+            background: linear-gradient(180deg, rgb(var(--d-apple-blue-300, 125 181 245)) 0%, rgb(var(--d-blue-600, 37 99 235)) 100%);
             color: #fff;
             font-weight: 600;
             font-size: 18px;
             line-height: 1;
             text-shadow: 0 1px 0 rgba(0,0,0,.25);
         }
-        .fish-level-badge.is-max span { background: linear-gradient(180deg, #FDE68A 0%, #D97706 100%); }
+        .fish-level-badge.is-max span { background: linear-gradient(180deg, rgb(var(--d-amber-200, 253 230 138)) 0%, rgb(var(--d-amber-600, 217 119 6)) 100%); }
         .fish-level-badge.is-pop { animation: fish-badge-pop .6s cubic-bezier(.22, 1, .36, 1); }
         @keyframes fish-badge-pop {
             0% { transform: scale(1); }
@@ -859,9 +861,9 @@
             width: 300px;
             max-width: calc(100vw - 2rem);
             padding: .75rem .875rem;
-            border: 1.5px solid #C3DAF3;
+            border: 1.5px solid rgb(var(--d-blue-200, 195 218 243));
             border-radius: 1rem;
-            background: #fff;
+            background: rgb(var(--d-surface, 255 255 255));
             box-shadow: 0 10px 30px rgba(15, 23, 42, .16);
             transform: translateY(calc(100% + 2rem));
             opacity: 0;
@@ -876,21 +878,21 @@
             align-items: center;
             justify-content: center;
             border-radius: .875rem;
-            background: #EAF3FD;
-            box-shadow: inset 0 -3px 0 #C3DAF3;
+            background: rgb(var(--d-indigo-50, 234 243 253));
+            box-shadow: inset 0 -3px 0 rgb(var(--d-blue-200, 195 218 243));
         }
         .fish-daily-icon img { width: 1.75rem; height: 1.75rem; }
-        .fish-daily-title { font-weight: 600; font-size: .9375rem; color: #1D2E3A; }
-        .fish-daily-title b { color: #2563EB; }
-        .fish-daily-text { font-size: .8125rem; color: #657B8B; margin-top: 1px; }
+        .fish-daily-title { font-weight: 600; font-size: .9375rem; color: rgb(var(--d-gray-800, 29 46 58)); }
+        .fish-daily-title b { color: rgb(var(--d-blue-600, 37 99 235)); }
+        .fish-daily-text { font-size: .8125rem; color: rgb(var(--d-gray-500, 101 123 139)); margin-top: 1px; }
         .fish-daily-close {
             align-self: flex-start;
             flex-shrink: 0;
             margin-left: auto;
             padding: 2px;
-            color: #94A3B8;
+            color: rgb(var(--d-slate-400, 148 163 184));
         }
-        .fish-daily-close:hover { color: #1D2E3A; }
+        .fish-daily-close:hover { color: rgb(var(--d-gray-800, 29 46 58)); }
         @media (max-width: 599px) {
             .fish-daily {
                 left: 1rem;
@@ -1753,7 +1755,7 @@
     </script>
 
     {{-- <div class="w-full py-3 sm:py-6">
-    <div class="max-w-6xl mx-auto bg-white rounded-xl border px-2 sm:px-4 py-4 sm:py-6">
+    <div class="max-w-6xl mx-auto bg-surface rounded-xl border px-2 sm:px-4 py-4 sm:py-6">
         <div class="flex justify-between items-end mb-4 border-b border-gray-200 pb-2">
             <h2 class="text-xl md:text-2xl lg:text-3xl tracking-wide font-medium font-oktyabrina text-zinc-800"><img class="inline-block relative bottom-1 mr-1" src="{{ asset('img/Date_range.svg') }}" alt=""> Расписание уроков</h2>
             <div class="flex gap-3">
@@ -1825,7 +1827,7 @@
                                         </div>
                                         <div class="font-medium text-base text-gray-800 leading-snug">{{ $item['title'] }}</div>
                                         <div>
-                                            <span class="inline-block bg-white text-gray-700 text-xs px-2 py-0.5 rounded-md shadow-sm">{{ $item['subject'] }}</span>
+                                            <span class="inline-block bg-surface text-gray-700 text-xs px-2 py-0.5 rounded-md shadow-sm">{{ $item['subject'] }}</span>
                                         </div>
                                     </div>
                                 @endforeach
@@ -1843,10 +1845,10 @@
         <div class="flex justify-between items-center gap-2 mb-4 border-b border-gray-200 card-line pb-2 px-1">
             <h2 class="sans-medium text-base md:text-2xl md:tracking-wide text-zinc-900 whitespace-nowrap"><x-icon name="calendar" class="inline-block relative bottom-0.5 mr-1 w-4 h-4 md:w-5 md:h-5" /> Расписание уроков</h2>
             <div class="flex gap-2 shrink-0">
-                <button id="swiper-prev" class="w-8 h-8 md:w-9 md:h-9 rounded-lg border border-gray-200 card-line bg-white flex items-center justify-center text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700 transition disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white" disabled aria-label="Предыдущие дни">
+                <button id="swiper-prev" class="w-8 h-8 md:w-9 md:h-9 rounded-lg border border-gray-200 card-line bg-surface flex items-center justify-center text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700 transition disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-surface" disabled aria-label="Предыдущие дни">
                     <x-icon name="chevron-left" class="w-4 h-4" />
                 </button>
-                <button id="swiper-next" class="w-8 h-8 md:w-9 md:h-9 rounded-lg border border-gray-200 card-line bg-white flex items-center justify-center text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700 transition disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white" aria-label="Следующие дни">
+                <button id="swiper-next" class="w-8 h-8 md:w-9 md:h-9 rounded-lg border border-gray-200 card-line bg-surface flex items-center justify-center text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700 transition disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-surface" aria-label="Следующие дни">
                     <x-icon name="chevron-right" class="w-4 h-4" />
                 </button>
             </div>
@@ -1940,9 +1942,9 @@
                <x-icon name="bell-01" class="w-3.5 h-3.5 mr-1 shrink-0" />
                <span>{{ $item['type'] }}</span>
                @if($status === 'overdue')
-                 <span class="ml-2 inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-white text-apple-red-650">Просрочена</span>
+                 <span class="ml-2 inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-surface text-apple-red-650">Просрочена</span>
                @elseif($status === 'completed')
-                 <span class="ml-2 inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-white text-apple-green-700">Выполнена</span>
+                 <span class="ml-2 inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-surface text-apple-green-700">Выполнена</span>
                @endif
                <span class="ml-auto text-zinc-400">{{ $item['time'] }}</span>
              </div>
@@ -1959,7 +1961,7 @@
             </div>
 
             <div>
-              <span class="inline-block bg-white text-zinc-700 text-xs px-2 pt-0.5 pb-1 rounded-full">
+              <span class="inline-block bg-surface text-zinc-700 text-xs px-2 pt-0.5 pb-1 rounded-full">
                 {{ $item['subject'] ?? 'Курс' }}
               </span>
             </div>

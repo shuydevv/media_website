@@ -27,7 +27,7 @@
     </div>
     
     <div class="flex justify-center mt-8">
-        {{-- <button class="px-8 py-4 border-2 border-black bg-white text-black font-semimedium tracking-wider rounded-lg">Все статьи <img class="inline-block ml-1" src="img/arrow_black-button.svg" alt="" srcset=""></button> --}}
+        {{-- <button class="px-8 py-4 border-2 border-black bg-surface text-black font-semimedium tracking-wider rounded-lg">Все статьи <img class="inline-block ml-1" src="img/arrow_black-button.svg" alt="" srcset=""></button> --}}
         {{ $pagination }}
     </div>
 </div>

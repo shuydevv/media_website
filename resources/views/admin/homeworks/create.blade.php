@@ -86,7 +86,7 @@
 
         {{-- Список заданий --}}
         <div id="tasks-container" class="space-y-4">
-            <div class="task-item rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 relative">
+            <div class="task-item rounded-2xl border border-gray-200 bg-surface p-4 sm:p-5 relative">
                 <div class="flex items-center justify-between mb-4">
                     <h2 class="sans-medium text-lg text-zinc-900">Задание</h2>
                     {{-- Порядок — стрелками, а не вручную вводимым числом:
@@ -94,8 +94,8 @@
                          списке, стрелки просто переставляют карточки
                          местами (см. task-editor скрипт ниже). --}}
                     <div class="flex items-center gap-1">
-                        <button type="button" class="task-move-up w-10 h-10 md:w-8 md:h-8 flex items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 disabled:opacity-30 disabled:cursor-not-allowed" title="Переместить вверх">↑</button>
-                        <button type="button" class="task-move-down w-10 h-10 md:w-8 md:h-8 flex items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 disabled:opacity-30 disabled:cursor-not-allowed" title="Переместить вниз">↓</button>
+                        <button type="button" class="task-move-up w-10 h-10 md:w-8 md:h-8 flex items-center justify-center rounded-lg border border-zinc-300 bg-surface text-zinc-700 hover:bg-zinc-100 disabled:opacity-30 disabled:cursor-not-allowed" title="Переместить вверх">↑</button>
+                        <button type="button" class="task-move-down w-10 h-10 md:w-8 md:h-8 flex items-center justify-center rounded-lg border border-zinc-300 bg-surface text-zinc-700 hover:bg-zinc-100 disabled:opacity-30 disabled:cursor-not-allowed" title="Переместить вниз">↓</button>
                     </div>
                 </div>
                 <input type="hidden" name="tasks[0][order]" class="task-order-input" value="1">

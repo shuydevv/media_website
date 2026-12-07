@@ -9,7 +9,7 @@
 @php
   $result = $current['result'];
   $answered = $result !== null;
-  $hintButton = 'inline-flex items-center gap-2 rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm text-zinc-800 hover:bg-zinc-50 transition';
+  $hintButton = 'inline-flex items-center gap-2 rounded-xl border border-zinc-300 bg-surface px-4 py-2.5 text-sm text-zinc-800 hover:bg-zinc-50 transition';
 @endphp
 
 <div class="prs-type-head">
@@ -40,7 +40,7 @@
       <div id="term-a-cells" class="flex flex-wrap gap-1.5" data-locked="{{ count($revealed) }}">
         @for($i = 0; $i < $cellCount; $i++)
           <span class="term-cell w-8 h-10 sm:w-9 sm:h-11 rounded-lg border flex items-center justify-center sans-medium text-base sm:text-lg uppercase
-                       {{ isset($revealed[$i]) ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-white border-zinc-300 text-zinc-900' }}">{{ $revealed[$i] ?? '' }}</span>
+                       {{ isset($revealed[$i]) ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-surface border-zinc-300 text-zinc-900' }}">{{ $revealed[$i] ?? '' }}</span>
         @endfor
       </div>
       <div id="term-a-input" contenteditable="true" role="textbox" inputmode="text" enterkeyhint="done"

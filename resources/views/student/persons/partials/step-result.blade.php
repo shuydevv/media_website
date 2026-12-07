@@ -17,7 +17,7 @@
 @endphp
 
 <div id="term-result" data-corm="{{ $isFree ? 0 : $corm }}"
-     class="rounded-2xl border border-gray-200 bg-white card-surface p-5 sm:p-8 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-10">
+     class="rounded-2xl border border-gray-200 bg-surface card-surface p-5 sm:p-8 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-10">
 
   <div class="min-w-0 lg:flex lg:flex-col lg:justify-center">
     <div class="flex items-center gap-4">
@@ -72,7 +72,7 @@
       <div class="mt-3 space-y-2">
         @foreach($failedItems as $failed)
           <a href="{{ route('student.persons.show', $failed) }}"
-             class="flex items-center gap-3 rounded-xl border border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm transition px-3 py-2">
+             class="flex items-center gap-3 rounded-xl border border-gray-200 bg-surface hover:border-gray-300 hover:shadow-sm transition px-3 py-2">
             @include('student.persons.partials.portrait', ['person' => $failed, 'size' => 40])
             <span class="min-w-0">
               <span class="block text-sm text-zinc-900 sans-medium leading-snug">{{ $failed->name }}</span>
@@ -91,7 +91,7 @@
         </div>
       @endif
 
-      <div class="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]
+      <div class="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-surface px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]
                   lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:mt-4">
         <div class="max-w-3xl mx-auto lg:max-w-none flex flex-col gap-2 lg:flex-row lg:items-center">
           <x-ui.button href="{{ route('student.persons.index') }}" variant="game-main" block class="text-sm sm:text-base whitespace-nowrap lg:w-auto lg:px-8">К тренажёру</x-ui.button>

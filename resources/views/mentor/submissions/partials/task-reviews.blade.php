@@ -1,6 +1,6 @@
 {{-- Очередь ответов второй части со станции «Задания» (WrittenPractice::queue). --}}
 @if($taskReviews->isNotEmpty())
-  <div class="mb-6 rounded-2xl border border-blue-200 bg-white p-4">
+  <div class="mb-6 rounded-2xl border border-blue-200 bg-surface p-4">
     <div class="flex items-center justify-between gap-3 mb-3">
       <h2 class="text-lg font-semibold">Задания из тренажёра</h2>
       <span class="text-sm text-gray-500">{{ $taskReviews->count() }} ждут проверки</span>

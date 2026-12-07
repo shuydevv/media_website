@@ -29,7 +29,7 @@
     @foreach (['' => 'Все'] + ($isLesson ? \App\Models\TelegramContact::STAGES : []) as $key => $label)
         <a href="{{ route('admin.telegram.contacts.index', array_filter(['bot' => $isLesson ? null : $bot, 'stage' => $key, 'q' => $q])) }}"
            class="inline-flex items-center gap-1.5 px-3 min-h-9 rounded-lg text-sm border transition
-                  {{ $stage === $key ? 'bg-zinc-800 border-zinc-800 text-white' : 'bg-white border-zinc-200 text-zinc-700 hover:border-zinc-400' }}">
+                  {{ $stage === $key ? 'bg-zinc-800 border-zinc-800 text-white' : 'bg-surface border-zinc-200 text-zinc-700 hover:border-zinc-400' }}">
             {{ $label }} <span class="{{ $stage === $key ? 'text-zinc-300' : 'text-zinc-400' }} tabular-nums">{{ $counts[$key] }}</span>
         </a>
     @endforeach

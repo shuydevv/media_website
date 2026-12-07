@@ -11,7 +11,7 @@
 
 @php
     $classes = 'inline-flex items-center gap-1.5 px-3.5 min-h-10 md:min-h-9 rounded-lg text-sm whitespace-nowrap transition '
-        . ($active ? 'bg-white text-zinc-900 shadow-sm font-medium' : 'text-zinc-500 hover:text-zinc-900');
+        . ($active ? 'bg-surface text-zinc-900 shadow-sm font-medium' : 'text-zinc-500 hover:text-zinc-900');
 @endphp
 
 @if ($attributes->has('href'))

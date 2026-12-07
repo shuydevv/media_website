@@ -611,7 +611,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'first_name', 'last_name',
         'password',
         'role',
-        'phone', 'phone_verified_at', 'timezone', 'locale', 'created_by_admin_id', 'invite_sent_at',
+        'phone', 'phone_verified_at', 'timezone', 'theme', 'locale', 'created_by_admin_id', 'invite_sent_at',
         'crm_stage', 'crm_note', 'crm_lost_reason',
         'fish_corm_balance', 'fish_total_fed', 'fish_last_active_date', 'fish_milestones',
         'fish_name', 'fish_background', 'fish_unlocked_backgrounds',

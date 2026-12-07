@@ -84,7 +84,7 @@
       @endphp
 
       <a href="{{ route('mentor.submissions.show', $s) }}"
-         class="block rounded-2xl border border-red-200 bg-white px-4 py-3 mb-2 hover:bg-red-50">
+         class="block rounded-2xl border border-red-200 bg-surface px-4 py-3 mb-2 hover:bg-red-50">
         <div class="flex items-center justify-between">
           <div>
             <div class="font-medium">#{{ $s->id }} · {{ $s->homework->title ?? 'Домашка' }}</div>
@@ -139,7 +139,7 @@
 
   {{-- Pending --}}
   @forelse($queuePending as $s)
-    <a href="{{ route('mentor.submissions.show', $s) }}" class="block rounded-2xl border border-gray-200 bg-white px-4 py-3 mb-2 hover:bg-gray-50">
+    <a href="{{ route('mentor.submissions.show', $s) }}" class="block rounded-2xl border border-gray-200 bg-surface px-4 py-3 mb-2 hover:bg-gray-50">
       <div class="flex items-center justify-between">
         <div>
           <div class="font-medium">#{{ $s->id }} · {{ $s->homework->title ?? 'Домашка' }}</div>
@@ -168,7 +168,7 @@
       </summary>
       <div class="mt-3 space-y-2">
         @foreach($queueChecked as $s)
-          <a href="{{ route('mentor.submissions.show', $s) }}" class="block rounded-xl border border-gray-200 bg-white px-4 py-2 hover:bg-gray-50">
+          <a href="{{ route('mentor.submissions.show', $s) }}" class="block rounded-xl border border-gray-200 bg-surface px-4 py-2 hover:bg-gray-50">
             <div class="flex items-center justify-between">
               <div>
                 <div class="font-medium">#{{ $s->id }} · {{ $s->homework->title ?? 'Домашка' }}</div>

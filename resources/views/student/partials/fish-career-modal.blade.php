@@ -24,21 +24,21 @@
         width: 100%;
         padding: 10px 12px;
         border-radius: 12px;
-        background: #EEF2FF;
-        color: #3730A3;
+        background: rgb(var(--d-indigo-50, 238 242 255));
+        color: rgb(var(--d-indigo-800, 55 48 163));
         font-size: 14px;
         font-weight: 500;
         transition: background-color .15s ease;
     }
-    .fish-career-cta:hover { background: #E0E7FF; }
+    .fish-career-cta:hover { background: rgb(var(--d-indigo-100, 224 231 255)); }
 
     .fcr { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 30, 41, .55); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
     .fcr[hidden] { display: none; }
     .fcr-card { width: 100%; max-width: 440px; max-height: calc(100dvh - 32px); overflow-y: auto; overflow-x: hidden; border-radius: 24px; background: #fff; padding: 22px 22px 18px; text-align: center; box-shadow: 0 20px 60px rgba(15, 30, 41, .3); }
     .fcr-head { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #8A9BA8; }
     .fcr-mascot { display: block; width: 150px; height: 150px; margin: 8px auto 0; object-fit: contain; }
-    .fcr-say { position: relative; margin-top: 10px; padding: 12px 14px; border-radius: 16px; background: #F1F4F7; font-size: 15px; line-height: 1.45; color: #23343F; }
-    .fcr-say::before { content: ''; position: absolute; top: -6px; left: 50%; width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg); background: #F1F4F7; }
+    .fcr-say { position: relative; margin-top: 10px; padding: 12px 14px; border-radius: 16px; background: rgb(var(--d-slate-100, 241 244 247)); font-size: 15px; line-height: 1.45; color: rgb(var(--d-gray-800, 35 52 63)); }
+    .fcr-say::before { content: ''; position: absolute; top: -6px; left: 50%; width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg); background: rgb(var(--d-slate-100, 241 244 247)); }
 
     /* Профессии — строки: картинка первой ступени слева, название и путь
        справа. Вся строка — кнопка выбора (игровая, partials/game-buttons). */
@@ -47,12 +47,12 @@
     .fcr-option .game-btn { width: 100%; justify-content: flex-start; gap: 12px; padding: 8px 14px 8px 8px; text-align: left; border-radius: 16px; }
     .fcr-pic { width: 64px; height: 64px; flex-shrink: 0; object-fit: contain; }
     .fcr-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
-    .fcr-label { font-size: 17px; font-weight: 600; color: #1F2A44; }
-    .fcr-desc { font-size: 13px; font-weight: 400; color: #657B8B; line-height: 1.35; }
+    .fcr-label { font-size: 17px; font-weight: 600; color: rgb(var(--d-slate-800, 31 42 68)); }
+    .fcr-desc { font-size: 13px; font-weight: 400; color: rgb(var(--d-gray-500, 101 123 139)); line-height: 1.35; }
     .fcr-arrow { flex-shrink: 0; font-size: 20px; color: #8A9BA8; }
 
-    .fcr-later { margin-top: 12px; padding: 8px 14px; font-size: 14px; color: #657B8B; border-radius: 10px; }
-    .fcr-later:hover { background: #F1F4F7; }
+    .fcr-later { margin-top: 12px; padding: 8px 14px; font-size: 14px; color: rgb(var(--d-gray-500, 101 123 139)); border-radius: 10px; }
+    .fcr-later:hover { background: rgb(var(--d-slate-100, 241 244 247)); }
     .fcr-note { margin-top: 2px; font-size: 12px; color: #8A9BA8; }
 
     @media (max-height: 700px) { .fcr-mascot { width: 110px; height: 110px; } .fcr-pic { width: 52px; height: 52px; } }

@@ -44,7 +44,7 @@
       @if($i === $chosenIndex)
         <div class="w-full rounded-xl border border-dashed border-gray-300 px-4 py-3 text-sm sm:text-base"><span class="invisible">{{ $text }}</span></div>
       @else
-        <div class="term-option-faded w-full text-left rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm sm:text-base text-zinc-300">{{ $text }}</div>
+        <div class="term-option-faded w-full text-left rounded-xl border border-gray-200 bg-surface px-4 py-3 text-sm sm:text-base text-zinc-300">{{ $text }}</div>
       @endif
     @endforeach
   </div>
@@ -55,12 +55,12 @@
       @if($reveal !== null)
         <div @if($i === $correctIndex) data-pulse @endif
              class="w-full text-left rounded-xl border px-4 py-3 text-sm sm:text-base
-                    {{ $i === $correctIndex ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : ($i === $reveal['choice'] ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-white border-gray-200 text-zinc-400') }}">
+                    {{ $i === $correctIndex ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : ($i === $reveal['choice'] ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-surface border-gray-200 text-zinc-400') }}">
           {{ $text }}
         </div>
       @else
         <button type="button"
-                class="term-option w-full text-left rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm sm:text-base text-zinc-900 hover:bg-zinc-50 active:bg-zinc-100 transition"
+                class="term-option w-full text-left rounded-xl border border-zinc-300 bg-surface px-4 py-3 text-sm sm:text-base text-zinc-900 hover:bg-zinc-50 active:bg-zinc-100 transition"
                 hx-post="{{ route('student.dates.session.choose', $session) }}"
                 hx-vals='{"choice": {{ $i }}}'
                 hx-target="#terms-app" hx-swap="innerHTML"

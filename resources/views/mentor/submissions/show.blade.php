@@ -109,7 +109,7 @@
 <div class="max-w-6xl mx-auto px-4 py-6 space-y-4">
 
   {{-- Шапка: кто, что, когда сдано + прогресс, итог и лок --}}
-  <div class="rounded-2xl border border-gray-200 bg-white p-4">
+  <div class="rounded-2xl border border-gray-200 bg-surface p-4">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div class="min-w-0">
         <div class="text-xs font-medium uppercase tracking-wide text-gray-400">Проверка домашней работы</div>
@@ -180,7 +180,7 @@
         @if(count($studentSummary['numbers']) > $weak->count())
           <details class="relative">
             <summary class="cursor-pointer select-none rounded-full px-2 py-0.5 text-gray-500 hover:bg-gray-100">все номера</summary>
-            <div class="absolute left-0 z-10 mt-1 flex w-72 flex-wrap gap-1 rounded-xl border border-gray-200 bg-white p-2 shadow-lg">
+            <div class="absolute left-0 z-10 mt-1 flex w-72 flex-wrap gap-1 rounded-xl border border-gray-200 bg-surface p-2 shadow-lg">
               @foreach($studentSummary['numbers'] as $n)
                 <span class="rounded-full px-2 py-0.5 {{ $n['weak'] ? 'bg-red-50 text-red-700' : 'bg-gray-100 text-gray-700' }}"
                       title="Набрано {{ $n['score'] }} из {{ $n['max'] }} за {{ $n['count'] }} отв.">№{{ $n['number'] }}: {{ $n['percent'] }}%</span>
@@ -235,7 +235,7 @@
     });
     $autoWrong = $autoRows->filter(fn ($r) => $r['score'] < $r['max'])->count();
   @endphp
-  <details class="rounded-2xl border border-gray-200 bg-white">
+  <details class="rounded-2xl border border-gray-200 bg-surface">
     <summary class="cursor-pointer select-none px-4 py-3 text-sm text-gray-700">
       Первая часть (автопроверка):
       <span class="font-semibold text-gray-900">{{ $autoRows->sum('score') }} из {{ $autoRows->sum('max') }}</span>
@@ -365,7 +365,7 @@
     @endphp
 
     <div
-      class="review-card relative overflow-hidden rounded-2xl border border-gray-200 border-l-4 {{ $stripe }} bg-white transition-shadow"
+      class="review-card relative overflow-hidden rounded-2xl border border-gray-200 border-l-4 {{ $stripe }} bg-surface transition-shadow"
       data-state="{{ $initialState }}"
       data-skipped="{{ $isSkipped ? '1' : '0' }}"
       data-collapsed="{{ $collapsed ? '1' : '0' }}"
@@ -473,7 +473,7 @@
               <div class="mb-1 text-xs text-gray-500">Прошлые попытки ученика по этому номеру</div>
               <div class="flex flex-wrap gap-1.5">
                 @foreach($taskHistory as $h)
-                  <span class="rounded-full bg-white px-2 py-0.5 text-xs text-gray-700">{{ $h['score'] }} / {{ $h['max'] }} <span class="text-gray-400">· {{ $h['date'] }}</span></span>
+                  <span class="rounded-full bg-surface px-2 py-0.5 text-xs text-gray-700">{{ $h['score'] }} / {{ $h['max'] }} <span class="text-gray-400">· {{ $h['date'] }}</span></span>
                 @endforeach
               </div>
             </div>
@@ -621,7 +621,7 @@
       </div>
 
       {{-- Оверлей загрузки AI --}}
-      <div class="ai-loading-overlay hidden absolute inset-0 z-20 flex items-center justify-center rounded-2xl bg-white bg-opacity-70">
+      <div class="ai-loading-overlay hidden absolute inset-0 z-20 flex items-center justify-center rounded-2xl bg-surface bg-opacity-70">
         <svg class="h-8 w-8 animate-spin text-purple-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
           <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
           <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
@@ -629,7 +629,7 @@
       </div>
     </div>
   @empty
-    <div class="rounded-2xl border border-gray-200 bg-white p-4 text-gray-600">Письменных заданий нет.</div>
+    <div class="rounded-2xl border border-gray-200 bg-surface p-4 text-gray-600">Письменных заданий нет.</div>
   @endforelse
 
   {{-- Итоговые действия --}}

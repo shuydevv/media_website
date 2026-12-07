@@ -24,10 +24,10 @@
         'primary' => 'bg-zinc-800 hover:bg-zinc-900 text-white',
         'accent'  => 'bg-blue-600 hover:bg-blue-700 text-white',
         'danger'  => 'bg-rose-600 hover:bg-rose-700 text-white',
-        'outline' => 'bg-white border border-zinc-800 text-zinc-800 hover:bg-zinc-50',
+        'outline' => 'bg-surface border border-zinc-800 text-zinc-800 hover:bg-zinc-50',
         'secondary' => 'bg-zinc-100 hover:bg-zinc-200 text-zinc-800',
         'ghost' => 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900',
-        'danger-soft' => 'bg-white border border-apple-red-200 text-apple-red-650 hover:bg-apple-red-50',
+        'danger-soft' => 'bg-surface border border-apple-red-200 text-apple-red-650 hover:bg-apple-red-50',
         // «Игровые» кнопки тренажёров (partials/game-buttons): серо-голубая и голубая.
         'game' => 'game-btn',
         'game-main' => 'game-btn game-btn--main',

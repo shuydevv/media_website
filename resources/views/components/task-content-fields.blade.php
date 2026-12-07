@@ -263,7 +263,7 @@
                 <div class="pin-field task-answer-boxes" tabindex="0" data-for="{{ $answerFieldName }}" data-allowed="{{ $answerPinAllowed }}">
                     <div class="pin-boxes flex flex-wrap gap-2">
                         @for ($i = 0; $i < $answerPinCount; $i++)
-                            <div class="pin-box w-9 h-9 sm:w-10 sm:h-10 border-2 border-zinc-300 rounded-lg flex items-center justify-center text-base sm:text-lg font-medium bg-white select-none {{ isset($answerPinChars[$i]) ? 'filled' : '' }}">{{ isset($answerPinChars[$i]) ? mb_strtoupper($answerPinChars[$i]) : '' }}</div>
+                            <div class="pin-box w-9 h-9 sm:w-10 sm:h-10 border-2 border-zinc-300 rounded-lg flex items-center justify-center text-base sm:text-lg font-medium bg-surface select-none {{ isset($answerPinChars[$i]) ? 'filled' : '' }}">{{ isset($answerPinChars[$i]) ? mb_strtoupper($answerPinChars[$i]) : '' }}</div>
                         @endfor
                     </div>
                 </div>
@@ -323,7 +323,7 @@
          заданию: полезно свериться без add/delete-кнопок и селекторов. --}}
     <div class="task-preview mt-4">
         <button type="button" class="task-preview-toggle min-h-9 text-xs text-apple-blue-700 hover:underline">Показать итоговый вид</button>
-        <div class="task-preview-panel hidden mt-2 rounded-xl border border-gray-200 bg-white p-4 sm:p-6"></div>
+        <div class="task-preview-panel hidden mt-2 rounded-xl border border-gray-200 bg-surface p-4 sm:p-6"></div>
     </div>
     </div>
 </div>

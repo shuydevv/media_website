@@ -102,7 +102,7 @@
       @endif
       <tbody>
         @forelse($rows as $rIdx => $row)
-          <tr class="odd:bg-white">
+          <tr class="odd:bg-surface">
             @foreach((array)$row as $cIdx => $cell)
               @php
                 $k = $rIdx.'_'.$cIdx;
@@ -172,7 +172,7 @@
     $letters = ['А','Б','В','Г','Д','Е','Ж','З','И','К','Л','М'];
   @endphp
   <div class="grid md:grid-cols-2 gap-4 sm:gap-6 mb-5 sm:mb-6">
-    <div class="rounded-xl border bg-white">
+    <div class="rounded-xl border bg-surface">
       <div class="px-3 py-2 sm:py-3 text-xs sm:text-sm font-medium text-zinc-700">{{ $task->left_title ?? 'Левая колонка' }}</div>
       <div class="divide-y">
         @forelse($left as $iL => $val)
@@ -184,7 +184,7 @@
         @endforelse
       </div>
     </div>
-    <div class="rounded-xl border bg-white">
+    <div class="rounded-xl border bg-surface">
       <div class="px-3 py-2 sm:py-3 text-xs sm:text-sm font-medium text-zinc-700">{{ $task->right_title ?? 'Правая колонка' }}</div>
       <div class="divide-y">
         @forelse($right as $iR => $val)

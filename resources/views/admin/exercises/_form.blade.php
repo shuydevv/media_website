@@ -10,7 +10,7 @@
 --}}
 @php
     $exercise = $exercise ?? null;
-    $typeBtn = 'rounded-xl border border-zinc-300 bg-white px-4 py-3 min-h-11 text-sm text-left text-zinc-800 hover:bg-zinc-50 transition';
+    $typeBtn = 'rounded-xl border border-zinc-300 bg-surface px-4 py-3 min-h-11 text-sm text-left text-zinc-800 hover:bg-zinc-50 transition';
 @endphp
 
 <x-ui.card class="space-y-4">

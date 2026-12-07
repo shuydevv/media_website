@@ -480,6 +480,17 @@ erDiagram
 
 ## Соглашения в коде
 
+- **Тёмная тема** (кабинеты; включение — `THEME_ROLLOUT` = off/admins/all, `config/theme.php`):
+  класс `theme-dark` на `<html>` ставит `partials/theme-head` до отрисовки (Авто — по часам
+  устройства, выбор — `users.theme`, переключатель `partials/theme-switch`). Цвета — через
+  переменные: шкалы Tailwind переопределены в `tailwind.config.js` (тёмные значения
+  вычисляются там же), серые и поверхности — блок «Тёмная тема» в `app.css`. В кабинете
+  **не** `bg-white`, а `bg-surface`; в своих `<style>` — не голый hex: прогони
+  `python tools/theme/tokenize_colors.py <файл>` (пишет `rgb(var(--d-…, исходный))` —
+  днём цвет прежний), нераспознанное доведи руками. Новую цветовую шкалу в кабинете —
+  в `THEMED_TW`. Проверка — скриншот экрана в обеих темах.
+
+
 - Контроллеры admin-CRUD разбиты по одному классу на действие (`IndexController`,
   `CreateController`, `StoreController`, `ShowController`, `EditController`,
   `UpdateController`, `DestroyController`/`DeleteController`) в подпапке по сущности —

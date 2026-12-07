@@ -232,6 +232,88 @@ h1, h2 {
     opacity: 0.15;
 }
 
+/* ==========================================================================
+   Тёмная тема «ночное море» (html.theme-dark — ставит partials/theme-head
+   до отрисовки; когда — Светлая / Тёмная / Авто по времени суток, выбор
+   ученика в профиле, users.theme). Цветные шкалы (blue-50 и т.п.) уходят в
+   тёмные сами — их значения выпускает tailwind.config.js (themeDarkVars).
+   Здесь — то, что не вычисляется: серая шкала, поверхности, стекло, узор.
+
+   Правило для новых экранов кабинета: не bg-white, а bg-surface; в своём
+   <style> — не hex, а var(--…) отсюда. Белое стекло — rgb(var(--glass) / α).
+   ========================================================================== */
+.student-portal,
+.admin-portal,
+.mentor-portal {
+    --c-surface: 255 255 255;
+    --c-surface-2: 248 250 252;
+    --glass: 255 255 255;          /* стекло шапки/меню/панелей */
+    --text: #1D2E3A;
+    --text-muted: #657B8B;
+    --page-bg: #F6FCFF;
+}
+html.theme-dark {
+    color-scheme: dark;            /* скроллбары, поля ввода, календари */
+}
+html.theme-dark .student-portal,
+html.theme-dark .admin-portal,
+html.theme-dark .mentor-portal {
+    /* Серая шкала перевёрнута: 50–300 — заливки и рамки чуть светлее
+       карточки, 400–950 — текст от приглушённого к почти белому. Тон тот
+       же 205°, что у дневной серо-голубой палитры. */
+    --c-gray-50: 23 42 64;    --c-zinc-50: 23 42 64;
+    --c-gray-100: 28 49 74;   --c-zinc-100: 28 49 74;
+    --c-gray-200: 38 62 90;   --c-zinc-200: 38 62 90;
+    --c-gray-300: 52 79 110;  --c-zinc-300: 52 79 110;
+    --c-gray-400: 98 125 152; --c-zinc-400: 98 125 152;
+    --c-gray-500: 132 156 178; --c-zinc-500: 132 156 178;
+    --c-gray-600: 165 185 203; --c-zinc-600: 165 185 203;
+    --c-gray-700: 196 211 224; --c-zinc-700: 196 211 224;
+    --c-gray-800: 220 230 239; --c-zinc-800: 220 230 239;
+    --c-gray-900: 236 242 247; --c-zinc-900: 236 242 247;
+    --c-gray-950: 246 249 252; --c-zinc-950: 246 249 252;
+
+    --c-surface: 19 36 58;         /* #13243A — карточки */
+    --c-surface-2: 24 44 69;       /* #182C45 — карточка в карточке */
+    --glass: 22 42 66;
+    --text: #DCE6EF;
+    --text-muted: #849CB2;
+    --page-bg: #0A1626;
+
+    color: var(--text);
+    background-color: var(--page-bg);
+}
+/* Узор — тот же рисунок, линии светло-голубые (pattern-dark.webp получен из
+   pattern.webp перекраской с сохранением прозрачности). */
+html.theme-dark .student-portal::before {
+    background-image: url('../img/pattern-dark.webp');
+    opacity: 0.07;
+}
+html.theme-dark .student-portal .card-surface {
+    border-color: rgb(var(--c-gray-200));
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .25), 0 4px 16px rgba(0, 0, 0, .25);
+}
+html.theme-dark .student-portal .card-line {
+    border-color: rgb(var(--c-gray-200));
+}
+/* Поля ввода ночью — чуть светлее карточки. :where() обнуляет вес
+   селектора: любые классы самих полей (.input-focus, bg-*) важнее. */
+:where(html.theme-dark .student-portal, html.theme-dark .admin-portal, html.theme-dark .mentor-portal)
+    :where(input:not([type=checkbox], [type=radio], [type=range], [type=submit], [type=button]), select, textarea) {
+    background-color: rgb(var(--c-surface-2));
+    border-color: rgb(var(--c-gray-300));
+}
+
+/* Картинки из заданий и материалов (схемы, сканы с белым полем) не
+   инвертируем — кладём на светлую «бумагу», чтобы белое поле не резало
+   глаз прямоугольником без края. */
+html.theme-dark .student-portal .content-image,
+html.theme-dark .student-portal .prose img {
+    background: #F4F7FA;
+    border-radius: 10px;
+    padding: 6px;
+}
+
 .image-bg:before {
 	content: '';
 	display: block;
@@ -371,13 +453,13 @@ li::marker {
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 .input-focus:not(:placeholder-shown) {
-    border-color: #93c5fd;
-    background-color: #eff6ff;
+    border-color: rgb(var(--d-blue-300, 147 197 253));
+    background-color: rgb(var(--d-blue-50, 239 246 255));
 }
 .input-focus:focus {
     outline: none;
-    border-color: #2563eb;
-    background-color: #fff;
+    border-color: rgb(var(--d-blue-600, 37 99 235));
+    background-color: rgb(var(--d-surface, 255 255 255));
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
 }
 

@@ -77,15 +77,15 @@
             @php $i = 0; @endphp
             @forelse($homework->tasks as $t)
             @php $isBankItem = !empty($t->task_id); @endphp
-            <div class="task-item rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
+            <div class="task-item rounded-2xl border border-gray-200 bg-surface p-4 sm:p-5">
                 <div class="flex items-center justify-between mb-4">
                     <h2 class="sans-medium text-lg text-zinc-900">Задание <span class="task-item-number">{{ $i + 1 }}</span></h2>
                     {{-- Порядок — стрелками: реальный порядок задаётся
                          положением карточки в списке, стрелки просто
                          переставляют DOM-узлы местами. --}}
                     <div class="flex items-center gap-1">
-                        <button type="button" class="task-move-up w-10 h-10 md:w-8 md:h-8 flex items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 disabled:opacity-30 disabled:cursor-not-allowed" title="Переместить вверх">↑</button>
-                        <button type="button" class="task-move-down w-10 h-10 md:w-8 md:h-8 flex items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 disabled:opacity-30 disabled:cursor-not-allowed" title="Переместить вниз">↓</button>
+                        <button type="button" class="task-move-up w-10 h-10 md:w-8 md:h-8 flex items-center justify-center rounded-lg border border-zinc-300 bg-surface text-zinc-700 hover:bg-zinc-100 disabled:opacity-30 disabled:cursor-not-allowed" title="Переместить вверх">↑</button>
+                        <button type="button" class="task-move-down w-10 h-10 md:w-8 md:h-8 flex items-center justify-center rounded-lg border border-zinc-300 bg-surface text-zinc-700 hover:bg-zinc-100 disabled:opacity-30 disabled:cursor-not-allowed" title="Переместить вниз">↓</button>
                     </div>
                 </div>
 

@@ -54,7 +54,7 @@
             color: rgb(var(--c-zinc-900, 24 24 27)); /* zinc-900 */
         }
         .profile-tab-btn.profile-tab-btn-active {
-            background: #fff;
+            background: rgb(var(--d-surface, 255 255 255));
             color: rgb(var(--c-zinc-900, 24 24 27)); /* zinc-900 */
             box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
         }
@@ -77,7 +77,7 @@
         /* Рамка выбора — 3px, как у кружков еды (fish-acc-chip-selected). */
         .fish-bg-thumb-btn.fish-bg-thumb-selected {
             border-width: 3px;
-            border-color: #3b82f6;
+            border-color: rgb(var(--d-blue-500, 59 130 246));
         }
         .fish-bg-thumb-wrap {
             position: relative;
@@ -216,7 +216,7 @@
             display: none;
         }
         .fish-bg-modal {
-            background: #fff;
+            background: rgb(var(--d-surface, 255 255 255));
             border-radius: 16px;
             padding: 20px;
             max-width: 320px;
@@ -279,7 +279,7 @@
             height: 56px;
             border-radius: 9999px;
             border: 2px solid rgb(var(--c-zinc-200, 228 228 231)); /* zinc-200 */
-            background: #fff;
+            background: rgb(var(--d-surface, 255 255 255));
             font-size: 24px;
             line-height: 1;
             cursor: pointer;
@@ -288,7 +288,7 @@
         }
         .fish-acc-chip.fish-acc-chip-selected {
             border-width: 3px;
-            border-color: #3b82f6;
+            border-color: rgb(var(--d-blue-500, 59 130 246));
         }
         .fish-acc-chip.fish-acc-locked {
             opacity: .55;
@@ -366,7 +366,7 @@
         button.fish-career-item { cursor: pointer; }
         button.fish-career-item:hover { background: rgb(var(--c-zinc-200, 228 228 231)); }
         button.fish-career-item:disabled { cursor: not-allowed; opacity: .6; }
-        .fish-career-item.is-current { background: #E8F0FC; }
+        .fish-career-item.is-current { background: rgb(var(--d-indigo-50, 232 240 252)); }
         .fish-career-item img { width: 96px; height: 96px; object-fit: contain; }
         .fish-career-name { font-size: 14px; font-weight: 500; color: rgb(var(--c-zinc-900, 24 24 27)); }
         .fish-career-meta { font-size: 12px; color: rgb(var(--c-zinc-500, 113 113 122)); display: flex; align-items: center; gap: 4px; }
@@ -701,6 +701,8 @@
                             <span class="mt-1 block text-xs text-red-600">{{ $message }}</span>
                         @enderror
                     </label>
+
+                    @include('partials.theme-switch')
 
                     <div class="pt-2 border-t border-gray-200">
                         <p class="text-sm text-zinc-500 mt-4 mb-3">Оставьте поля пароля пустыми, если не хотите его менять.</p>

@@ -21,7 +21,7 @@
         align-items: center;
         justify-content: center;
         border-radius: 8px;
-        background: #fff;
+        background: rgb(var(--d-surface, 255 255 255));
         border: 1px solid rgb(var(--c-gray-200, 229 231 235));
         box-shadow: 0 1px 2px rgba(0, 0, 0, .05);
         color: rgb(var(--c-zinc-700, 63 63 70));

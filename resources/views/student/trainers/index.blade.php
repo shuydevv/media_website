@@ -33,7 +33,7 @@
 @section('content')
 <style>
   /* Ширина и поля — как у дашборда (max-w-6xl mx-auto px-4 py-6). */
-  .gym { --gym-ink: #1D2E3A; --gym-muted: #485C6A; color: var(--gym-ink); max-width: 72rem; margin: 0 auto; padding: 24px 16px; box-sizing: border-box; }
+  .gym { --gym-ink: rgb(var(--d-gray-800, 29 46 58)); --gym-muted: rgb(var(--d-gray-600, 72 92 106)); color: var(--gym-ink); max-width: 72rem; margin: 0 auto; padding: 24px 16px; box-sizing: border-box; }
   .gym [hidden] { display: none !important; }
 
   .gym-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
@@ -47,7 +47,7 @@
   .gym-scene-bar { position: absolute; top: 14px; left: 14px; right: 14px; z-index: 130; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; pointer-events: none; }
   .gym-scene-bar > * { pointer-events: auto; box-shadow: 0 4px 14px rgba(15,30,41,.18); }
   .gym-count { min-width: 24px; height: 24px; padding: 0 7px; box-sizing: border-box; border-radius: 999px; color: #fff; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
-  .gym-done { width: 22px; height: 22px; border-radius: 50%; background: #15803D; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+  .gym-done { width: 22px; height: 22px; border-radius: 50%; background: rgb(var(--d-green-700, 21 128 61)); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
   .gym-done svg { width: 13px; height: 13px; }
 
   /* Вкладки на всю ширину (телефон): x-ui.tabs внутри — inline-flex. */
@@ -58,49 +58,49 @@
   .gym-quests { background: #fff; border-radius: 20px; box-shadow: 0 4px 18px rgba(37,99,235,.10); }
   .gym-quests > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; min-height: 44px; box-sizing: border-box; font-size: 16px; font-weight: 600; }
   .gym-quests > summary::-webkit-details-marker { display: none; }
-  .gym-quests > summary svg { width: 18px; height: 18px; color: #94A9B8; transition: transform .15s; }
+  .gym-quests > summary svg { width: 18px; height: 18px; color: rgb(var(--d-gray-400, 148 169 184)); transition: transform .15s; }
   .gym-quests[open] > summary svg { transform: rotate(180deg); }
   .gym-quest-list { padding: 0 8px 8px; display: flex; flex-direction: column; gap: 2px; }
   .gym-quest { display: flex; align-items: center; gap: 12px; padding: 9px 8px; border-radius: 12px; text-decoration: none; color: inherit; }
-  .gym-quest:hover { background: #F1F6F9; }
+  .gym-quest:hover { background: rgb(var(--d-gray-100, 241 246 249)); }
   .gym-quest-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
   .gym-quest-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
   .gym-quest-title { font-size: 15px; font-weight: 600; }
-  .gym-quest-title span { font-weight: 400; color: #657B8B; }
+  .gym-quest-title span { font-weight: 400; color: rgb(var(--d-gray-500, 101 123 139)); }
   .gym-quest-note { font-size: 13px; color: var(--gym-muted); }
   .gym-quest.is-done .gym-quest-title { color: var(--gym-muted); }
   .gym-empty { padding: 4px 16px 16px; font-size: 14px; color: var(--gym-muted); }
 
   /* План на сегодня (partials/quests): норма, полоска, окно смены нормы */
-  .gym-plan-min { font-weight: 400; color: #657B8B; }
-  .gym-plan-light { margin: 0 16px 8px; padding: 6px 10px; border-radius: 10px; background: #EAF3FB; font-size: 13px; color: #1D4ED8; }
+  .gym-plan-min { font-weight: 400; color: rgb(var(--d-gray-500, 101 123 139)); }
+  .gym-plan-light { margin: 0 16px 8px; padding: 6px 10px; border-radius: 10px; background: rgb(var(--d-indigo-50, 234 243 251)); font-size: 13px; color: rgb(var(--d-blue-700, 29 78 216)); }
   .gym-plan-progress { display: flex; align-items: center; gap: 10px; padding: 0 16px 6px; font-size: 13px; color: var(--gym-muted); }
-  .gym-plan-bar { flex: 1; height: 6px; border-radius: 3px; background: #E6EEF3; overflow: hidden; }
-  .gym-plan-bar i { display: block; height: 100%; border-radius: 3px; background: #15803D; transition: width .4s; }
-  .gym-quest-check { width: 18px; height: 18px; margin: 0 -4px; border-radius: 50%; background: #15803D; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-  .gym-quest.is-done .gym-quest-note { color: #15803D; }
-  .gym-plan-done { margin: 2px 16px 4px; font-size: 14px; font-weight: 600; color: #15803D; }
-  .gym-plan-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 8px 8px; padding: 10px 8px 10px 12px; border-radius: 14px; background: #F4F8FB; }
+  .gym-plan-bar { flex: 1; height: 6px; border-radius: 3px; background: rgb(var(--d-slate-200, 230 238 243)); overflow: hidden; }
+  .gym-plan-bar i { display: block; height: 100%; border-radius: 3px; background: rgb(var(--d-green-700, 21 128 61)); transition: width .4s; }
+  .gym-quest-check { width: 18px; height: 18px; margin: 0 -4px; border-radius: 50%; background: rgb(var(--d-green-700, 21 128 61)); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .gym-quest.is-done .gym-quest-note { color: rgb(var(--d-green-700, 21 128 61)); }
+  .gym-plan-done { margin: 2px 16px 4px; font-size: 14px; font-weight: 600; color: rgb(var(--d-green-700, 21 128 61)); }
+  .gym-plan-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 8px 8px; padding: 10px 8px 10px 12px; border-radius: 14px; background: rgb(var(--d-gray-100, 244 248 251)); }
   .gym-plan-norm { display: flex; flex-direction: column; gap: 1px; line-height: 1.2; }
-  .gym-plan-norm span { font-size: 12px; color: #657B8B; }
+  .gym-plan-norm span { font-size: 12px; color: rgb(var(--d-gray-500, 101 123 139)); }
   .gym-plan-norm b { font-size: 15px; font-weight: 600; }
-  .gym-plan-edit { min-height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: #fff; color: #1D4ED8; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 1px 4px rgba(37,99,235,.12); }
-  .gym-plan-edit:hover { background: #EAF3FB; }
+  .gym-plan-edit { min-height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: #fff; color: rgb(var(--d-blue-700, 29 78 216)); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 1px 4px rgba(37,99,235,.12); }
+  .gym-plan-edit:hover { background: rgb(var(--d-indigo-50, 234 243 251)); }
   .gym-norm-ask { padding: 0 16px 16px; }
   .gym-norm-q { font-size: 15px; font-weight: 600; }
   .gym-norm-sub { margin-top: 2px; font-size: 13px; color: var(--gym-muted); }
   .gym-norm-options { display: flex; gap: 8px; margin-top: 12px; }
-  .gym-norm-option { flex: 1; min-height: 44px; padding: 8px 6px; border: 0; border-radius: 12px; background: #EAF3FB; color: #1D2E3A; font: inherit; font-size: 14px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
+  .gym-norm-option { flex: 1; min-height: 44px; padding: 8px 6px; border: 0; border-radius: 12px; background: rgb(var(--d-indigo-50, 234 243 251)); color: rgb(var(--d-gray-800, 29 46 58)); font: inherit; font-size: 14px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
   .gym-norm-option b { font-size: 18px; font-weight: 600; }
   .gym-norm-option { position: relative; }
-  .gym-norm-option:hover { background: #D6E8F7; }
-  .gym-norm-option.is-current { background: #D6E8F7; cursor: default; }
-  .gym-norm-mark { position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; border-radius: 50%; background: #2563EB; display: flex; align-items: center; justify-content: center; }
-  .gym-norm-dialog { border: 0; padding: 0; border-radius: 20px; width: min(380px, calc(100vw - 32px)); color: #1D2E3A; box-shadow: 0 12px 36px rgba(15,30,41,.2); }
+  .gym-norm-option:hover { background: rgb(var(--d-blue-100, 214 232 247)); }
+  .gym-norm-option.is-current { background: rgb(var(--d-blue-100, 214 232 247)); cursor: default; }
+  .gym-norm-mark { position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; border-radius: 50%; background: rgb(var(--d-blue-600, 37 99 235)); display: flex; align-items: center; justify-content: center; }
+  .gym-norm-dialog { border: 0; padding: 0; border-radius: 20px; width: min(380px, calc(100vw - 32px)); color: rgb(var(--d-gray-800, 29 46 58)); box-shadow: 0 12px 36px rgba(15,30,41,.2); }
   .gym-norm-dialog::backdrop { background: rgba(15,30,41,.35); backdrop-filter: blur(2px); }
   .gym-norm-box { position: relative; padding: 20px 18px 18px; }
-  .gym-norm-close { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border: 0; background: none; color: #94A9B8; cursor: pointer; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
-  .gym-norm-close:hover { background: #F1F6F9; color: #485C6A; }
+  .gym-norm-close { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border: 0; background: none; color: rgb(var(--d-gray-400, 148 169 184)); cursor: pointer; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .gym-norm-close:hover { background: rgb(var(--d-gray-100, 241 246 249)); color: rgb(var(--d-gray-600, 72 92 106)); }
   .gym-norm-dialog .gym-norm-q { padding-right: 32px; }
 
   /* Карточка тренера */
@@ -108,15 +108,15 @@
   .gym-coach-pic { width: 64px; height: 64px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
   /* Тренер качалки — img/trainers/coach.webp (обрезан по фигуре, без полей). */
   .gym-coach-pic img { width: 64px; height: 64px; object-fit: contain; animation: gym-bob 3.2s ease-in-out infinite; }
-  .gym-coach-bubble { flex: 1; min-width: 0; background: #EAF3FB; border-radius: 14px; padding: 10px 12px; font-size: 14px; line-height: 1.45; }
-  .gym-coach-label { font-size: 11px; font-weight: 600; color: #485C6A; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 1px; }
-  .gym-coach-link { color: #1D4ED8; font-weight: 600; text-decoration: none; }
-  .gym-coach-link:hover { color: #1E3A8A; text-decoration: underline; }
+  .gym-coach-bubble { flex: 1; min-width: 0; background: rgb(var(--d-indigo-50, 234 243 251)); border-radius: 14px; padding: 10px 12px; font-size: 14px; line-height: 1.45; }
+  .gym-coach-label { font-size: 11px; font-weight: 600; color: rgb(var(--d-gray-600, 72 92 106)); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 1px; }
+  .gym-coach-link { color: rgb(var(--d-blue-700, 29 78 216)); font-weight: 600; text-decoration: none; }
+  .gym-coach-link:hover { color: rgb(var(--d-blue-900, 30 58 138)); text-decoration: underline; }
 
   /* Сцена зала. isolation — слои снарядов (z-index) живут только внутри
      сцены и не перекрывают меню сайта. Без overflow: hidden — подсказки
      снарядов выходят за край; фон режет .gym-clip. */
-  .gym-scene { position: relative; isolation: isolate; border-radius: 28px; background: #1D2E3A; box-shadow: 0 12px 36px rgba(15,30,41,.16); }
+  .gym-scene { position: relative; isolation: isolate; border-radius: 28px; background: rgb(var(--d-gray-800, 29 46 58)); box-shadow: 0 12px 36px rgba(15,30,41,.16); }
   .gym-clip { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
   .gym-hall { position: absolute; inset: 0; border-radius: inherit; }
   /* Фон увеличен ради пола (решение автора) и привязан к низу и ширине
@@ -124,7 +124,7 @@
      стены. Сцена вытянута в высоту (ПК 7:5, телефон 10:11), чтобы стена
      не срезалась над постерами. Стык стены и пола — около 52% высоты. */
   .gym-bg { position: absolute; inset: -12px; background-image: var(--bg); background-size: 114% auto; background-position: 50% 100%; background-repeat: no-repeat; }
-  .gym-bg.is-empty { background: #CBD8E1; }
+  .gym-bg.is-empty { background: rgb(var(--d-gray-300, 203 216 225)); }
   /* Снаряд: (x, y) — точка на полу под центром снаряда. */
   .gym-station { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -100%) scale(var(--s, 1)); transform-origin: 50% 100%; width: calc(120px * var(--z, 1)); }
   .gym-station:hover, .gym-station:focus-within, .gym-station.tip-open { z-index: 110 !important; }
@@ -132,7 +132,7 @@
   .gym-hit:focus-visible { outline: 3px solid #fff; outline-offset: 6px; border-radius: 18px; }
   .gym-tag { position: relative; display: inline-flex; align-items: center; gap: 8px; background: #fff; border-radius: 12px; padding: 3px 8px; box-shadow: 0 4px 12px rgba(15,30,41,.25); font-size: 12px; font-weight: 600; white-space: nowrap; border-bottom: 3px solid var(--accent); }
   .gym-tag-emoji { font-size: 13px; line-height: 1; margin-right: -2px; }
-  .is-soon .gym-tag, .is-locked .gym-tag { border-bottom-color: #94A9B8; color: #485C6A; }
+  .is-soon .gym-tag, .is-locked .gym-tag { border-bottom-color: rgb(var(--d-gray-400, 148 169 184)); color: rgb(var(--d-gray-600, 72 92 106)); }
   .gym-tag .gym-count { min-width: 20px; height: 20px; padding: 0 6px; font-size: 11px; }
   .gym-tag .gym-done { width: 18px; height: 18px; }
   .gym-tag .gym-count { animation: gym-bob 1.6s ease-in-out infinite; }
@@ -152,12 +152,12 @@
 
   /* Снаряд без картинки (в разработке) — полупрозрачный силуэт того же
      размера, что будет у готового: фон просвечивает, место на полу видно. */
-  .gym-ph { width: 100%; height: 100%; box-sizing: border-box; border-radius: 22px; border: 2px dashed rgba(255,255,255,.75); background: rgba(255,255,255,.22); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); color: #485C6A; display: flex; align-items: center; justify-content: center; }
+  .gym-ph { width: 100%; height: 100%; box-sizing: border-box; border-radius: 22px; border: 2px dashed rgba(255,255,255,.75); background: rgba(255,255,255,.22); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); color: rgb(var(--d-gray-600, 72 92 106)); display: flex; align-items: center; justify-content: center; }
   .gym-ph svg { width: 44%; height: auto; max-height: 56px; }
   .gym-ph-emoji { font-size: calc(40px * var(--z, 1)); line-height: 1; opacity: .55; filter: grayscale(.4); }
   /* Пометка «в разработке» — неяркая, на самом снаряде: в табличку на
      телефоне она не помещалась. */
-  .gym-soon { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: lowercase; background: rgba(255,255,255,.8); color: #657B8B; padding: 1px 7px; border-radius: 999px; white-space: nowrap; pointer-events: none; }
+  .gym-soon { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: lowercase; background: rgba(255,255,255,.8); color: rgb(var(--d-gray-500, 101 123 139)); padding: 1px 7px; border-radius: 999px; white-space: nowrap; pointer-events: none; }
 
   /* Подсказка снаряда */
   .gym-tip { position: absolute; left: 50%; bottom: calc(100% + 8px); width: 190px; margin-left: -95px; background: #fff; border-radius: 12px; padding: 8px 10px; box-shadow: 0 8px 22px rgba(15,30,41,.28); font-size: 12px; line-height: 1.4; opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity .15s, transform .15s, visibility .15s; z-index: 5; }
@@ -165,16 +165,16 @@
   .gym-station.tip-end .gym-tip { left: auto; right: 0; margin-left: 0; }
   .gym-station:hover .gym-tip, .gym-station:focus-within .gym-tip, .gym-station.tip-open .gym-tip { opacity: 1; visibility: visible; transform: none; }
   .gym-tip-title { font-weight: 600; font-size: 13px; }
-  .gym-tip-tagline { font-size: 11px; color: #657B8B; margin-bottom: 4px; }
-  .gym-tip-cta { margin-top: 4px; font-weight: 600; color: #1D4ED8; }
-  .gym-tip-soon { display: inline-block; margin-bottom: 4px; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: #FEF3C7; color: #92400E; }
+  .gym-tip-tagline { font-size: 11px; color: rgb(var(--d-gray-500, 101 123 139)); margin-bottom: 4px; }
+  .gym-tip-cta { margin-top: 4px; font-weight: 600; color: rgb(var(--d-blue-700, 29 78 216)); }
+  .gym-tip-soon { display: inline-block; margin-bottom: 4px; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: rgb(var(--d-amber-100, 254 243 199)); color: rgb(var(--d-amber-800, 146 64 14)); }
 
   /* Закрытый зал */
   .gym-locked { position: absolute; inset: 0; z-index: 120; border-radius: inherit; background: rgba(15,30,41,.72); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 32px; }
   .gym-locked-icon { width: 72px; height: 72px; border-radius: 50%; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; }
   .gym-locked-icon svg { width: 36px; height: 36px; }
   .gym-locked-title { font-size: 24px; font-weight: 600; }
-  .gym-locked-note { font-size: 15px; color: #E1E9EF; max-width: 360px; line-height: 1.45; }
+  .gym-locked-note { font-size: 15px; color: rgb(var(--d-gray-200, 225 233 239)); max-width: 360px; line-height: 1.45; }
 
   /* ===== ПК: вкладки и зал слева, тренер и «Упражнения на сегодня» справа ===== */
   .gym-desk { display: none; }
@@ -217,7 +217,7 @@
   .gym-mini-info .gym-tip-title { font-size: 15px; }
   .gym-mini-info .gym-tip-tagline { font-size: 12px; }
   .gym-mini-info .gym-tip-soon { font-size: 11px; }
-  .gym-mini-close { position: absolute; top: 4px; right: 4px; width: 40px; height: 40px; border: 0; background: none; color: #657B8B; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 12px; }
+  .gym-mini-close { position: absolute; top: 4px; right: 4px; width: 40px; height: 40px; border: 0; background: none; color: rgb(var(--d-gray-500, 101 123 139)); display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 12px; }
   .gym-mini-close svg { width: 18px; height: 18px; }
   .gym-mini .gym-locked { padding: 20px; gap: 8px; }
   .gym-mini .gym-locked-icon { width: 48px; height: 48px; }
@@ -343,7 +343,7 @@
     }
 
     // Классы активной/обычной вкладки — те же, что в x-ui.tab.
-    var on = ['bg-white', 'text-zinc-900', 'shadow-sm', 'font-medium'];
+    var on = ['bg-surface', 'text-zinc-900', 'shadow-sm', 'font-medium'];
     var off = ['text-zinc-500', 'hover:text-zinc-900'];
     root.querySelectorAll('[data-hall-tab]').forEach(function (el) {
       var active = el.getAttribute('data-hall-tab') === key;

@@ -11,7 +11,7 @@
   $pct      = fn ($part, $total) => $total ? (int) round($part * 100 / $total) : 0;
   $prompt   = 'Проверь эту выгрузку домашек навыком ege-homework-check';
   // Подсвечиваем шаг, который сейчас нужен: есть выгрузка без результата — ③, иначе ①.
-  $stepCls  = fn (bool $active) => $active ? 'border-purple-400 ring-2 ring-purple-200 bg-white' : 'border-purple-100 bg-white/70';
+  $stepCls  = fn (bool $active) => $active ? 'border-purple-400 ring-2 ring-purple-200 bg-surface' : 'border-purple-100 bg-surface/70';
 @endphp
 
 <section class="mb-6 rounded-2xl border border-purple-200 bg-purple-50 p-4 text-sm text-purple-900">
@@ -94,7 +94,7 @@
     </div>
 
     {{-- ② Проверить в Claude --}}
-    <div class="rounded-xl border p-3 border-purple-100 bg-white/70">
+    <div class="rounded-xl border p-3 border-purple-100 bg-surface/70">
       <div class="mb-1 font-medium"><span class="mr-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-purple-600 text-xs text-white">2</span> Проверить в Claude</div>
       <div>Откройте Claude Desktop, перетащите файл выгрузки в чат и отправьте:</div>
       <div class="mt-2 flex items-center gap-2">
@@ -143,7 +143,7 @@
   @endif
 
   {{-- Качество ИИ: насколько куратор согласен с черновиком --}}
-  <details class="mt-3 rounded-xl border border-purple-100 bg-white/70 px-3 py-2">
+  <details class="mt-3 rounded-xl border border-purple-100 bg-surface/70 px-3 py-2">
     <summary class="cursor-pointer select-none">
       Качество ИИ за 90 дней:
       @if($quality['total'])

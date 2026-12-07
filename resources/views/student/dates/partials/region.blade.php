@@ -58,10 +58,10 @@
     <div id="term-hud-place" class="{{ $say ? 'flex' : 'hidden' }} xl:block fixed z-30 inset-x-4 top-16 justify-center
                 xl:inset-x-auto xl:top-28 xl:left-[calc(50%+25.5rem)] xl:w-40">
       <div id="term-hud" class="flex items-center gap-2 xl:flex-col xl:gap-3 xl:text-center">
-        <div class="relative shrink-0 w-24 h-24 rounded-full bg-white shadow-lg xl:w-40 xl:h-40 xl:bg-transparent xl:shadow-none">
+        <div class="relative shrink-0 w-24 h-24 rounded-full bg-surface shadow-lg xl:w-40 xl:h-40 xl:bg-transparent xl:shadow-none">
           <svg class="hidden xl:block absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
             <circle cx="50" cy="50" r="46" fill="none" class="stroke-gray-100" stroke-width="5"></circle>
-            <circle id="term-ring" cx="50" cy="50" r="46" fill="none" stroke="#3b82f6" stroke-width="5" stroke-linecap="round"
+            <circle id="term-ring" cx="50" cy="50" r="46" fill="none" stroke="rgb(var(--d-blue-500, 59 130 246))" stroke-width="5" stroke-linecap="round"
                     data-length="{{ $ringLength }}" data-percent="{{ $percent }}"
                     stroke-dasharray="{{ $ringLength }}" stroke-dashoffset="{{ round($ringLength * (1 - $percent / 100), 2) }}"></circle>
           </svg>
@@ -74,7 +74,7 @@
 
         @if($say)
           <div id="term-bubble" role="status"
-               class="max-w-[62vw] rounded-2xl border bg-white shadow-lg px-4 py-2.5 text-sm sans-medium xl:max-w-none xl:w-full
+               class="max-w-[62vw] rounded-2xl border bg-surface shadow-lg px-4 py-2.5 text-sm sans-medium xl:max-w-none xl:w-full
                       {{ $say['ok'] ? 'border-emerald-200 text-emerald-800' : 'border-gray-200 text-zinc-800' }}">
             {{ $say['text'] }}
           </div>
@@ -92,7 +92,7 @@
          часть), а не номера вопросов: очередь меняется, когда термин
          возвращается на круг. Серия верных подряд — только для азарта,
          корма не даёт; пока её нет, плашка скрыта. --}}
-    <div id="term-bottom-strip" class="xl:hidden fixed z-30 inset-x-0 bottom-0 border-t border-gray-200 bg-white px-4 pt-2.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+    <div id="term-bottom-strip" class="xl:hidden fixed z-30 inset-x-0 bottom-0 border-t border-gray-200 bg-surface px-4 pt-2.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
       <div class="max-w-3xl mx-auto">
         <div class="flex items-center justify-between gap-3 min-h-[1.5rem]">
           <div data-progress-label class="text-sm text-zinc-600 whitespace-nowrap">{{ $progressLabel }}</div>
@@ -108,12 +108,12 @@
          чуть уже и на 6px выше предыдущей. --}}
     <div class="relative" style="padding-top: {{ $stackDepth * 6 }}px;">
       @for($i = $stackDepth; $i >= 1; $i--)
-        <div class="term-stack-layer absolute rounded-2xl border border-gray-200 bg-white card-surface"
+        <div class="term-stack-layer absolute rounded-2xl border border-gray-200 bg-surface card-surface"
              style="left: {{ $i * 10 }}px; right: {{ $i * 10 }}px; top: {{ ($stackDepth - $i) * 6 }}px; bottom: {{ $i * 6 }}px;" aria-hidden="true"></div>
       @endfor
 
       <div id="term-card" data-key="{{ $cardKey }}" data-flash="{{ $flash }}" data-step="{{ $step }}"
-           class="relative rounded-2xl border border-gray-200 bg-white card-surface p-4 sm:p-6">
+           class="relative rounded-2xl border border-gray-200 bg-surface card-surface p-4 sm:p-6">
         @include('student.dates.partials.step-'.$step)
 
         @if($autoNext)

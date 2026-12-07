@@ -21,7 +21,7 @@
     @if($answered)
       <div @if($i === $correctIndex) data-pulse @endif
            class="w-full text-left rounded-xl border px-4 py-3 text-sm sm:text-base
-                  {{ $i === $correctIndex ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : ($i === $chosenIndex ? 'bg-amber-50 border-amber-300 text-amber-800' : ($done ? 'term-option-faded bg-white border-gray-200 text-zinc-300' : 'bg-white border-gray-200 text-zinc-500')) }}">
+                  {{ $i === $correctIndex ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : ($i === $chosenIndex ? 'bg-amber-50 border-amber-300 text-amber-800' : ($done ? 'term-option-faded bg-surface border-gray-200 text-zinc-300' : 'bg-surface border-gray-200 text-zinc-500')) }}">
         {{ $option?->association }}
         @unless($done && $i !== $correctIndex)
           <span class="prs-owner {{ $i === $correctIndex ? 'is-right' : '' }}">{{ $option?->name }}</span>
@@ -29,7 +29,7 @@
       </div>
     @else
       <button type="button"
-              class="term-option w-full text-left rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm sm:text-base text-zinc-900 hover:bg-zinc-50 active:bg-zinc-100 transition"
+              class="term-option w-full text-left rounded-xl border border-zinc-300 bg-surface px-4 py-3 text-sm sm:text-base text-zinc-900 hover:bg-zinc-50 active:bg-zinc-100 transition"
               hx-post="{{ route('student.persons.session.choose', $session) }}"
               hx-vals='{"choice": {{ $i }}}'
               hx-target="#terms-app" hx-swap="innerHTML"

@@ -10,6 +10,10 @@
         <meta name="description" content="@yield('description')" />
         {{-- Open Graph и т.п. — превью ссылки в мессенджерах (см. main/trial-lesson). --}}
         @stack('meta')
+        {{-- Тёмная тема — только в кабинете; маркетинговые страницы всегда светлые. --}}
+        @if(request()->routeIs('student.*'))
+            @include('partials.theme-head')
+        @endif
         <style>
 
         </style>
@@ -91,14 +95,14 @@
                    она мягче и шире). Обоснование каждого слоя — там же. */
                 .student-portal #site-header {
                     z-index: 30;
-                    border-bottom: 1.5px solid rgba(255, 255, 255, .85);
-                    background: linear-gradient(180deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .55));
+                    border-bottom: 1.5px solid rgb(var(--glass, 255 255 255) / .85);
+                    background: linear-gradient(180deg, rgb(var(--glass, 255 255 255) / .78), rgb(var(--glass, 255 255 255) / .55));
                     -webkit-backdrop-filter: blur(28px) saturate(180%);
                     backdrop-filter: blur(28px) saturate(180%);
                     box-shadow:
                         0 1px 3px rgba(0, 0, 0, .04),
-                        inset 0 1px 1px rgba(255, 255, 255, .9),
-                        inset 0 0 0 1px rgba(255, 255, 255, .3);
+                        inset 0 1px 1px rgb(var(--glass, 255 255 255) / .9),
+                        inset 0 0 0 1px rgb(var(--glass, 255 255 255) / .3);
                 }
                 #site-header-row {
                     position: relative;
@@ -178,7 +182,7 @@
                 if (!root) return;
 
                 var el = document.createElement('div');
-                el.className = 'toast-item pointer-events-auto bg-white rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.07)] px-5 py-4 w-[260px] flex flex-col items-center gap-2';
+                el.className = 'toast-item pointer-events-auto bg-surface rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.07)] px-5 py-4 w-[260px] flex flex-col items-center gap-2';
 
                 var mascot = null;
                 if (opts.icon) {

@@ -53,7 +53,7 @@
 <ol class="relative border-l border-zinc-200 ml-2 space-y-4">
     @foreach ($timeline as $e)
         <li class="ml-5">
-            <span class="absolute -left-3 flex items-center justify-center w-6 h-6 rounded-full bg-white border border-zinc-200 text-xs">{{ $e['icon'] }}</span>
+            <span class="absolute -left-3 flex items-center justify-center w-6 h-6 rounded-full bg-surface border border-zinc-200 text-xs">{{ $e['icon'] }}</span>
             <div class="text-xs text-zinc-400 tabular-nums">{{ $e['at']->format('d.m.Y H:i') }}</div>
             <div class="text-sm {{ $kindTone[$e['kind']] ?? 'text-zinc-900' }} {{ $e['kind'] === 'planned' ? 'italic' : '' }}">{{ $e['text'] }}</div>
             @if ($e['detail'])

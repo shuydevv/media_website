@@ -407,6 +407,13 @@ Route::middleware(['auth'])->group(function () {
         ->name('impersonate.leave');
 });
 
+// Выбор темы оформления — общий для ученика, куратора и админа (config/theme.php).
+Route::middleware(['auth'])->group(function () {
+    Route::post('/theme', \App\Http\Controllers\Theme\ThemeController::class)
+        ->middleware('throttle:30,1')
+        ->name('theme.update');
+});
+
 Route::middleware(['auth'])->group(function () {
     Route::get('/student/homeworks', [\App\Http\Controllers\Student\HomeworkController::class, 'index'])
         ->name('student.homeworks.index');

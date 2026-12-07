@@ -14,13 +14,13 @@
 @endphp
 <div class="absolute top-3 right-3 flex items-center gap-2">
     @if($homeworkColorClass)
-        <span class="w-8 h-8 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center {{ $homeworkColorClass }}" title="Домашка">
+        <span class="w-8 h-8 rounded-full bg-surface border border-gray-200 shadow-sm flex items-center justify-center {{ $homeworkColorClass }}" title="Домашка">
             <x-icon name="clipboard-check" class="w-4 h-4" />
         </span>
     @endif
 
     @if(!empty($lesson?->notes_link))
-        <span class="w-8 h-8 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center text-gray-700" title="Конспект">
+        <span class="w-8 h-8 rounded-full bg-surface border border-gray-200 shadow-sm flex items-center justify-center text-gray-700" title="Конспект">
             <x-icon name="file-05" class="w-4 h-4" />
         </span>
     @endif

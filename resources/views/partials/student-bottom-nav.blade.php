@@ -62,17 +62,17 @@
         display: inline-block;
         max-width: calc(100vw - 24px);
         padding: 6px 10px;
-        border: 1.5px solid rgba(255, 255, 255, .85);
+        border: 1.5px solid rgb(var(--glass, 255 255 255) / .85);
         border-radius: 24px;
-        background: linear-gradient(180deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .55));
+        background: linear-gradient(180deg, rgb(var(--glass, 255 255 255) / .78), rgb(var(--glass, 255 255 255) / .55));
         -webkit-backdrop-filter: blur(28px) saturate(180%);
         backdrop-filter: blur(28px) saturate(180%);
         box-shadow:
             0 0 0 1px rgba(0, 0, 0, .05),
             0 4px 16px rgba(0, 0, 0, .08),
-            0 0 20px rgba(255, 255, 255, .45),
-            inset 0 1px 1px rgba(255, 255, 255, .9),
-            inset 0 0 0 1px rgba(255, 255, 255, .3);
+            0 0 20px rgb(var(--glass, 255 255 255) / .45),
+            inset 0 1px 1px rgb(var(--glass, 255 255 255) / .9),
+            inset 0 0 0 1px rgb(var(--glass, 255 255 255) / .3);
         isolation: isolate;
     }
     /* Мобилке отступ снизу чуть меньше, чем ПК (20px) — обычный @media, не
@@ -90,7 +90,7 @@
         position: absolute;
         inset: 0;
         border-radius: inherit;
-        background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 40%);
+        background: linear-gradient(180deg, rgb(var(--glass, 255 255 255) / .5), rgb(var(--glass, 255 255 255) / 0) 40%);
         pointer-events: none;
         z-index: -1;
     }
@@ -116,8 +116,8 @@
         transition: color .15s ease, background-color .2s ease, transform .15s ease;
     }
     #student-bottom-nav-inner a:hover {
-        color: #b45309;
-        background: rgba(255, 255, 255, .55);
+        color: rgb(var(--c-amber-700, 180 83 9));
+        background: rgb(var(--glass, 255 255 255) / .55);
         transform: translateY(-2px);
     }
     #student-bottom-nav-inner a:active {
@@ -151,17 +151,17 @@
         bottom: 20px;
         z-index: 41;
         padding: 10px 18px;
-        background: linear-gradient(180deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .55));
+        background: linear-gradient(180deg, rgb(var(--glass, 255 255 255) / .78), rgb(var(--glass, 255 255 255) / .55));
         -webkit-backdrop-filter: blur(28px) saturate(180%);
         backdrop-filter: blur(28px) saturate(180%);
-        border: 1.5px solid rgba(255, 255, 255, .85);
+        border: 1.5px solid rgb(var(--glass, 255 255 255) / .85);
         border-radius: 9999px;
         box-shadow:
             0 0 0 1px rgba(0, 0, 0, .05),
             0 4px 16px rgba(0, 0, 0, .08),
-            0 0 20px rgba(255, 255, 255, .45),
-            inset 0 1px 1px rgba(255, 255, 255, .9),
-            inset 0 0 0 1px rgba(255, 255, 255, .3);
+            0 0 20px rgb(var(--glass, 255 255 255) / .45),
+            inset 0 1px 1px rgb(var(--glass, 255 255 255) / .9),
+            inset 0 0 0 1px rgb(var(--glass, 255 255 255) / .3);
         font-size: 13px;
         font-weight: 500;
         color: rgb(var(--c-gray-700, 55 65 81));
@@ -169,8 +169,8 @@
         transition: color .15s ease, background-color .2s ease, transform .15s ease;
     }
     #student-bottom-nav-reveal:hover {
-        color: #b45309;
-        background: linear-gradient(180deg, rgba(255, 255, 255, .85), rgba(255, 255, 255, .65));
+        color: rgb(var(--c-amber-700, 180 83 9));
+        background: linear-gradient(180deg, rgb(var(--glass, 255 255 255) / .85), rgb(var(--glass, 255 255 255) / .65));
         transform: translateY(-2px);
     }
     #student-bottom-nav-reveal.is-visible {

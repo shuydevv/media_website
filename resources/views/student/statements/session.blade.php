@@ -27,64 +27,64 @@
 
 @push('page-scripts')
 <style>
-  .st { max-width: 640px; margin: 0 auto; padding: 16px 16px 40px; color: #18181b; }
+  .st { max-width: 640px; margin: 0 auto; padding: 16px 16px 40px; color: rgb(var(--d-gray-900, 24 24 27)); }
   .st-top { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-  .st-progress { flex: 1; height: 8px; border-radius: 99px; background: #e4e4e7; overflow: hidden; }
-  .st-progress-bar { height: 100%; width: 0; background: #2563eb; border-radius: 99px; }
-  .st-count { display: inline-block; font-size: 14px; color: #71717a; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .st-note { padding: 16px; text-align: center; color: #71717a; }
+  .st-progress { flex: 1; height: 8px; border-radius: 99px; background: rgb(var(--d-gray-200, 228 228 231)); overflow: hidden; }
+  .st-progress-bar { height: 100%; width: 0; background: rgb(var(--d-blue-600, 37 99 235)); border-radius: 99px; }
+  .st-count { display: inline-block; font-size: 14px; color: rgb(var(--d-gray-500, 113 113 122)); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .st-note { padding: 16px; text-align: center; color: rgb(var(--d-gray-500, 113 113 122)); }
 
   .st-speaker { display: flex; align-items: flex-end; gap: 10px; margin-bottom: 10px; }
   .st-avatar { width: 64px; height: 64px; flex: none; object-fit: contain; }
   .st-avatar-emoji { width: 64px; height: 64px; flex: none; font-size: 44px; line-height: 64px; text-align: center; }
-  .st-bubble { position: relative; background: #fff; border: 1px solid #e4e4e7; border-radius: 16px 16px 16px 4px; padding: 8px 12px; font-size: 14px; color: #3f3f46; box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
+  .st-bubble { position: relative; background: #fff; border: 1px solid rgb(var(--d-gray-200, 228 228 231)); border-radius: 16px 16px 16px 4px; padding: 8px 12px; font-size: 14px; color: rgb(var(--d-gray-700, 63 63 70)); box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
   .st-bubble b { display: block; font-size: 12px; font-weight: 600; margin-bottom: 2px; }
 
-  .st-card { position: relative; background: #fff; border: 1px solid #e4e4e7; border-radius: 20px; padding: 20px; box-shadow: 0 6px 24px rgba(37, 99, 235, .08); touch-action: pan-y; user-select: none; overflow: hidden; transition: border-color .3s, background-color .3s; }
+  .st-card { position: relative; background: #fff; border: 1px solid rgb(var(--d-gray-200, 228 228 231)); border-radius: 20px; padding: 20px; box-shadow: 0 6px 24px rgba(37, 99, 235, .08); touch-action: pan-y; user-select: none; overflow: hidden; transition: border-color .3s, background-color .3s; }
   /* transform и высоту карточки двигает GSAP — CSS-переходов на них нет, иначе дёргается. */
   .st-card.dragging { transition: none; cursor: grabbing; }
-  .st-card.is-right { border-color: #86efac; background: #f0fdf4; }
-  .st-card.is-wrong { border-color: #fcd34d; background: #fffbeb; }
-  .st-about { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #a1a1aa; margin-bottom: 8px; }
+  .st-card.is-right { border-color: rgb(var(--d-green-300, 134 239 172)); background: rgb(var(--d-green-50, 240 253 244)); }
+  .st-card.is-wrong { border-color: rgb(var(--d-amber-300, 252 211 77)); background: rgb(var(--d-amber-50, 255 251 235)); }
+  .st-about { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: rgb(var(--d-gray-400, 161 161 170)); margin-bottom: 8px; }
   .st-text { font-size: 19px; line-height: 1.45; }
   .st-hint { position: absolute; top: 14px; padding: 2px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; opacity: 0; }
-  .st-hint.yes { right: 14px; background: #dcfce7; color: #15803d; }
-  .st-hint.no { left: 14px; background: #fee2e2; color: #b91c1c; }
+  .st-hint.yes { right: 14px; background: rgb(var(--d-green-100, 220 252 231)); color: rgb(var(--d-green-700, 21 128 61)); }
+  .st-hint.no { left: 14px; background: rgb(var(--d-red-100, 254 226 226)); color: rgb(var(--d-red-700, 185 28 28)); }
 
   .st-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
   /* Вид кнопок — «игровой», общий для тренажёров: partials/game-buttons. Здесь — только размер. */
   .st-btn { min-height: 52px; padding: 10px 16px; }
   .st-btn-main { width: 100%; }
   .st-btn-ghost { width: 100%; }
-  .st-skip { display: block; margin: 10px auto 0; background: none; border: 0; color: #71717a; font-size: 15px; padding: 8px 12px; cursor: pointer; }
-  .st-skip:hover { color: #18181b; }
+  .st-skip { display: block; margin: 10px auto 0; background: none; border: 0; color: rgb(var(--d-gray-500, 113 113 122)); font-size: 15px; padding: 8px 12px; cursor: pointer; }
+  .st-skip:hover { color: rgb(var(--d-gray-900, 24 24 27)); }
   /* Выбранный ответ — заливка цветом кнопки (вместо наклона карточки). */
-  .st-btn-yes.is-chosen { background: #16a34a; border-color: #16a34a; color: #fff; }
-  .st-btn-no.is-chosen { background: #dc2626; border-color: #dc2626; color: #fff; }
-  .st-skip.is-chosen { color: #18181b; font-weight: 600; }
+  .st-btn-yes.is-chosen { background: rgb(var(--d-green-600, 22 163 74)); border-color: rgb(var(--d-green-600, 22 163 74)); color: #fff; }
+  .st-btn-no.is-chosen { background: rgb(var(--d-red-600, 220 38 38)); border-color: rgb(var(--d-red-600, 220 38 38)); color: #fff; }
+  .st-skip.is-chosen { color: rgb(var(--d-gray-900, 24 24 27)); font-weight: 600; }
   .st-btn.is-chosen:disabled, .st-skip.is-chosen:disabled { opacity: 1; }
-  .st-keys { margin-top: 10px; text-align: center; font-size: 12px; color: #a1a1aa; }
-  .st-keys kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border: 1px solid #d4d4d8; border-bottom-width: 2px; border-radius: 6px; background: #fff; font-family: inherit; color: #52525b; }
+  .st-keys { margin-top: 10px; text-align: center; font-size: 12px; color: rgb(var(--d-gray-400, 161 161 170)); }
+  .st-keys kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border: 1px solid rgb(var(--d-gray-300, 212 212 216)); border-bottom-width: 2px; border-radius: 6px; background: #fff; font-family: inherit; color: rgb(var(--d-gray-600, 82 82 91)); }
   @media (hover: none) { .st-keys { display: none; } }
 
   .st-verdict { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-weight: 600; }
   .st-verdict-icon { display: inline-block; }
-  .st-verdict.ok { color: #15803d; }
-  .st-verdict.bad { color: #b45309; }
-  .st-explain { margin-top: 10px; font-size: 15px; line-height: 1.5; color: #3f3f46; white-space: pre-wrap; }
-  .st-correction { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #eff6ff; color: #1e3a8a; font-size: 15px; }
+  .st-verdict.ok { color: rgb(var(--d-green-700, 21 128 61)); }
+  .st-verdict.bad { color: rgb(var(--d-amber-700, 180 83 9)); }
+  .st-explain { margin-top: 10px; font-size: 15px; line-height: 1.5; color: rgb(var(--d-gray-700, 63 63 70)); white-space: pre-wrap; }
+  .st-correction { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgb(var(--d-blue-50, 239 246 255)); color: rgb(var(--d-blue-900, 30 58 138)); font-size: 15px; }
   .st-correction b { display: block; font-size: 12px; margin-bottom: 2px; }
   .st-shark { display: flex; align-items: flex-end; gap: 10px; margin-top: 14px; }
   .st-shark img { width: 56px; height: 56px; object-fit: contain; flex: none; }
   /* Серия верных ответов — оранжево-красная плашка с бликом. */
-  .st-combo { position: relative; overflow: hidden; display: table; margin-top: 6px; padding: 3px 11px; border-radius: 99px; background: linear-gradient(90deg, #f97316, #ef4444); color: #fff; font-size: 13px; font-weight: 600; }
+  .st-combo { position: relative; overflow: hidden; display: table; margin-top: 6px; padding: 3px 11px; border-radius: 99px; background: linear-gradient(90deg, rgb(var(--d-orange-500, 249 115 22)), rgb(var(--d-red-500, 239 68 68))); color: #fff; font-size: 13px; font-weight: 600; }
   .st-combo span { position: relative; }
   .st-combo-shine { position: absolute; top: 0; left: 0; width: 40%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); transform: translateX(-120%) skewX(-20deg); pointer-events: none; }
   /* Маскот с репликой слева, «Дальше» — справа в той же строке. */
   .st-after { display: flex; align-items: flex-end; gap: 12px; margin-top: 14px; }
   .st-after .st-shark { flex: 1; min-width: 0; margin-top: 0; }
   .st-next { flex: none; width: auto; min-width: 150px; padding: 0 28px; }
-  .st-report { display: block; margin: 12px auto 0; background: none; border: 0; color: #a1a1aa; font-size: 13px; cursor: pointer; text-decoration: underline; }
+  .st-report { display: block; margin: 12px auto 0; background: none; border: 0; color: rgb(var(--d-gray-400, 161 161 170)); font-size: 13px; cursor: pointer; text-decoration: underline; }
 
   /* Итог — «стекло»: полупрозрачная заливка, лёгкое размытие узора под ним,
      светлая обводка и блик сверху (автор: сплошной белый хуже, без заливки — пусто). */
@@ -101,37 +101,37 @@
   .st-result-who img { width: 88px; height: 88px; object-fit: contain; flex: none; }
   .st-result-who .st-bubble { max-width: 320px; text-align: left; margin-bottom: 14px; }
   .st-corm-plus, .st-corm { justify-content: center; }
-  .st-result-tag { display: inline-block; margin-bottom: 10px; padding: 3px 12px; border-radius: 99px; background: #f4f4f5; color: #52525b; font-size: 13px; font-weight: 600; }
+  .st-result-tag { display: inline-block; margin-bottom: 10px; padding: 3px 12px; border-radius: 99px; background: rgb(var(--d-gray-100, 244 244 245)); color: rgb(var(--d-gray-600, 82 82 91)); font-size: 13px; font-weight: 600; }
   .st-ring { position: relative; width: 168px; height: 168px; margin: 10px auto 4px; }
   .st-ring svg { width: 100%; height: 100%; display: block; }
-  .st-ring-track { fill: none; stroke: #e4e4e7; stroke-width: 8; }
+  .st-ring-track { fill: none; stroke: rgb(var(--d-gray-200, 228 228 231)); stroke-width: 8; }
   .st-ring-fill { fill: none; stroke-width: 8; stroke-linecap: round; }
   .st-ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   /* Счёт: верные — крупно, «/ 15» — мельче и серым, иначе «14 / 15» не влезало в кольцо. */
   .st-score { display: flex; align-items: baseline; gap: 3px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .st-score-n { font-size: 40px; letter-spacing: -0.02em; }
-  .st-score-of { font-size: 18px; color: #a1a1aa; font-weight: 600; }
-  .st-ring-label { font-size: 12px; color: #71717a; margin-top: 2px; }
-  .st-corm { margin-top: 4px; color: #52525b; }
-  .st-corm-note { font-size: 14px; color: #71717a; }
-  .st-corm-plus { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 99px; background: #fff7ed; color: #c2410c; font-weight: 600; }
+  .st-score-of { font-size: 18px; color: rgb(var(--d-gray-400, 161 161 170)); font-weight: 600; }
+  .st-ring-label { font-size: 12px; color: rgb(var(--d-gray-500, 113 113 122)); margin-top: 2px; }
+  .st-corm { margin-top: 4px; color: rgb(var(--d-gray-600, 82 82 91)); }
+  .st-corm-note { font-size: 14px; color: rgb(var(--d-gray-500, 113 113 122)); }
+  .st-corm-plus { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 99px; background: rgb(var(--d-orange-50, 255 247 237)); color: rgb(var(--d-orange-700, 194 65 12)); font-weight: 600; }
   .st-corm-plus img { width: 20px; height: 20px; }
-  .st-section { background: #fff; border: 1px solid #e4e4e7; border-radius: 16px; padding: 14px 16px; margin-top: 12px; }
-  .st-section h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: #a1a1aa; margin-bottom: 8px; font-weight: 600; }
-  .st-section-note { margin: -4px 0 4px; font-size: 13px; color: #71717a; }
+  .st-section { background: #fff; border: 1px solid rgb(var(--d-gray-200, 228 228 231)); border-radius: 16px; padding: 14px 16px; margin-top: 12px; }
+  .st-section h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: rgb(var(--d-gray-400, 161 161 170)); margin-bottom: 8px; font-weight: 600; }
+  .st-section-note { margin: -4px 0 4px; font-size: 13px; color: rgb(var(--d-gray-500, 113 113 122)); }
   /* Строка раздела: эмодзи, название, полоска на всю свободную ширину, счёт, статус. */
   .st-row { display: flex; align-items: center; gap: 10px; font-size: 14px; margin: 8px 0; }
   .st-row-emoji { flex: none; width: 22px; text-align: center; font-size: 17px; }
   .st-row-title { flex: none; min-width: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .st-meter { flex: 1; min-width: 40px; height: 8px; border-radius: 99px; background: #e4e4e7; overflow: hidden; }
-  .st-meter i { display: block; height: 100%; border-radius: 99px; background: #2563eb; }
-  .st-row-count { flex: none; width: 34px; text-align: right; color: #52525b; font-variant-numeric: tabular-nums; }
+  .st-meter { flex: 1; min-width: 40px; height: 8px; border-radius: 99px; background: rgb(var(--d-gray-200, 228 228 231)); overflow: hidden; }
+  .st-meter i { display: block; height: 100%; border-radius: 99px; background: rgb(var(--d-blue-600, 37 99 235)); }
+  .st-row-count { flex: none; width: 34px; text-align: right; color: rgb(var(--d-gray-600, 82 82 91)); font-variant-numeric: tabular-nums; }
   .st-row-status { flex: none; width: 20px; text-align: center; }
-  .st-mistake { padding: 10px 0; border-top: 1px solid #f4f4f5; }
+  .st-mistake { padding: 10px 0; border-top: 1px solid rgb(var(--d-gray-100, 244 244 245)); }
   .st-mistake:first-of-type { border-top: 0; }
   .st-mistake .t { font-size: 15px; }
   .st-mistake .v { font-size: 13px; font-weight: 600; margin-top: 4px; }
-  .st-mistake .e { font-size: 14px; color: #52525b; margin-top: 2px; white-space: pre-wrap; }
+  .st-mistake .e { font-size: 14px; color: rgb(var(--d-gray-600, 82 82 91)); margin-top: 2px; white-space: pre-wrap; }
   .st-actions { display: grid; gap: 10px; margin-top: 16px; }
   /* ПК — кнопки итога в один ряд, телефон — столбиком. */
   @media (min-width: 640px) { .st-actions { grid-auto-flow: column; grid-auto-columns: 1fr; } }

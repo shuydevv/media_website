@@ -11,7 +11,7 @@
 @php
   $result = $current['result'];
   $answered = $result !== null;
-  $hintButton = 'inline-flex items-center gap-2 rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm text-zinc-800 hover:bg-zinc-50 transition';
+  $hintButton = 'inline-flex items-center gap-2 rounded-xl border border-zinc-300 bg-surface px-4 py-2.5 text-sm text-zinc-800 hover:bg-zinc-50 transition';
   $question = match (true) {
       $item->isReign() && $item->year_end === null => 'С какого года правит?',
       $item->isReign() => 'Годы правления?',
@@ -57,7 +57,7 @@
           @if($splitAt !== null && $i === $splitAt)
             {!! $dash !!}
           @endif
-          <span class="{{ $cellClass }} {{ isset($revealed[$i]) ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-white border-zinc-300 text-zinc-900' }}">{{ $revealed[$i] ?? '' }}</span>
+          <span class="{{ $cellClass }} {{ isset($revealed[$i]) ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-surface border-zinc-300 text-zinc-900' }}">{{ $revealed[$i] ?? '' }}</span>
         @endfor
       </div>
       <div id="term-a-input" contenteditable="true" role="textbox" inputmode="numeric" enterkeyhint="done"

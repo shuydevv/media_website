@@ -31,7 +31,7 @@
             <x-ui.input type="search" placeholder="Найти по названию…" wrap="mb-3" aria-label="Найти по названию" data-simple-filter />
         @endif
 
-        <div class="rounded-2xl border border-gray-200 bg-white overflow-hidden divide-y divide-zinc-100" data-simple-list>
+        <div class="rounded-2xl border border-gray-200 bg-surface overflow-hidden divide-y divide-zinc-100" data-simple-list>
             @foreach ($items as $item)
                 <a href="{{ route($showRoute, $item) }}" class="flex items-center gap-3 px-4 py-3 min-h-12 hover:bg-zinc-50 transition" data-simple-row>
                     <span class="w-10 shrink-0 text-xs text-zinc-400">#{{ $item->id }}</span>

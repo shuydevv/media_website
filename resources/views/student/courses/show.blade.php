@@ -13,7 +13,7 @@
 <style>
     .course-hero-divider {
         border-width: 1px;
-        border-color: #bfdbfe;
+        border-color: rgb(var(--d-blue-200, 191 219 254));
         margin-top: 10px;
         margin-bottom: 28px;
     }
@@ -95,7 +95,7 @@
                 </div>
               @endif
 
-              <h2 class="absolute top-3 left-3 bg-white/60 px-3 py-1 rounded-2xl text-xs md:text-base font-medium text-blue-900 mb-3"><x-icon name="arrow-narrow-right" class="inline-block md:mr-2 mr-1 w-4 h-4" />Следующее занятие</h2>
+              <h2 class="absolute top-3 left-3 bg-surface/60 px-3 py-1 rounded-2xl text-xs md:text-base font-medium text-blue-900 mb-3"><x-icon name="arrow-narrow-right" class="inline-block md:mr-2 mr-1 w-4 h-4" />Следующее занятие</h2>
 
               @include('student.partials.lesson-image-badges', ['lesson' => $lesson, 'homeworkColor' => $s->_homeworkColor])
             </div>
@@ -130,7 +130,7 @@
                  и если бы иконка была внутри, она бы стиралась при первом же
                  тике. --}}
             @if($s->_start)
-              <div class="inline-flex items-center gap-1.5 bg-white/70 rounded-full pl-2.5 pr-3 py-1 text-sm md:text-base font-medium text-blue-900">
+              <div class="inline-flex items-center gap-1.5 bg-surface/70 rounded-full pl-2.5 pr-3 py-1 text-sm md:text-base font-medium text-blue-900">
                 <x-icon name="clock" class="w-4 h-4 shrink-0" />
                 <span id="next-session-countdown" data-start="{{ $s->_start->toIso8601String() }}"></span>
               </div>

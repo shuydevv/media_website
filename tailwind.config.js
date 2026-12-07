@@ -1,3 +1,88 @@
+/**
+ * Тёмная тема (кабинеты ученика, куратора, админка) — на CSS-переменных,
+ * а не на dark:-вариантах у каждого класса: один и тот же bg-blue-50 светлый
+ * днём и тёмно-синий ночью, новые экраны получают тёмную тему бесплатно.
+ *
+ * Как устроено:
+ *  - каждая цветовая шкала ниже — 'rgb(var(--c-blue-50, <светлое>) / α)':
+ *    без переменной это ровно прежний цвет (маркетинговый сайт не меняется);
+ *  - плагин themeDarkVars в конце файла выпускает тёмные значения переменных
+ *    под html.theme-dark .student-portal / .admin-portal / .mentor-portal —
+ *    они считаются из тех же светлых шкал (darkRamp), руками не пишутся;
+ *  - класс theme-dark на <html> ставит partials/theme-head до отрисовки;
+ *  - белый (bg-white) не переопределяется — text-white на кнопках обязан
+ *    остаться белым; для фона карточек есть токен surface (bg-surface).
+ * Серые (gray/zinc) — своя тёмно-синяя шкала в app.css, не вычисляемая.
+ */
+const twColors = require('tailwindcss/colors');
+const plugin = require('tailwindcss/plugin');
+
+// Фон карточек в тёмной теме — тинты смешиваются с ним, а не с чёрным:
+// «светлая плашка» на тёмной карточке должна быть чуть цветнее карточки.
+const DARK_SURFACE = '#13243A';
+
+const hexToRgb = (hex) => {
+  const h = hex.replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+const mix = (a, b, t) => hexToRgb(a).map((v, i) => Math.round(v * t + hexToRgb(b)[i] * (1 - t)));
+const rgbStr = (rgb) => rgb.join(' ');
+
+// Тёмная версия шкалы. Светлые ступени (заливки) становятся тёмными
+// подкрашенными, тёмные ступени (текст) — светлыми, середина (кнопки) почти
+// не меняется. 600 → 500: синий текст ссылок на тёмном фоне иначе тусклый,
+// а белый текст на 500 всё ещё читается.
+const TINT = { 50: 0.16, 100: 0.22, 200: 0.32, 300: 0.48 };
+const MIRROR = { 600: 500, 650: 450, 700: 400, 800: 300, 900: 200, 950: 100 };
+function darkRamp(ramp) {
+  const out = {};
+  const base = ramp[500];
+  for (const [k, hex] of Object.entries(ramp)) {
+    if (typeof hex !== 'string' || !hex.startsWith('#')) continue;
+    if (TINT[k] !== undefined) out[k] = rgbStr(mix(base, DARK_SURFACE, TINT[k]));
+    else if (MIRROR[k] !== undefined && ramp[MIRROR[k]]) out[k] = rgbStr(hexToRgb(ramp[MIRROR[k]]));
+    else out[k] = rgbStr(hexToRgb(hex));
+  }
+  return out;
+}
+
+const varRamp = (name, ramp) => Object.fromEntries(Object.entries(ramp).map(([k, v]) => [
+  k,
+  typeof v === 'string' && v.startsWith('#')
+    ? `rgb(var(--c-${name}-${k}, ${rgbStr(hexToRgb(v))}) / <alpha-value>)`
+    : v,
+]));
+
+// Шкалы, которые реально встречаются в кабинетах (подсчёт 07.12.2026).
+// Новая шкала в кабинете — добавить сюда, иначе ночью она останется дневной.
+const THEMED_TW = ['red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan',
+  'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink', 'rose', 'slate', 'stone'];
+
+const darkVars = {};
+function themeColors(custom) {
+  const out = {};
+  for (const name of THEMED_TW) {
+    const ramp = Object.fromEntries(Object.entries(twColors[name]).filter(([, v]) => v.startsWith('#')));
+    out[name] = varRamp(name, ramp);
+    for (const [k, v] of Object.entries(darkRamp(ramp))) darkVars[`--c-${name}-${k}`] = v;
+  }
+  for (const [name, ramp] of Object.entries(custom)) {
+    out[name] = varRamp(name, ramp);
+    if (name.startsWith('apple-')) {
+      for (const [k, v] of Object.entries(darkRamp(ramp))) darkVars[`--c-${name}-${k}`] = v;
+    }
+  }
+  // Поверхности: днём белые, ночью — тёмно-синие (значения — app.css).
+  out.surface = {
+    DEFAULT: 'rgb(var(--c-surface, 255 255 255) / <alpha-value>)',
+    2: 'rgb(var(--c-surface-2, 248 250 252) / <alpha-value>)',
+  };
+  return out;
+}
+
+const DARK_SCOPES = 'html.theme-dark .student-portal, html.theme-dark .admin-portal, html.theme-dark .mentor-portal';
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
@@ -18,7 +103,7 @@ module.exports = {
       // saturation (см. /admin/design-system — раздел "Цветовая палитра").
       // Роль каждого цвета в интерфейсе — тоже там, не в самом токене:
       // палитра описывает ЦВЕТ, а не то, где он используется.
-      colors: {
+      colors: themeColors({
         // gray/zinc — через CSS-переменные: без переменной это ровно
         // стандартные значения Tailwind (fallback в var), а в кабинете
         // ученика (.student-portal в app.css) переменные переопределены на
@@ -81,9 +166,20 @@ module.exports = {
           50: '#F3F3FC', 100: '#E3E2F8', 200: '#C2C1F0', 300: '#9694E5', 400: '#6967DA',
           500: '#5856D6', 600: '#3C3AD4', 700: '#2927BE', 800: '#1A1967', 900: '#100F3E',
         },
-      },
+      }),
     },
   },
-  plugins: [],
+  plugins: [
+    // --d-* — те же тёмные значения, но объявлены ТОЛЬКО в тёмной теме:
+    // ими пишутся цвета в <style> экранов (tools/theme/tokenize_colors.py),
+    // rgb(var(--d-gray-200, 220 234 243)) — днём ровно исходный цвет, ночью токен.
+    plugin(({ addBase }) => addBase({ [DARK_SCOPES]: {
+      ...darkVars,
+      ...Object.fromEntries(
+        [...Object.keys(darkVars), ...[50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((k) => `--c-gray-${k}`), '--c-surface', '--c-surface-2']
+          .map((v) => [v.replace('--c-', '--d-'), `var(${v})`])
+      ),
+    } })),
+  ],
 }
 

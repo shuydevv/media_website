@@ -7,7 +7,7 @@
   // 'UTC'/пусто/чужой пояс в базе — показываем Москву (UserTimezone::normalize)
   $tzSelected = old('timezone', \App\Support\UserTimezone::normalize($selected ?? null));
 @endphp
-<select name="timezone" id="{{ $tzSelectId }}" class="{{ $class ?? 'mt-1 w-full border rounded-lg px-3 py-2 input-focus bg-white' }}">
+<select name="timezone" id="{{ $tzSelectId }}" class="{{ $class ?? 'mt-1 w-full border rounded-lg px-3 py-2 input-focus bg-surface' }}">
   @foreach (\App\Support\UserTimezone::ids() as $tzId)
     <option value="{{ $tzId }}" @selected($tzSelected === $tzId)>{{ \App\Support\UserTimezone::label($tzId) }}</option>
   @endforeach

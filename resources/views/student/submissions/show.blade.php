@@ -417,7 +417,7 @@
     {{-- Верно решённые свёрнуты: ученику на этой странице нужны прежде всего ошибки. --}}
     <div id="task-{{ $tid }}" data-task-card data-status="{{ $status }}"
          class="scroll-mt-6 mb-3 {{ $defaultFilter === 'errors' && !$isError ? 'hidden' : '' }}">
-      <details class="group rounded-2xl border border-gray-200 bg-white card-surface" @if($status !== 'ok') open @endif>
+      <details class="group rounded-2xl border border-gray-200 bg-surface card-surface" @if($status !== 'ok') open @endif>
         <summary class="flex items-center justify-between gap-3 cursor-pointer list-none p-4 sm:px-5 [&::-webkit-details-marker]:hidden">
           <span class="flex items-center gap-2 min-w-0">
             <x-icon name="chevron-right" class="w-4 h-4 text-zinc-400 shrink-0 transition-transform group-open:rotate-90" />
@@ -670,7 +670,7 @@
         <div class="text-xs text-zinc-500 mb-2">Правильный ответ</div>
         <div class="flex flex-wrap gap-2">
           @foreach($corrChars as $ch)
-            <div class="{{ $boxClass }} border-zinc-300 bg-white text-zinc-900">{{ mb_strtoupper($ch) }}</div>
+            <div class="{{ $boxClass }} border-zinc-300 bg-surface text-zinc-900">{{ mb_strtoupper($ch) }}</div>
           @endforeach
         </div>
       </div>
@@ -737,7 +737,7 @@
   (function () {
     // Фильтр разбора «С ошибками / Все» и переход к заданию по плитке.
     // Классы активной/неактивной вкладки — те же, что в x-ui.tab.
-    var ACTIVE = ['bg-white', 'text-zinc-900', 'shadow-sm', 'font-medium'];
+    var ACTIVE = ['bg-surface', 'text-zinc-900', 'shadow-sm', 'font-medium'];
     var IDLE = ['text-zinc-500', 'hover:text-zinc-900'];
 
     function applyFilter(filter) {

@@ -45,7 +45,7 @@
   @endif
 
   @if($passage)
-    <details class="mb-4 rounded-2xl border border-gray-200 bg-white p-4">
+    <details class="mb-4 rounded-2xl border border-gray-200 bg-surface p-4">
       <summary class="cursor-pointer font-semibold text-blue-700">Текст</summary>
       <div class="mt-3 whitespace-pre-line leading-relaxed">{{ $passage }}</div>
     </details>
@@ -55,7 +55,7 @@
     @csrf
     @method('PUT')
     @foreach($tasks as $task)
-      <section class="mb-4 rounded-2xl border border-gray-200 bg-white p-4">
+      <section class="mb-4 rounded-2xl border border-gray-200 bg-surface p-4">
         <div class="text-sm font-semibold text-blue-700 mb-1">№ {{ (int) $task->number }} · макс. {{ $task->max_score }}</div>
         <div class="whitespace-pre-line leading-relaxed">{{ $task->question_text }}</div>
         @if($task->image_path)

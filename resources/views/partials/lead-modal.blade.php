@@ -15,8 +15,8 @@
   <div id="lead-overlay" class="fixed inset-0 z-[9998] bg-black opacity-0 transition-opacity duration-200 pointer-events-none"></div>
 
   <div class="relative z-[9999] w-full h-full flex items-center justify-center p-4">
-    <div data-card class="relative w-full max-w-md bg-white rounded-2xl shadow-2xl ring-1 ring-black/5 opacity-0 translate-y-4 transition duration-200">
-      <button type="button" class="absolute -top-3 -right-3 bg-white shadow-md border rounded-full w-9 h-9 grid place-items-center hover:scale-105 transition"
+    <div data-card class="relative w-full max-w-md bg-surface rounded-2xl shadow-2xl ring-1 ring-black/5 opacity-0 translate-y-4 transition duration-200">
+      <button type="button" class="absolute -top-3 -right-3 bg-surface shadow-md border rounded-full w-9 h-9 grid place-items-center hover:scale-105 transition"
               aria-label="Закрыть" data-close>✕</button>
 
       <form action="{{ route('site-lead.store') }}" method="POST" class="p-6 space-y-4" novalidate>

@@ -117,7 +117,7 @@
     .mock-card {
         display: block;
         border-radius: 1rem;
-        background: #fff;
+        background: rgb(var(--d-surface, 255 255 255));
         border: 1px solid rgb(var(--c-zinc-200, 228 228 231));
         padding: 1.25rem;
     }
@@ -197,7 +197,7 @@
     .mock-cta {
         font-size: .875rem;
         font-weight: 500;
-        color: #2927BE;
+        color: rgb(var(--d-apple-indigo-700, 41 39 190));
         white-space: nowrap;
     }
 </style>

@@ -9,7 +9,7 @@
 <div class="max-w-6xl mx-auto px-3 sm:px-4 py-5 sm:py-6">
   <x-ui.page-header :title="$eras[$item->era] ?? 'Дата'" :back="route('student.dates.index')" backLabel="К тренажёру" />
 
-  <div class="rounded-2xl border border-gray-200 bg-white card-surface p-4 sm:p-6">
+  <div class="rounded-2xl border border-gray-200 bg-surface card-surface p-4 sm:p-6">
     @include('student.dates.partials.item-card', ['item' => $item])
 
     <div class="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between gap-3 text-sm text-zinc-500">
