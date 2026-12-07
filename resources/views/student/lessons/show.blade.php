@@ -11,10 +11,6 @@
     <p class="mt-2 mb-6 md:mb-12 text-zinc-700 text-sm md:text-lg">{{ $lesson->description }}</p>
   @endif
 
-  @if ($lesson->recording_link || $lesson->meet_link || $lesson->short_class)
-    @include('partials.video-dim-toggle')
-  @endif
-
   @if ($lesson->recording_link)
   <div class="inline-block py-2 px-4 md:py-4 md:px-5 rounded-2xl text-base md:text-xl mb-4 bg-blue-50 border border-blue-200 text-blue-900"><x-icon name="video-recorder" class="inline-block relative bottom-0.5 mr-2 w-5 h-5" />Запись трансляции</div>
   @if ($chatReplay)

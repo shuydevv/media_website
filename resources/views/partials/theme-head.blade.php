@@ -31,17 +31,26 @@
             return cfg.from > cfg.to ? (h >= cfg.from || h < cfg.to) : (h >= cfg.from && h < cfg.to);
         }
 
-        // Приглушение видео ночью (страница урока, partials/video-dim-toggle):
-        // по умолчанию включено, выбор — в браузере. Класс ставится и днём,
-        // но действует только вместе с theme-dark (app.css).
+        // Приглушение видео ночью: 0–40 %, по умолчанию 15. Выбор — ползунок
+        // в настройках чата урока (public/js/live-chat.js), хранится в браузере.
+        // Переменная --video-dim ставится и днём, но действует только вместе
+        // с theme-dark (app.css).
+        var VIDEO_DIM_DEFAULT = 15, VIDEO_DIM_MAX = 40;
         function videoDim() {
-            try { return localStorage.getItem('pt-video-dim') !== '0'; } catch (e) { return true; }
+            var v = null;
+            try { v = localStorage.getItem('pt-video-dim'); } catch (e) {}
+            if (v === null || v === '1') return VIDEO_DIM_DEFAULT;   // '1' — прежний «вкл»
+            v = parseInt(v, 10);
+            return isNaN(v) ? VIDEO_DIM_DEFAULT : Math.max(0, Math.min(VIDEO_DIM_MAX, v));
+        }
+        function applyVideoDim(pct) {
+            root.style.setProperty('--video-dim', String(pct / 100));
         }
 
         function apply() {
             var dark = isDark();
             root.classList.toggle('theme-dark', dark);
-            root.classList.toggle('video-dim', videoDim());
+            applyVideoDim(videoDim());
             var meta = document.querySelector('meta[name="theme-color"]');
             if (meta) meta.setAttribute('content', dark ? '#0F1114' : '#F6FCFF');
             document.dispatchEvent(new CustomEvent('pt:theme', { detail: { dark: dark, choice: cfg.choice } }));
@@ -51,9 +60,11 @@
             choice: function () { return cfg.choice; },
             isDark: isDark,
             videoDim: videoDim,
-            setVideoDim: function (on) {
-                try { localStorage.setItem('pt-video-dim', on ? '1' : '0'); } catch (e) {}
-                root.classList.toggle('video-dim', on);
+            videoDimMax: VIDEO_DIM_MAX,
+            setVideoDim: function (pct) {
+                pct = Math.max(0, Math.min(VIDEO_DIM_MAX, Math.round(pct)));
+                try { localStorage.setItem('pt-video-dim', String(pct)); } catch (e) {}
+                applyVideoDim(pct);
             },
             set: function (choice) {
                 cfg.choice = choice;

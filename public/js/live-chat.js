@@ -183,6 +183,29 @@
         sizes.append(b);
       });
       menu.append(sizes);
+      // Приглушение видео — только ночью (тёмная тема) и только рядом с
+      // плеером урока; значение хранит тема сайта (partials/theme-head).
+      if (window.ptTheme && document.documentElement.classList.contains('theme-dark')
+          && document.querySelector('iframe[data-kinescope-id]')) {
+        const dimHead = el('div', 'lc-set-label lc-dim-head');
+        const dimVal = el('span', 'lc-dim-val');
+        dimHead.append(document.createTextNode('Приглушить видео'), dimVal);
+        const dim = document.createElement('input');
+        dim.type = 'range';
+        dim.className = 'lc-dim';
+        dim.min = '0';
+        dim.max = String(window.ptTheme.videoDimMax || 40);
+        dim.step = '5';
+        dim.setAttribute('aria-label', 'Приглушить видео, процентов');
+        const showDim = () => {
+          dimVal.textContent = dim.value === '0' ? 'выкл' : dim.value + '%';
+          dim.style.setProperty('--fill', (dim.value / dim.max * 100) + '%');
+        };
+        dim.value = String(window.ptTheme.videoDim());
+        showDim();
+        dim.addEventListener('input', () => { window.ptTheme.setVideoDim(Number(dim.value)); showDim(); });
+        menu.append(dimHead, dim);
+      }
       popRoot().append(menu);
       placeMenu(menu, gearBtn);
       armMenu(menu, gearBtn);

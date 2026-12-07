@@ -325,11 +325,11 @@ html.theme-dark :is(.student-portal, .admin-portal, .mentor-portal)
 }
 
 /* Видео ночью: эфир и записи из Kinescope — светлая картинка в чужом iframe,
-   её содержимое не перекрасить, только приглушить целиком. 15% — предел,
-   дальше лицо и слайды становятся «грязными». Выключается переключателем
-   на странице урока (partials/video-dim-toggle, класс video-dim на <html>). */
-html.theme-dark.video-dim .student-portal iframe[data-kinescope-id] {
-    filter: brightness(.85);
+   её содержимое не перекрасить, только приглушить целиком. Насколько —
+   --video-dim на <html> (0–0.4, по умолчанию 0.15; ползунок «Приглушить
+   видео» в настройках чата, см. partials/theme-head). */
+html.theme-dark .student-portal iframe[data-kinescope-id] {
+    filter: brightness(calc(1 - var(--video-dim, .15)));
 }
 
 /* Картинки из заданий и материалов (схемы, сканы с белым полем) не

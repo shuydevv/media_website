@@ -93,6 +93,7 @@ SURFACE_PROPS = ('background', 'border')
 
 
 DECL = re.compile(r'(?<![\w-])(-{0,2}[a-z][a-z-]*)\s*:\s*([^;{}]*)')
+RGBA = re.compile(r'rgba\((\d{1,3}), ?(\d{1,3}), ?(\d{1,3}), ?(0?\.\d+|1)\)')
 WHITE_RGBA = re.compile(r'rgba\(255, ?255, ?255, ?(0?\.\d+|1)\)')
 
 
@@ -112,6 +113,21 @@ def convert_value(prop, value, pal, misses):
         return f'rgb(var(--d-{name}, {" ".join(map(str, rgb))}))'
 
     value = HEX.sub(repl, value)
+
+    def repl_rgba(mo):
+        rgb = tuple(int(mo.group(i)) for i in (1, 2, 3))
+        if rgb == (255, 255, 255) or max(rgb) < 80 or not prop.startswith(SURFACE_PROPS):
+            # белый — ниже; тёмные (затемнения, тосты, кнопки поверх видео)
+            # должны остаться тёмными и ночью — не трогаем
+            return mo.group(0)
+        name, d = nearest(rgb, pal)
+        if d > MAX_DIST:
+            misses.append(mo.group(0))
+            return mo.group(0)
+        return f'rgb(var(--d-{name}, {" ".join(map(str, rgb))}) / {mo.group(4)})'
+
+    # Цветной полупрозрачный фон (rgba(248, 250, 252, .7)) — тоже на токен.
+    value = RGBA.sub(repl_rgba, value)
     if surface:
         # Плотный белый (подложки, плашки) — поверхность; полупрозрачные
         # блики и стекло поверх картинок (< .5) остаются белыми.
@@ -134,7 +150,9 @@ def convert_line(line, pal, misses):
 
 
 def process(path, pal, check):
-    text = path.read_text(encoding='utf-8')
+    raw = path.read_bytes()
+    eol = '\r\n' if b'\r\n' in raw else '\n'   # сохраняем переводы строк файла
+    text = raw.decode('utf-8').replace('\r\n', '\n')
     out, in_style, misses, changed = [], False, [], 0
     whole_css = path.suffix == '.css'   # обычный .css — весь файл стили
     for line in text.splitlines(keepends=True):
@@ -148,7 +166,7 @@ def process(path, pal, check):
             in_style = False
         out.append(line)
     if not check and changed:
-        path.write_text(''.join(out), encoding='utf-8')
+        path.write_bytes(''.join(out).replace('\n', eol).encode('utf-8'))
     rel = path.relative_to(ROOT)
     print(f'{rel}: строк изменено {changed}, не распознано {len(misses)}'
           + (f' ({", ".join(sorted(set(misses)))})' if misses else ''))

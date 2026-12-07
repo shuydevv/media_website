@@ -18,7 +18,7 @@
   .pra-sub { margin-top: 6px; font-size: 14px; color: rgb(var(--d-gray-500, 101 123 139)); }
 
   /* Поиск и периоды — липкая полоска сверху. */
-  .pra-bar { position: sticky; top: 0; z-index: 10; margin: 16px -16px 0; padding: 10px 16px; background: rgba(246, 250, 253, .92); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+  .pra-bar { position: sticky; top: 0; z-index: 10; margin: 16px -16px 0; padding: 10px 16px; background: rgb(var(--d-slate-50, 246 250 253) / .92); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
   .pra-search { width: 100%; max-width: 22rem; height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: rgb(var(--d-surface, 255 255 255)); box-shadow: 0 1px 2px rgba(11, 102, 162, .05), 0 4px 16px rgba(11, 102, 162, .06); font-size: 15px; color: rgb(var(--d-gray-900, 15 30 41)); }
   .pra-search:focus { outline: 2px solid rgb(var(--d-blue-300, 147 197 253)); }
   .pra-chips { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
