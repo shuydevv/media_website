@@ -25,11 +25,16 @@
   $dash = '<span class="w-3 sm:w-5 text-center text-zinc-400 sans-medium text-lg" aria-hidden="true">—</span>';
 @endphp
 
-<div class="text-xs uppercase tracking-wide text-zinc-400">{{ $item->isReign() ? 'Правление' : 'Событие' }}</div>
-<div class="sans-medium text-xl sm:text-2xl text-zinc-900 break-words mt-1">{{ $item->title }}</div>
-@if($item->summary)
-  <div class="text-sm sm:text-base text-zinc-600 mt-1">{{ $item->summary }}</div>
-@endif
+<div class="flex items-start gap-3 sm:gap-5">
+  <div class="min-w-0 flex-1">
+    <div class="text-xs uppercase tracking-wide text-zinc-400">{{ $item->isReign() ? 'Правление' : 'Событие' }}</div>
+    <div class="sans-medium text-xl sm:text-2xl text-zinc-900 break-words mt-1">{{ $item->title }}</div>
+    @if($item->summary)
+      <div class="text-sm sm:text-base text-zinc-600 mt-1">{{ $item->summary }}</div>
+    @endif
+  </div>
+  @include('student.dates.partials.item-image', ['item' => $item, 'small' => true])
+</div>
 
 <ul class="mt-4 space-y-2">
   @foreach($item->facts as $fact)

@@ -5,6 +5,7 @@ namespace App\Service\Dates;
 use App\Models\HistEvent;
 use App\Models\HistFact;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Заливка базы тренажёра дат из docs/history/events_base.json. Единственный
@@ -16,6 +17,10 @@ use Illuminate\Support\Facades\DB;
  * общие. Перезаливка не трогает прогресс учеников: элементы сопоставляются
  * по id из файла (slug), факты — по «slug__fN». Чего в новом файле нет, то
  * не удаляется, а скрывается (is_active = false).
+ *
+ * Картинка элемента — image: путь от папки файла (images/<id>.webp). При
+ * заливке с папкой картинки копируются в storage/app/public/dates/.
+ * Откуда взята каждая и под какой лицензией — docs/history/images/credits.json.
  */
 class HistImporter
 {
@@ -279,9 +284,12 @@ class HistImporter
     /**
      * Заливает файл. Вызывающий код обязан сначала прогнать validate().
      */
-    public function apply(array $data): array
+    /** @param ?string $imagesRoot папка, относительно которой лежат image */
+    public function apply(array $data, ?string $imagesRoot = null): array
     {
-        return DB::transaction(function () use ($data) {
+        $images = $imagesRoot !== null ? $this->copyImages($data, $imagesRoot) : null;
+
+        return DB::transaction(function () use ($data, $images) {
             $plan = $this->plan($data);
             $items = self::items($data);
             $positions = self::positions($data);
@@ -303,6 +311,8 @@ class HistImporter
                     'sort_order' => $this->sortOrder($n['level'], $n['year_start'], $kind, $positions[$row['id']] ?? null),
                     'pair_notes' => $n['pair_notes'] ?: null,
                     'image' => $n['image'],
+                    'image_path' => $n['image'] && ($images === null || in_array($n['image'], $images, true))
+                        ? 'dates/'.basename($n['image']) : null,
                     'is_active' => true,
                 ]);
                 $idBySlug[$row['id']] = $item->id;
@@ -336,8 +346,36 @@ class HistImporter
             HistEvent::query()->whereNotIn('id', array_values($idBySlug))->update(['is_active' => false]);
             HistFact::query()->whereNotIn('key', $seenKeys)->update(['is_active' => false]);
 
+            $plan['images'] = $images === null ? 0 : count($images);
+
             return $plan;
         });
+    }
+
+    /**
+     * Копирует картинки в storage/app/public/dates/ (изменившиеся —
+     * перезаписывает).
+     *
+     * @return string[] значения image, файлы которых есть на диске
+     */
+    private function copyImages(array $data, string $root): array
+    {
+        $disk = Storage::disk('public');
+        $found = [];
+        foreach (self::items($data) as [, $row]) {
+            $file = $row['image'] ?? null;
+            $src = $file ? rtrim($root, '/\\').DIRECTORY_SEPARATOR.$file : null;
+            if (!$src || !is_file($src)) {
+                continue;
+            }
+            $dst = 'dates/'.basename($file);
+            if (!$disk->exists($dst) || $disk->size($dst) !== filesize($src)) {
+                $disk->put($dst, file_get_contents($src));
+            }
+            $found[] = $file;
+        }
+
+        return $found;
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Элемент тренажёра дат: событие или правление (kind). Наполняется только
@@ -24,7 +25,7 @@ class HistEvent extends Model
 
     protected $fillable = [
         'slug', 'kind', 'title', 'other_names', 'summary', 'date_display', 'year_start', 'year_end',
-        'era', 'level', 'sort_order', 'parent_id', 'pair_notes', 'image', 'is_active',
+        'era', 'level', 'sort_order', 'parent_id', 'pair_notes', 'image', 'image_path', 'is_active',
     ];
 
     protected $casts = [
@@ -51,6 +52,12 @@ class HistEvent extends Model
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
+    }
+
+    /** Картинка (событие — 4:3, правитель — квадратный портрет) или null. */
+    public function imageUrl(): ?string
+    {
+        return $this->image_path ? Storage::disk('public')->url($this->image_path) : null;
     }
 
     public function isReign(): bool

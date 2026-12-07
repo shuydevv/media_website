@@ -43,13 +43,16 @@ class ImportHistEvents extends Command
         }
 
         $dryRun = (bool) $this->option('dry-run');
-        $plan = $dryRun ? $importer->plan($data) : $importer->apply($data);
+        $plan = $dryRun ? $importer->plan($data) : $importer->apply($data, dirname($path));
 
         $this->info($dryRun ? 'Пробный прогон, база не менялась:' : 'Залито:');
         $this->line(sprintf(
             '  события и правления: новых %d, изменённых %d, скрытых %d',
             count($plan['items']['added']), count($plan['items']['changed']), count($plan['items']['removed'])
         ));
+        if (!$dryRun) {
+            $this->line('  картинок на месте: '.$plan['images']);
+        }
         $this->line(sprintf(
             '  факты: новых %d, изменённых %d, скрытых %d',
             $plan['facts']['added'], $plan['facts']['changed'], $plan['facts']['removed']
