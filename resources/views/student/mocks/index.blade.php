@@ -216,6 +216,12 @@
     // кольцо целиком. borderColor = фон карточки: белая обводка "прокусывает"
     // заливку, создавая зазор между кольцами и воздух вокруг скруглённых
     // концов дуги, а не просто два кольца впритык.
+    // Цвета кольца — из темы: ночью разделитель цвета карточки, а не белый,
+    // и подложка колец тёмная. Днём — прежние значения (запасные).
+    function themeColor(name, fallback) {
+        var v = getComputedStyle(document.body).getPropertyValue(name).trim();
+        return v ? 'rgb(' + v + ')' : fallback;
+    }
     function makeSectionRings(canvas, autoPct, manualPct) {
         new Chart(canvas.getContext('2d'), {
             type: 'doughnut',
@@ -223,16 +229,16 @@
                 datasets: [
                     {
                         data: [autoPct, 100 - autoPct],
-                        backgroundColor: ['#007AFF', '#F0F7FF'],
-                        borderColor: '#fff',
+                        backgroundColor: ['#007AFF', themeColor('--d-apple-blue-50', '#F0F7FF')],
+                        borderColor: themeColor('--d-surface', '#fff'),
                         borderWidth: 5,
                         borderRadius: 12,
                         weight: 1,
                     },
                     {
                         data: [manualPct, 100 - manualPct],
-                        backgroundColor: ['#AF52DE', '#F9F2FD'],
-                        borderColor: '#fff',
+                        backgroundColor: ['#AF52DE', themeColor('--d-apple-purple-50', '#F9F2FD')],
+                        borderColor: themeColor('--d-surface', '#fff'),
                         borderWidth: 5,
                         borderRadius: 12,
                         weight: 1,

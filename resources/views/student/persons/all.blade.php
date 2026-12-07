@@ -19,12 +19,12 @@
 
   /* Поиск и периоды — липкая полоска сверху. */
   .pra-bar { position: sticky; top: 0; z-index: 10; margin: 16px -16px 0; padding: 10px 16px; background: rgba(246, 250, 253, .92); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
-  .pra-search { width: 100%; max-width: 22rem; height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(11, 102, 162, .05), 0 4px 16px rgba(11, 102, 162, .06); font-size: 15px; color: rgb(var(--d-gray-900, 15 30 41)); }
+  .pra-search { width: 100%; max-width: 22rem; height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: rgb(var(--d-surface, 255 255 255)); box-shadow: 0 1px 2px rgba(11, 102, 162, .05), 0 4px 16px rgba(11, 102, 162, .06); font-size: 15px; color: rgb(var(--d-gray-900, 15 30 41)); }
   .pra-search:focus { outline: 2px solid rgb(var(--d-blue-300, 147 197 253)); }
   .pra-chips { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
   .pra-chips::-webkit-scrollbar { display: none; }
   .pra-chips { padding: 2px 2px 6px; margin-left: -2px; margin-right: -2px; }
-  .pra-chip { flex: none; padding: 7px 14px; border: 0; border-radius: 99px; background: #fff; box-shadow: 0 1px 2px rgba(11, 102, 162, .06), 0 2px 8px rgba(11, 102, 162, .06); font-size: 13px; font-weight: 500; color: rgb(var(--d-gray-600, 72 92 106)); cursor: pointer; white-space: nowrap; transition: background-color .2s, color .2s; }
+  .pra-chip { flex: none; padding: 7px 14px; border: 0; border-radius: 99px; background: rgb(var(--d-surface, 255 255 255)); box-shadow: 0 1px 2px rgba(11, 102, 162, .06), 0 2px 8px rgba(11, 102, 162, .06); font-size: 13px; font-weight: 500; color: rgb(var(--d-gray-600, 72 92 106)); cursor: pointer; white-space: nowrap; transition: background-color .2s, color .2s; }
   @media (hover: hover) { .pra-chip:hover { background: rgb(var(--d-gray-100, 243 247 250)); } }
   .pra-chip.is-on { background: rgb(var(--d-blue-100, 219 234 254)); color: rgb(var(--d-blue-700, 29 78 216)); box-shadow: none; }
 
@@ -34,10 +34,10 @@
   .pra-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   @media (min-width: 640px) { .pra-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; } }
 
-  .pra-card { display: flex; flex-direction: column; padding: 8px 8px 12px; border-radius: 18px; background: #fff; box-shadow: 0 1px 2px rgba(11, 102, 162, .05), 0 4px 16px rgba(11, 102, 162, .06); }
+  .pra-card { display: flex; flex-direction: column; padding: 8px 8px 12px; border-radius: 18px; background: rgb(var(--d-surface, 255 255 255)); box-shadow: 0 1px 2px rgba(11, 102, 162, .05), 0 4px 16px rgba(11, 102, 162, .06); }
   .pra-pic { position: relative; }
   .pra-card .prs-portrait, .pra-card .prs-ph { width: 100%; height: auto; aspect-ratio: 1 / 1; font-size: 40px; box-shadow: none; }
-  .pra-done { position: absolute; left: 8px; top: 8px; padding: 2px 9px; border-radius: 99px; background: rgba(255, 255, 255, .92); font-size: 12px; font-weight: 500; color: rgb(var(--d-emerald-700, 4 120 87)); }
+  .pra-done { position: absolute; left: 8px; top: 8px; padding: 2px 9px; border-radius: 99px; background: rgb(var(--d-surface, 255 255 255) / .92); font-size: 12px; font-weight: 500; color: rgb(var(--d-emerald-700, 4 120 87)); }
   .pra-body { padding: 10px 4px 0; }
   .pra-era { font-size: 12px; font-weight: 500; color: rgb(var(--d-gray-400, 148 169 184)); }
   .pra-name { margin-top: 2px; font-size: 15px; line-height: 1.25; font-weight: 500; color: rgb(var(--d-gray-900, 15 30 41)); }

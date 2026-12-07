@@ -39,7 +39,7 @@
   .gym-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
   .gym-title { margin: 0; font-size: 26px; font-weight: 600; line-height: 1.15; }
   .gym-chips { display: flex; gap: 8px; flex-wrap: wrap; }
-  .gym-chip { display: inline-flex; align-items: center; gap: 8px; background: #fff; border-radius: 999px; padding: 6px 14px 6px 8px; font-size: 14px; box-shadow: 0 2px 10px rgba(37,99,235,.08); }
+  .gym-chip { display: inline-flex; align-items: center; gap: 8px; background: rgb(var(--d-surface, 255 255 255)); border-radius: 999px; padding: 6px 14px 6px 8px; font-size: 14px; box-shadow: 0 2px 10px rgba(37,99,235,.08); }
   .gym-chip img { width: 22px; height: 22px; }
   /* Полоса поверх сцены (ПК): вкладки залов и корм. Сама полоса клики
      пропускает — под ней снаряды; выше замка закрытого зала. */
@@ -55,7 +55,7 @@
   .gym-tabs-full [data-hall-tab] { flex: 1 1 0; justify-content: center; min-height: 44px; }
 
   /* Упражнения на сегодня */
-  .gym-quests { background: #fff; border-radius: 20px; box-shadow: 0 4px 18px rgba(37,99,235,.10); }
+  .gym-quests { background: rgb(var(--d-surface, 255 255 255)); border-radius: 20px; box-shadow: 0 4px 18px rgba(37,99,235,.10); }
   .gym-quests > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; min-height: 44px; box-sizing: border-box; font-size: 16px; font-weight: 600; }
   .gym-quests > summary::-webkit-details-marker { display: none; }
   .gym-quests > summary svg { width: 18px; height: 18px; color: rgb(var(--d-gray-400, 148 169 184)); transition: transform .15s; }
@@ -84,7 +84,7 @@
   .gym-plan-norm { display: flex; flex-direction: column; gap: 1px; line-height: 1.2; }
   .gym-plan-norm span { font-size: 12px; color: rgb(var(--d-gray-500, 101 123 139)); }
   .gym-plan-norm b { font-size: 15px; font-weight: 600; }
-  .gym-plan-edit { min-height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: #fff; color: rgb(var(--d-blue-700, 29 78 216)); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 1px 4px rgba(37,99,235,.12); }
+  .gym-plan-edit { min-height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: rgb(var(--d-surface, 255 255 255)); color: rgb(var(--d-blue-700, 29 78 216)); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 1px 4px rgba(37,99,235,.12); }
   .gym-plan-edit:hover { background: rgb(var(--d-indigo-50, 234 243 251)); }
   .gym-norm-ask { padding: 0 16px 16px; }
   .gym-norm-q { font-size: 15px; font-weight: 600; }
@@ -104,7 +104,7 @@
   .gym-norm-dialog .gym-norm-q { padding-right: 32px; }
 
   /* Карточка тренера */
-  .gym-coach-card { background: #fff; border-radius: 20px; padding: 12px 14px 12px 8px; box-shadow: 0 4px 18px rgba(37,99,235,.10); display: flex; gap: 6px; align-items: center; }
+  .gym-coach-card { background: rgb(var(--d-surface, 255 255 255)); border-radius: 20px; padding: 12px 14px 12px 8px; box-shadow: 0 4px 18px rgba(37,99,235,.10); display: flex; gap: 6px; align-items: center; }
   .gym-coach-pic { width: 64px; height: 64px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
   /* Тренер качалки — img/trainers/coach.webp (обрезан по фигуре, без полей). */
   .gym-coach-pic img { width: 64px; height: 64px; object-fit: contain; animation: gym-bob 3.2s ease-in-out infinite; }
@@ -116,7 +116,7 @@
   /* Сцена зала. isolation — слои снарядов (z-index) живут только внутри
      сцены и не перекрывают меню сайта. Без overflow: hidden — подсказки
      снарядов выходят за край; фон режет .gym-clip. */
-  .gym-scene { position: relative; isolation: isolate; border-radius: 28px; background: rgb(var(--d-gray-800, 29 46 58)); box-shadow: 0 12px 36px rgba(15,30,41,.16); }
+  .gym-scene { position: relative; isolation: isolate; border-radius: 28px; background: rgb(var(--d-surface-2, 29 46 58)); box-shadow: 0 12px 36px rgba(15,30,41,.16); }
   .gym-clip { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
   .gym-hall { position: absolute; inset: 0; border-radius: inherit; }
   /* Фон увеличен ради пола (решение автора) и привязан к низу и ширине
@@ -130,7 +130,7 @@
   .gym-station:hover, .gym-station:focus-within, .gym-station.tip-open { z-index: 110 !important; }
   .gym-hit { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: none; cursor: pointer; }
   .gym-hit:focus-visible { outline: 3px solid #fff; outline-offset: 6px; border-radius: 18px; }
-  .gym-tag { position: relative; display: inline-flex; align-items: center; gap: 8px; background: #fff; border-radius: 12px; padding: 3px 8px; box-shadow: 0 4px 12px rgba(15,30,41,.25); font-size: 12px; font-weight: 600; white-space: nowrap; border-bottom: 3px solid var(--accent); }
+  .gym-tag { position: relative; display: inline-flex; align-items: center; gap: 8px; background: rgb(var(--d-surface, 255 255 255)); border-radius: 12px; padding: 3px 8px; box-shadow: 0 4px 12px rgba(15,30,41,.25); font-size: 12px; font-weight: 600; white-space: nowrap; border-bottom: 3px solid var(--accent); }
   .gym-tag-emoji { font-size: 13px; line-height: 1; margin-right: -2px; }
   .is-soon .gym-tag, .is-locked .gym-tag { border-bottom-color: rgb(var(--d-gray-400, 148 169 184)); color: rgb(var(--d-gray-600, 72 92 106)); }
   .gym-tag .gym-count { min-width: 20px; height: 20px; padding: 0 6px; font-size: 11px; }
@@ -152,15 +152,15 @@
 
   /* Снаряд без картинки (в разработке) — полупрозрачный силуэт того же
      размера, что будет у готового: фон просвечивает, место на полу видно. */
-  .gym-ph { width: 100%; height: 100%; box-sizing: border-box; border-radius: 22px; border: 2px dashed rgba(255,255,255,.75); background: rgba(255,255,255,.22); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); color: rgb(var(--d-gray-600, 72 92 106)); display: flex; align-items: center; justify-content: center; }
+  .gym-ph { width: 100%; height: 100%; box-sizing: border-box; border-radius: 22px; border: 2px dashed rgba(255,255,255,.75); background: rgba(255,255,255,.22); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); color: rgb(var(--d-gray-600, 72 92 106)); display: flex; align-items: center; justify-content: center; } /* theme:keep — поверх картинки зала */
   .gym-ph svg { width: 44%; height: auto; max-height: 56px; }
   .gym-ph-emoji { font-size: calc(40px * var(--z, 1)); line-height: 1; opacity: .55; filter: grayscale(.4); }
   /* Пометка «в разработке» — неяркая, на самом снаряде: в табличку на
      телефоне она не помещалась. */
-  .gym-soon { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: lowercase; background: rgba(255,255,255,.8); color: rgb(var(--d-gray-500, 101 123 139)); padding: 1px 7px; border-radius: 999px; white-space: nowrap; pointer-events: none; }
+  .gym-soon { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: lowercase; background: rgb(var(--d-surface, 255 255 255) / .8); color: rgb(var(--d-gray-500, 101 123 139)); padding: 1px 7px; border-radius: 999px; white-space: nowrap; pointer-events: none; }
 
   /* Подсказка снаряда */
-  .gym-tip { position: absolute; left: 50%; bottom: calc(100% + 8px); width: 190px; margin-left: -95px; background: #fff; border-radius: 12px; padding: 8px 10px; box-shadow: 0 8px 22px rgba(15,30,41,.28); font-size: 12px; line-height: 1.4; opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity .15s, transform .15s, visibility .15s; z-index: 5; }
+  .gym-tip { position: absolute; left: 50%; bottom: calc(100% + 8px); width: 190px; margin-left: -95px; background: rgb(var(--d-surface, 255 255 255)); border-radius: 12px; padding: 8px 10px; box-shadow: 0 8px 22px rgba(15,30,41,.28); font-size: 12px; line-height: 1.4; opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity .15s, transform .15s, visibility .15s; z-index: 5; }
   .gym-station.tip-start .gym-tip { left: 0; margin-left: 0; }
   .gym-station.tip-end .gym-tip { left: auto; right: 0; margin-left: 0; }
   .gym-station:hover .gym-tip, .gym-station:focus-within .gym-tip, .gym-station.tip-open .gym-tip { opacity: 1; visibility: visible; transform: none; }
@@ -213,7 +213,7 @@
      она закрывала бы соседние снаряды. */
   .gym-mini .gym-tip { display: none; }
   .gym-mini .gym-station.tip-open .gym-tag { box-shadow: 0 0 0 3px #fff, 0 4px 12px rgba(15,30,41,.25); }
-  .gym-mini-info { position: relative; background: #fff; border-radius: 16px; padding: 12px 44px 12px 14px; font-size: 14px; line-height: 1.45; box-shadow: 0 4px 14px rgba(37,99,235,.10); }
+  .gym-mini-info { position: relative; background: rgb(var(--d-surface, 255 255 255)); border-radius: 16px; padding: 12px 44px 12px 14px; font-size: 14px; line-height: 1.45; box-shadow: 0 4px 14px rgba(37,99,235,.10); }
   .gym-mini-info .gym-tip-title { font-size: 15px; }
   .gym-mini-info .gym-tip-tagline { font-size: 12px; }
   .gym-mini-info .gym-tip-soon { font-size: 11px; }

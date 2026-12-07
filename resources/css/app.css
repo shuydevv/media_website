@@ -258,27 +258,35 @@ html.theme-dark {
 html.theme-dark .student-portal,
 html.theme-dark .admin-portal,
 html.theme-dark .mentor-portal {
-    /* Серая шкала перевёрнута: 50–300 — заливки и рамки чуть светлее
-       карточки, 400–950 — текст от приглушённого к почти белому. Тон тот
-       же 205°, что у дневной серо-голубой палитры. */
-    --c-gray-50: 23 42 64;    --c-zinc-50: 23 42 64;
-    --c-gray-100: 28 49 74;   --c-zinc-100: 28 49 74;
-    --c-gray-200: 38 62 90;   --c-zinc-200: 38 62 90;
-    --c-gray-300: 52 79 110;  --c-zinc-300: 52 79 110;
-    --c-gray-400: 98 125 152; --c-zinc-400: 98 125 152;
-    --c-gray-500: 132 156 178; --c-zinc-500: 132 156 178;
-    --c-gray-600: 165 185 203; --c-zinc-600: 165 185 203;
-    --c-gray-700: 196 211 224; --c-zinc-700: 196 211 224;
-    --c-gray-800: 220 230 239; --c-zinc-800: 220 230 239;
-    --c-gray-900: 236 242 247; --c-zinc-900: 236 242 247;
-    --c-gray-950: 246 249 252; --c-zinc-950: 246 249 252;
+    /* Почти чёрный с лёгким холодным оттенком (как ночная тема Telegram —
+       решение автора 07.12.2026: «не прям чёрный, но и не прям синий»);
+       синий — только акценты (кнопки, ссылки, активное). Серая шкала
+       перевёрнута: 50–300 — заливки и рамки чуть светлее карточки,
+       400–950 — текст от приглушённого к почти белому. */
+    --c-gray-50: 33 36 42;    --c-zinc-50: 33 36 42;
+    --c-gray-100: 39 43 49;   --c-zinc-100: 39 43 49;
+    --c-gray-200: 48 53 60;   --c-zinc-200: 48 53 60;
+    --c-gray-300: 62 68 76;   --c-zinc-300: 62 68 76;
+    --c-gray-400: 104 111 121; --c-zinc-400: 104 111 121;
+    --c-gray-500: 139 146 156; --c-zinc-500: 139 146 156;
+    --c-gray-600: 170 176 184; --c-zinc-600: 170 176 184;
+    --c-gray-700: 197 202 209; --c-zinc-700: 197 202 209;
+    --c-gray-800: 222 225 230; --c-zinc-800: 222 225 230;
+    --c-gray-900: 237 239 242; --c-zinc-900: 237 239 242;
+    --c-gray-950: 247 248 250; --c-zinc-950: 247 248 250;
 
-    --c-surface: 19 36 58;         /* #13243A — карточки */
-    --c-surface-2: 24 44 69;       /* #182C45 — карточка в карточке */
-    --glass: 22 42 66;
-    --text: #DCE6EF;
-    --text-muted: #849CB2;
-    --page-bg: #0A1626;
+    --c-surface: 27 30 35;         /* #1B1E23 — карточки */
+    --c-surface-2: 34 38 44;       /* #22262C — карточка в карточке, поля */
+    --glass: 27 30 35;
+    --text: #E4E7EB;
+    --text-muted: #8B929C;
+    --page-bg: #0F1114;
+    /* Для своих <style>: «тёмное с белым текстом» не должно ночью стать
+       светлым. --ink — затемнения и подсказки (почти чёрный), --accent —
+       сплошные тёмные кнопки (ночью синие). Пишутся с запасным дневным:
+       rgb(var(--ink, var(--c-gray-900, 17 24 39)) / .8). */
+    --ink: 6 7 9;
+    --accent: var(--c-blue-500);
 
     color: var(--text);
     background-color: var(--page-bg);
@@ -287,7 +295,7 @@ html.theme-dark .mentor-portal {
    pattern.webp перекраской с сохранением прозрачности). */
 html.theme-dark .student-portal::before {
     background-image: url('../img/pattern-dark.webp');
-    opacity: 0.07;
+    opacity: 0.05;
 }
 html.theme-dark .student-portal .card-surface {
     border-color: rgb(var(--c-gray-200));
@@ -296,6 +304,18 @@ html.theme-dark .student-portal .card-surface {
 html.theme-dark .student-portal .card-line {
     border-color: rgb(var(--c-gray-200));
 }
+/* Тёмные кнопки с белым текстом (x-ui.button primary = bg-zinc-800) ночью
+   перевернулись бы в светлые с белым текстом. Ночью основная кнопка —
+   синяя: синий в тёмной теме и есть цвет акцента. */
+html.theme-dark :is(.student-portal, .admin-portal, .mentor-portal)
+    :is(.bg-zinc-600, .bg-zinc-700, .bg-zinc-800, .bg-zinc-900, .bg-gray-600, .bg-gray-700, .bg-gray-800, .bg-gray-900, .bg-slate-700, .bg-slate-800, .bg-slate-900).text-white {
+    background-color: rgb(var(--c-blue-500));
+}
+html.theme-dark :is(.student-portal, .admin-portal, .mentor-portal)
+    :is(.bg-zinc-600, .bg-zinc-700, .bg-zinc-800, .bg-zinc-900, .bg-gray-600, .bg-gray-700, .bg-gray-800, .bg-gray-900, .bg-slate-700, .bg-slate-800, .bg-slate-900).text-white:hover {
+    background-color: rgb(var(--c-blue-400));
+}
+
 /* Поля ввода ночью — чуть светлее карточки. :where() обнуляет вес
    селектора: любые классы самих полей (.input-focus, bg-*) важнее. */
 :where(html.theme-dark .student-portal, html.theme-dark .admin-portal, html.theme-dark .mentor-portal)
@@ -453,8 +473,9 @@ li::marker {
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 .input-focus:not(:placeholder-shown) {
-    border-color: rgb(var(--d-blue-300, 147 197 253));
-    background-color: rgb(var(--d-blue-50, 239 246 255));
+    /* Ночью заполненное поле — нейтральное, синий остаётся только у фокуса. */
+    border-color: rgb(var(--d-gray-300, 147 197 253));
+    background-color: rgb(var(--d-surface-2, 239 246 255));
 }
 .input-focus:focus {
     outline: none;

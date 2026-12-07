@@ -424,8 +424,15 @@
       // плавно зеленеет, а приземлившись, так же плавно остывает до обычного
       // вида заполненного слота. Раньше он становился зелёным в момент
       // клика и белым в момент посадки — два резких скачка.
-      var WHITE = { backgroundColor: '#ffffff', borderColor: 'rgb(var(--c-zinc-300, 212 212 216))', color: 'rgb(var(--c-zinc-900, 24 24 27))' };   // как у кнопки варианта
-      var GREEN = { backgroundColor: '#ecfdf5', borderColor: '#6ee7b7', color: '#065f46' };   // emerald-50 / 300 / 800
+      // Цвета берём из переменных темы (днём — прежние, ночью — тёмные):
+      // GSAP не умеет анимировать var(), ему нужен готовый rgb.
+      var themeCs = getComputedStyle(document.body);
+      var tc = function (name, fallback) {
+        var v = themeCs.getPropertyValue(name).trim();
+        return v ? 'rgb(' + v + ')' : fallback;
+      };
+      var WHITE = { backgroundColor: tc('--c-surface', '#ffffff'), borderColor: tc('--c-zinc-300', 'rgb(212 212 216)'), color: tc('--c-zinc-900', 'rgb(24 24 27)') };   // как у кнопки варианта
+      var GREEN = { backgroundColor: tc('--d-emerald-50', '#ecfdf5'), borderColor: tc('--d-emerald-300', '#6ee7b7'), color: tc('--d-emerald-800', '#065f46') };   // emerald-50 / 300 / 800
 
       var chip = document.createElement('div');
       chip.textContent = lastOption.text;

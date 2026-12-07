@@ -134,7 +134,7 @@
            тянула взгляд сильнее «Покормить». */
         /* «Покормить» — голубая, тренажёры — серые (решение автора): у кнопок
            разное назначение, одинаковый цвет их путал. */
-        .fish-btn--feed { --fill: rgb(var(--d-indigo-50, 234 243 253)); --hover: rgb(var(--d-blue-100, 221 235 251)); --line: rgb(var(--d-blue-300, 141 184 232)); --low: rgb(var(--d-blue-200, 195 218 243)); }
+        .fish-btn--feed { --fill: rgb(var(--d-blue-50, 234 243 253)); --hover: rgb(var(--d-blue-100, 221 235 251)); --line: rgb(var(--d-blue-300, 141 184 232)); --low: rgb(var(--d-blue-200, 195 218 243)); }
         .fish-btn--gym { padding: 0 1.1rem; }
         .fish-btn--gym img { width: 1.75rem; height: 1.75rem; opacity: .8; }
         .fish-btn-count {
@@ -187,7 +187,7 @@
             gap: 1px;
             padding: 6px 14px;
             border-radius: 10px;
-            background: rgb(var(--c-gray-900, 17 24 39) / .82);
+            background: rgb(var(--ink, var(--c-gray-900, 17 24 39)) / .82);
             color: #fff;
             text-align: center;
             pointer-events: none;
@@ -488,7 +488,7 @@
             top: 0; bottom: 0;
             left: -40%;
             width: 40%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent);
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent); /* theme:keep — декор поверх картинки */
             transform: skewX(-20deg);
             opacity: 0;
         }
@@ -795,8 +795,8 @@
             position: absolute;
             bottom: -16px;
             border-radius: 50%;
-            border: 1.5px solid rgba(255,255,255,.75);
-            background: radial-gradient(circle at 32% 30%, rgba(255,255,255,.85) 0 14%, rgba(255,255,255,.14) 40%, rgba(255,255,255,.05) 70%);
+            border: 1.5px solid rgba(255,255,255,.75); /* theme:keep — декор поверх картинки */
+            background: radial-gradient(circle at 32% 30%, rgba(255,255,255,.85) 0 14%, rgba(255,255,255,.14) 40%, rgba(255,255,255,.05) 70%); /* theme:keep — декор поверх картинки */
             opacity: 0;
             animation: fish-bubble-rise linear infinite;
         }
@@ -825,7 +825,7 @@
             position: absolute;
             clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
         }
-        .fish-level-badge::before { inset: 0; background: #fff; }
+        .fish-level-badge::before { inset: 0; background: #fff; } /* theme:keep — декор поверх картинки */
         .fish-level-badge span {
             inset: 3px;
             display: flex;
@@ -878,7 +878,7 @@
             align-items: center;
             justify-content: center;
             border-radius: .875rem;
-            background: rgb(var(--d-indigo-50, 234 243 253));
+            background: rgb(var(--d-blue-50, 234 243 253));
             box-shadow: inset 0 -3px 0 rgb(var(--d-blue-200, 195 218 243));
         }
         .fish-daily-icon img { width: 1.75rem; height: 1.75rem; }

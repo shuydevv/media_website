@@ -176,7 +176,7 @@
   .egw-banner.is-checked { background: rgb(var(--d-green-50, 240 253 244)); border-color: rgb(var(--d-green-300, 134 239 172)); color: rgb(var(--d-green-900, 20 83 45)); }
   .egw-corm { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 3px 10px; border-radius: 99px; background: rgb(var(--d-orange-50, 255 247 237)); color: rgb(var(--d-orange-700, 194 65 12)); font-weight: 600; }
   .egw-corm img { width: 18px; height: 18px; }
-  .egw-comment { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #fff; color: rgb(var(--d-gray-900, 24 24 27)); white-space: pre-line; }
+  .egw-comment { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgb(var(--d-surface, 255 255 255)); color: rgb(var(--d-gray-900, 24 24 27)); white-space: pre-line; }
   .egw-comment span { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: rgb(var(--d-gray-400, 161 161 170)); margin-bottom: 2px; }
   .egw-passage { margin-bottom: 14px; }
   .egw-passage summary { cursor: pointer; font-weight: 600; color: rgb(var(--d-blue-600, 37 99 235)); margin-bottom: 4px; }
@@ -194,7 +194,7 @@
 
   .egw-tabs { display: none; gap: 4px; padding: 4px; margin-top: 14px; border-radius: 12px; background: rgb(var(--d-gray-100, 244 244 245)); }
   .egw-tab { flex: 1; padding: 8px 0; border: 0; border-radius: 9px; background: transparent; font-size: 14px; font-weight: 600; color: rgb(var(--d-gray-600, 82 82 91)); cursor: pointer; }
-  .egw-tab.is-on { background: #fff; color: rgb(var(--d-gray-900, 24 24 27)); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+  .egw-tab.is-on { background: rgb(var(--d-surface, 255 255 255)); color: rgb(var(--d-gray-900, 24 24 27)); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
   .egw-compare { display: grid; gap: 10px; margin-top: 14px; }
   @media (min-width: 720px) { .egw-compare { grid-template-columns: 1fr 1fr; } }
   .egw-pane { padding: 12px 14px; border-radius: 14px; border: 1px solid rgb(var(--d-gray-200, 228 228 231)); background: rgb(var(--d-gray-50, 250 250 250)); }
@@ -216,9 +216,9 @@
   .egw-item-text span { display: block; font-size: 13px; color: rgb(var(--d-gray-500, 113 113 122)); margin-top: 2px; }
   .egw-seg { flex: none; display: inline-flex; padding: 3px; border-radius: 11px; background: rgb(var(--d-gray-100, 244 244 245)); }
   .egw-seg button { min-width: 40px; height: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; font-size: 14px; font-weight: 600; color: rgb(var(--d-gray-600, 82 82 91)); cursor: pointer; }
-  .egw-seg button.is-on { background: #fff; color: rgb(var(--d-gray-900, 24 24 27)); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+  .egw-seg button.is-on { background: rgb(var(--d-surface, 255 255 255)); color: rgb(var(--d-gray-900, 24 24 27)); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
   @media (max-width: 560px) { .egw-item { flex-direction: column; align-items: stretch; } .egw-seg { align-self: flex-start; } }
-  .egw-total { margin-top: 14px; padding: 12px 16px; border-radius: 14px; background: #fff; border: 1px solid rgb(var(--d-gray-200, 228 228 231)); font-size: 16px; font-weight: 600; text-align: center; color: rgb(var(--d-gray-900, 24 24 27)); }
+  .egw-total { margin-top: 14px; padding: 12px 16px; border-radius: 14px; background: rgb(var(--d-surface, 255 255 255)); border: 1px solid rgb(var(--d-gray-200, 228 228 231)); font-size: 16px; font-weight: 600; text-align: center; color: rgb(var(--d-gray-900, 24 24 27)); }
 </style>
 <script>
   (function () {

@@ -37,10 +37,10 @@
   .st-speaker { display: flex; align-items: flex-end; gap: 10px; margin-bottom: 10px; }
   .st-avatar { width: 64px; height: 64px; flex: none; object-fit: contain; }
   .st-avatar-emoji { width: 64px; height: 64px; flex: none; font-size: 44px; line-height: 64px; text-align: center; }
-  .st-bubble { position: relative; background: #fff; border: 1px solid rgb(var(--d-gray-200, 228 228 231)); border-radius: 16px 16px 16px 4px; padding: 8px 12px; font-size: 14px; color: rgb(var(--d-gray-700, 63 63 70)); box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
+  .st-bubble { position: relative; background: rgb(var(--d-surface, 255 255 255)); border: 1px solid rgb(var(--d-gray-200, 228 228 231)); border-radius: 16px 16px 16px 4px; padding: 8px 12px; font-size: 14px; color: rgb(var(--d-gray-700, 63 63 70)); box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
   .st-bubble b { display: block; font-size: 12px; font-weight: 600; margin-bottom: 2px; }
 
-  .st-card { position: relative; background: #fff; border: 1px solid rgb(var(--d-gray-200, 228 228 231)); border-radius: 20px; padding: 20px; box-shadow: 0 6px 24px rgba(37, 99, 235, .08); touch-action: pan-y; user-select: none; overflow: hidden; transition: border-color .3s, background-color .3s; }
+  .st-card { position: relative; background: rgb(var(--d-surface, 255 255 255)); border: 1px solid rgb(var(--d-gray-200, 228 228 231)); border-radius: 20px; padding: 20px; box-shadow: 0 6px 24px rgba(37, 99, 235, .08); touch-action: pan-y; user-select: none; overflow: hidden; transition: border-color .3s, background-color .3s; }
   /* transform и высоту карточки двигает GSAP — CSS-переходов на них нет, иначе дёргается. */
   .st-card.dragging { transition: none; cursor: grabbing; }
   .st-card.is-right { border-color: rgb(var(--d-green-300, 134 239 172)); background: rgb(var(--d-green-50, 240 253 244)); }
@@ -64,7 +64,7 @@
   .st-skip.is-chosen { color: rgb(var(--d-gray-900, 24 24 27)); font-weight: 600; }
   .st-btn.is-chosen:disabled, .st-skip.is-chosen:disabled { opacity: 1; }
   .st-keys { margin-top: 10px; text-align: center; font-size: 12px; color: rgb(var(--d-gray-400, 161 161 170)); }
-  .st-keys kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border: 1px solid rgb(var(--d-gray-300, 212 212 216)); border-bottom-width: 2px; border-radius: 6px; background: #fff; font-family: inherit; color: rgb(var(--d-gray-600, 82 82 91)); }
+  .st-keys kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border: 1px solid rgb(var(--d-gray-300, 212 212 216)); border-bottom-width: 2px; border-radius: 6px; background: rgb(var(--d-surface, 255 255 255)); font-family: inherit; color: rgb(var(--d-gray-600, 82 82 91)); }
   @media (hover: none) { .st-keys { display: none; } }
 
   .st-verdict { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-weight: 600; }
@@ -79,7 +79,7 @@
   /* Серия верных ответов — оранжево-красная плашка с бликом. */
   .st-combo { position: relative; overflow: hidden; display: table; margin-top: 6px; padding: 3px 11px; border-radius: 99px; background: linear-gradient(90deg, rgb(var(--d-orange-500, 249 115 22)), rgb(var(--d-red-500, 239 68 68))); color: #fff; font-size: 13px; font-weight: 600; }
   .st-combo span { position: relative; }
-  .st-combo-shine { position: absolute; top: 0; left: 0; width: 40%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); transform: translateX(-120%) skewX(-20deg); pointer-events: none; }
+  .st-combo-shine { position: absolute; top: 0; left: 0; width: 40%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); transform: translateX(-120%) skewX(-20deg); pointer-events: none; } /* theme:keep — блик */
   /* Маскот с репликой слева, «Дальше» — справа в той же строке. */
   .st-after { display: flex; align-items: flex-end; gap: 12px; margin-top: 14px; }
   .st-after .st-shark { flex: 1; min-width: 0; margin-top: 0; }
@@ -90,11 +90,11 @@
      светлая обводка и блик сверху (автор: сплошной белый хуже, без заливки — пусто). */
   .st-result-head { text-align: center; margin: 0 0 12px; padding: 18px 16px 20px; border-radius: 20px;
     background: linear-gradient(160deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .12));
-    border: 1px solid rgba(255, 255, 255, .7);
+    border: 1px solid rgb(var(--d-surface, 255 255 255) / .7);
     box-shadow: 0 8px 28px rgba(37, 99, 235, .08), inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 0 0 1px rgba(228, 228, 231, .6);
     -webkit-backdrop-filter: blur(2px) saturate(1.15); backdrop-filter: blur(2px) saturate(1.15); }
   /* Без поддержки размытия — просто светлее, чтобы текст читался. */
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .st-result-head { background: rgba(255, 255, 255, .85); } }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .st-result-head { background: rgb(var(--d-surface, 255 255 255) / .85); } }
   /* Картинки в проекте блочные (Tailwind preflight), поэтому акула с
      репликой — во флекс-ряду, иначе акула уезжала влево отдельной строкой. */
   .st-result-who { display: flex; align-items: flex-end; justify-content: center; gap: 10px; }
@@ -116,7 +116,7 @@
   .st-corm-note { font-size: 14px; color: rgb(var(--d-gray-500, 113 113 122)); }
   .st-corm-plus { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 99px; background: rgb(var(--d-orange-50, 255 247 237)); color: rgb(var(--d-orange-700, 194 65 12)); font-weight: 600; }
   .st-corm-plus img { width: 20px; height: 20px; }
-  .st-section { background: #fff; border: 1px solid rgb(var(--d-gray-200, 228 228 231)); border-radius: 16px; padding: 14px 16px; margin-top: 12px; }
+  .st-section { background: rgb(var(--d-surface, 255 255 255)); border: 1px solid rgb(var(--d-gray-200, 228 228 231)); border-radius: 16px; padding: 14px 16px; margin-top: 12px; }
   .st-section h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: rgb(var(--d-gray-400, 161 161 170)); margin-bottom: 8px; font-weight: 600; }
   .st-section-note { margin: -4px 0 4px; font-size: 13px; color: rgb(var(--d-gray-500, 113 113 122)); }
   /* Строка раздела: эмодзи, название, полоска на всю свободную ширину, счёт, статус. */

@@ -81,11 +81,11 @@
   @media (min-width: 640px) { .prs-match { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); } }
   .prs-col-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: rgb(var(--d-gray-400, 148 169 184)); margin-bottom: 6px; }
   .prs-left { display: grid; gap: 8px; }
-  .prs-lrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid rgb(var(--d-gray-200, 220 234 243)); background: #fff; transition: border-color .3s, background-color .3s; }
+  .prs-lrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid rgb(var(--d-gray-200, 220 234 243)); background: rgb(var(--d-surface, 255 255 255)); transition: border-color .3s, background-color .3s; }
   .prs-lrow-text { flex: 1 1 12rem; min-width: 0; font-size: 15px; line-height: 1.4; color: rgb(var(--d-gray-900, 15 30 41)); }
   .prs-lrow-text b { margin-right: 6px; }
   .prs-picks { flex: none; display: flex; flex-wrap: wrap; gap: 4px; }
-  .prs-pick { min-width: 30px; height: 30px; padding: 0 4px; border-radius: 8px; font-size: 13px; border: 1.5px solid rgb(var(--d-gray-200, 220 234 243)); background: #fff; font-weight: 600; color: rgb(var(--d-gray-600, 72 92 106)); cursor: pointer; }
+  .prs-pick { min-width: 30px; height: 30px; padding: 0 4px; border-radius: 8px; font-size: 13px; border: 1.5px solid rgb(var(--d-gray-200, 220 234 243)); background: rgb(var(--d-surface, 255 255 255)); font-weight: 600; color: rgb(var(--d-gray-600, 72 92 106)); cursor: pointer; }
   .prs-pick.is-on { background: rgb(var(--d-blue-200, 191 219 254)); border-color: rgb(var(--d-blue-300, 147 197 253)); color: rgb(var(--d-blue-800, 30 64 175)); }
   @media (hover: hover) { .prs-pick:not(:disabled):not(.is-on):hover { border-color: rgb(var(--d-blue-300, 147 197 253)); } }
   .prs-lrow.r-ok { border-color: rgb(var(--d-green-300, 134 239 172)); background: rgb(var(--d-green-50, 240 253 244)); }
@@ -112,7 +112,7 @@
   .prs-rank { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 30, 41, .55); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
   .prs-rank[hidden] { display: none; }
   /* overflow-x: hidden — погон влетает увеличенным и на миг шире окна. */
-  .prs-rank-card { width: 100%; max-width: 420px; max-height: calc(100dvh - 32px); overflow-y: auto; overflow-x: hidden; border-radius: 24px; background: #fff; padding: 22px 22px 20px; text-align: center; box-shadow: 0 20px 60px rgba(15, 30, 41, .3); }
+  .prs-rank-card { width: 100%; max-width: 420px; max-height: calc(100dvh - 32px); overflow-y: auto; overflow-x: hidden; border-radius: 24px; background: rgb(var(--d-surface, 255 255 255)); padding: 22px 22px 20px; text-align: center; box-shadow: 0 20px 60px rgba(15, 30, 41, .3); }
   .prs-rank-head { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #8A9BA8; }
   .prs-rank-pics { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin-top: 10px; }
   .prs-rank-mascot { width: 150px; height: 150px; object-fit: contain; }
@@ -128,7 +128,7 @@
   /* Чип корма — как .stc-wallet в «Верных суждениях». Два экземпляра:
      ПК — у заголовка, телефон — справа от «Посмотреть всех». Переключение
      своё, не Tailwind (md:inline-flex нет в собранном CSS). */
-  .prs-wallet { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; box-sizing: border-box; background: #fff; border: 1px solid rgb(var(--d-gray-200, 228 228 231)); border-radius: 999px; padding: 3px 12px 3px 6px; font-size: 14px; color: rgb(var(--d-gray-900, 24 24 27)); white-space: nowrap; }
+  .prs-wallet { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; box-sizing: border-box; background: rgb(var(--d-surface, 255 255 255)); border: 1px solid rgb(var(--d-gray-200, 228 228 231)); border-radius: 999px; padding: 3px 12px 3px 6px; font-size: 14px; color: rgb(var(--d-gray-900, 24 24 27)); white-space: nowrap; }
   .prs-wallet img { width: 18px; height: 18px; }
   .prs-wallet b { font-weight: 600; }
   .prs-wallet-ph { margin-left: auto; }

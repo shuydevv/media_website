@@ -146,12 +146,12 @@
             line-height: 18px;
             font-weight: 500;
             color: #fff;
-            background: rgb(var(--c-gray-900, 17 24 39) / .85);
+            background: rgb(var(--ink, var(--c-gray-900, 17 24 39)) / .85);
             cursor: pointer;
             transition: background-color .15s ease;
         }
         .fish-bg-buy-btn:hover {
-            background: rgb(var(--c-gray-900, 17 24 39) / .95);
+            background: rgb(var(--ink, var(--c-gray-900, 17 24 39)) / .95);
         }
         .fish-bg-buy-btn:disabled,
         .fish-bg-buy-btn:disabled:hover {
@@ -205,7 +205,7 @@
         .fish-bg-modal-overlay {
             position: fixed;
             inset: 0;
-            background: rgb(var(--c-gray-900, 17 24 39) / .5);
+            background: rgb(var(--ink, var(--c-gray-900, 17 24 39)) / .5);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -256,11 +256,11 @@
             background: rgb(var(--c-zinc-200, 228 228 231)); /* zinc-200 */
         }
         .fish-bg-modal-confirm {
-            background: rgb(var(--c-zinc-900, 24 24 27));
+            background: rgb(var(--accent, var(--c-zinc-900, 24 24 27)));
             color: #fff;
         }
         .fish-bg-modal-confirm:hover {
-            background: rgb(var(--c-zinc-800, 39 39 42));
+            background: rgb(var(--accent, var(--c-zinc-800, 39 39 42)));
         }
 
         /* Аксессуары — вторая косметическая категория, без картинок (нет
@@ -338,7 +338,7 @@
             bottom: -4px;
             right: -4px;
             font-size: 13px;
-            background: rgb(var(--c-gray-900, 17 24 39) / .75);
+            background: rgb(var(--ink, var(--c-gray-900, 17 24 39)) / .75);
             border-radius: 9999px;
             padding: 1px 3px;
             line-height: 1;

@@ -34,7 +34,7 @@
 
     .fcr { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 30, 41, .55); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
     .fcr[hidden] { display: none; }
-    .fcr-card { width: 100%; max-width: 440px; max-height: calc(100dvh - 32px); overflow-y: auto; overflow-x: hidden; border-radius: 24px; background: #fff; padding: 22px 22px 18px; text-align: center; box-shadow: 0 20px 60px rgba(15, 30, 41, .3); }
+    .fcr-card { width: 100%; max-width: 440px; max-height: calc(100dvh - 32px); overflow-y: auto; overflow-x: hidden; border-radius: 24px; background: rgb(var(--d-surface, 255 255 255)); padding: 22px 22px 18px; text-align: center; box-shadow: 0 20px 60px rgba(15, 30, 41, .3); }
     .fcr-head { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #8A9BA8; }
     .fcr-mascot { display: block; width: 150px; height: 150px; margin: 8px auto 0; object-fit: contain; }
     .fcr-say { position: relative; margin-top: 10px; padding: 12px 14px; border-radius: 16px; background: rgb(var(--d-slate-100, 241 244 247)); font-size: 15px; line-height: 1.45; color: rgb(var(--d-gray-800, 35 52 63)); }

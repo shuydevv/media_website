@@ -91,28 +91,45 @@ SKIP_PROPS = ('text-shadow', '-webkit-text-stroke', 'filter', 'outline')
 SURFACE_PROPS = ('background', 'border')
 
 
-def convert_line(line, pal, misses):
-    if 'theme:keep' in line or not HEX.search(line):
-        return line
-    m = re.match(r'\s*([a-z-]+)\s*:', line)
-    prop = m.group(1) if m else ''
+DECL = re.compile(r'(?<![\w-])(-{0,2}[a-z][a-z-]*)\s*:\s*([^;{}]*)')
+WHITE_RGBA = re.compile(r'rgba\(255, ?255, ?255, ?(0?\.\d+|1)\)')
+
+
+def convert_value(prop, value, pal, misses):
     if prop.startswith(SKIP_PROPS):
-        return line
+        return value
+    surface = prop.startswith(SURFACE_PROPS) or prop in ('--fill', '--hover')
 
     def repl(mo):
-        hx = mo.group(1)
-        rgb = hex_rgb(hx)
+        rgb = hex_rgb(mo.group(1))
         if rgb == (255, 255, 255):
-            if prop.startswith(SURFACE_PROPS) or prop in ('--fill', '--hover'):
-                return 'rgb(var(--d-surface, 255 255 255))'
-            return mo.group(0)
+            return 'rgb(var(--d-surface, 255 255 255))' if surface else mo.group(0)
         name, d = nearest(rgb, pal)
         if d > MAX_DIST:
             misses.append(mo.group(0))
             return mo.group(0)
         return f'rgb(var(--d-{name}, {" ".join(map(str, rgb))}))'
 
-    return HEX.sub(repl, line)
+    value = HEX.sub(repl, value)
+    if surface:
+        # Плотный белый (подложки, плашки) — поверхность; полупрозрачные
+        # блики и стекло поверх картинок (< .5) остаются белыми.
+        value = WHITE_RGBA.sub(
+            lambda mo: f'rgb(var(--d-surface, 255 255 255) / {mo.group(1)})' if float(mo.group(1)) >= .5 else mo.group(0),
+            value)
+        value = re.sub(r'(?<![\w-])white(?![\w-])', 'rgb(var(--d-surface, 255 255 255))', value)
+    return value
+
+
+def convert_line(line, pal, misses):
+    """Каждое объявление строки — по своему свойству: в однострочных правилах
+    (.x { display: flex; background: #fff; }) свойств несколько. Строка-
+    продолжение (вторая строка box-shadow) — без свойства: только не-белые."""
+    if 'theme:keep' in line:
+        return line
+    if not DECL.search(line):
+        return convert_value('', line, pal, misses)
+    return DECL.sub(lambda m: m.group(1) + line[m.end(1):m.start(2)] + convert_value(m.group(1), m.group(2), pal, misses), line)
 
 
 def process(path, pal, check):

@@ -35,7 +35,7 @@
             var dark = isDark();
             root.classList.toggle('theme-dark', dark);
             var meta = document.querySelector('meta[name="theme-color"]');
-            if (meta) meta.setAttribute('content', dark ? '#0A1626' : '#F6FCFF');
+            if (meta) meta.setAttribute('content', dark ? '#0F1114' : '#F6FCFF');
             document.dispatchEvent(new CustomEvent('pt:theme', { detail: { dark: dark, choice: cfg.choice } }));
         }
 
