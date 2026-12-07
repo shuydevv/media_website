@@ -296,6 +296,14 @@
       rewardBtn.title = 'Нажимайте на верные ответы учеников — каждому +' + 1 + ' корм';
       consoleBar.append(rewardBtn);
     }
+    // Боты чата (только админ): запустить, темп, остановить. Подсвечена, пока
+    // какой-то бот в чате.
+    let botBtn = null;
+    if (S.me.admin && !isReplay && cfg.url.bots) {
+      botBtn = btn('lc-cbtn', '🤖 Боты', (e) => botMenu(e.currentTarget));
+      botBtn.title = 'Боты в чате: запустить, выбрать темп, остановить';
+      consoleBar.append(botBtn);
+    }
 
     const pinBar = el('div', 'lc-pin');
     // Над лентой: опрос «Пон / Не пон» или эмоции учеников (опрос важнее).
@@ -580,7 +588,7 @@
     function heroNames(card) {
       const h = card && card.type === 'summary' && card.blocks && card.blocks.heroes;
       if (!h) return [];
-      return (h.top || []).map((t) => t.n).concat([h.first, h.curious, h.soul].filter(Boolean).map((x) => x.n));
+      return (h.top || []).map((t) => t.n).concat([h.first, h.msg, h.bird, h.curious, h.chatty, h.soul].filter(Boolean).map((x) => x.n));
     }
     function mentionsMe(m) {
       if (!m || m.uid === S.me.id || !S.me.name) return false;
@@ -1674,9 +1682,35 @@
           h.top.forEach((t, i) => { const x = el('div', 'lc-sum-place'); x.append(el('span', 'lc-sum-medal', medals[i]), at(t.n), el('span', '', '+' + t.c)); podium.append(x); });
           rows.push(podium);
         }
-        if (h.first) rows.push(hero('⚡ Первый верный ответ — ', h.first.n));
-        if (h.curious) rows.push(hero('🧐 Самый любопытный — ', h.curious.n, ' (' + h.curious.c + ' ' + plural(h.curious.c, 'вопрос', 'вопроса', 'вопросов') + ')'));
-        if (h.soul) rows.push(hero('💛 Душа чата — ', h.soul.n, ' (' + h.soul.c + ' ' + plural(h.soul.c, 'реакция', 'реакции', 'реакций') + ')'));
+        // Каждая номинация — настоящему лидеру; несколько у одного человека —
+        // одной строкой: «🧐 Самый любопытный · 🗣 Общительный — @Боря (10 вопросов, 17 сообщений)».
+        const noms = [
+          [h.first, '⚡ Первый верный ответ', () => ''],
+          [h.bird, '🌅 Ранняя пташка', (x) => 'в ' + hhmm(x.ts) + ', до начала урока'],
+          [h.curious, '🧐 Самый любопытный', (x) => x.c + ' ' + plural(x.c, 'вопрос', 'вопроса', 'вопросов')],
+          [h.chatty, '🗣 Общительный', (x) => x.c + ' ' + plural(x.c, 'сообщение', 'сообщения', 'сообщений')],
+          [h.soul, '💛 Душа чата', (x) => x.c + ' ' + plural(x.c, 'реакция', 'реакции', 'реакций')],
+        ];
+        const byWho = new Map();
+        noms.forEach(([x, title, det]) => {
+          if (!x) return;
+          const key = x.uid != null ? 'u' + x.uid : 'n' + x.n; // в старых карточках uid нет
+          if (!byWho.has(key)) byWho.set(key, { n: x.n, titles: [], dets: [] });
+          const g = byWho.get(key);
+          g.titles.push(title);
+          const d = det(x);
+          if (d) g.dets.push(d);
+        });
+        byWho.forEach((g) => rows.push(hero(g.titles.join(' · ') + ' — ', g.n, g.dets.length ? ' (' + g.dets.join(', ') + ')' : '')));
+        if (h.msg) {
+          // Цитата: клик — к самому сообщению в ленте.
+          const q = el(preview ? 'div' : 'button', 'lc-sum-quote');
+          if (!preview) { q.type = 'button'; q.addEventListener('click', () => { setView('chat'); flash(h.msg.id); }); }
+          const head = el('div', 'lc-sum-quote-h');
+          head.append(document.createTextNode('💬 Сообщение урока — '), at(h.msg.n), el('span', 'lc-sum-quote-c', ' · ' + h.msg.c + ' ' + plural(h.msg.c, 'реакция', 'реакции', 'реакций')));
+          q.append(head, el('div', 'lc-sum-quote-t', '«' + h.msg.text + '»'));
+          rows.push(q);
+        }
         sec('🏆', 'Герои урока', ...rows);
       }
       const nx = B.next;
@@ -1701,12 +1735,27 @@
       const meParts = [];
       if (me) {
         if (me.answers) meParts.push(me.answers + ' ' + plural(me.answers, 'верный ответ', 'верных ответа', 'верных ответов'));
-        if (me.corm) meParts.push('+' + me.corm + ' корма');
+        // Корм: за ответы + за просмотр эфира (watch — со старых карточек может не быть).
+        const corm = (me.corm || 0) + (me.watch || 0);
+        if (corm) {
+          const how = [];
+          if (me.corm && me.watch) how.push(me.corm + ' за ответы', me.watch + ' за эфир');
+          meParts.push('🐟 +' + corm + ' корма' + (how.length ? ' (' + how.join(', ') + ')' : (me.watch ? ' за эфир' : '')));
+        }
         if (me.votes) meParts.push('пон ' + me.yes + ' из ' + me.votes);
+        if (me.qa) meParts.push({ qa: me.qa });
+        if (me.streak >= 2) meParts.push('🔥 ' + me.streak + '-й эфир подряд');
       }
       if (meParts.length || preview === 'me') {
         const x = el('div', 'lc-sum-me');
-        x.append(el('b', '', 'Вы: '), document.createTextNode(meParts.length ? meParts.join(' · ') : 'у каждого ученика — своя строка: верные ответы, корм, «пон»'));
+        x.append(el('b', '', 'Вы: '));
+        if (!meParts.length) x.append(document.createTextNode('у каждого ученика — своя строка: верные ответы, корм, «пон», ответы на вопросы, серия эфиров'));
+        meParts.forEach((p, i) => {
+          if (i) x.append(document.createTextNode(' · '));
+          if (typeof p === 'string') { x.append(document.createTextNode(p)); return; }
+          x.append(document.createTextNode('на ' + p.qa + ' ' + plural(p.qa, 'ваш вопрос', 'ваших вопроса', 'ваших вопросов') + ' ответили '));
+          x.append(btn('lc-sum-link', 'Мои вопросы', () => setView('questions')));
+        });
         c.append(x);
       }
       return c;
@@ -2734,6 +2783,7 @@
       trackGap();
       if ('pinned' in data) { S.pinned = data.pinned; renderPinned(data.pinned); }
       if ('online' in data) { S.online = data.online; onlineEl.textContent = '👥 ' + data.online; }
+      if ('bots' in data) { S.bots = data.bots || []; syncBotBtn(); }
       if (data.room) { S.room = data.room; applyRoom(); }
       if ('emo' in data) S.emo = data.emo || [];
       if ('poll' in data) S.poll = data.poll;
@@ -3161,6 +3211,53 @@
       closeMenus();
       const res = await api('POST', url('close'), {}).catch(() => ({ ok: false, json: {} }));
       toast(res.ok ? 'Чат закрыт' : (res.json.message || 'Не получилось'));
+      poll(true);
+    }
+    // ── Боты чата ──────────────────────────────────────────────────
+    // Темп выбирается чипами над кнопками; у запущенного бота меняется сразу,
+    // у остановленного — запоминается до «Запустить» (опрос ленты раз в 2 с
+    // не должен сбрасывать выбор, поэтому он в S.botTempo, а не в S.bots).
+    const BOT_TEMPOS = [['quiet', 'Тихий'], ['normal', 'Обычный'], ['lively', 'Живой'], ['real', 'Как настоящий']];
+    S.botTempo = {};
+    const botTempo = (b) => S.botTempo[b.key] || b.tempo || 'normal';
+    function syncBotBtn() {
+      if (botBtn) botBtn.classList.toggle('is-on', (S.bots || []).some((b) => b.running));
+    }
+    function botMenu(anchor) {
+      const bots = S.bots || [];
+      if (!bots.length) { toast('Ботов пока нет'); return; }
+      popMenu(anchor, bots.map((b) => b.running
+        ? ['⏹ Остановить «' + b.name + '»', () => botAction(b, 'stop'), { danger: true }]
+        : ['▶ Запустить «' + b.name + '»', () => botAction(b, 'start')]));
+      const menu = document.querySelector('.lc-menu');
+      if (menu) bots.slice().reverse().forEach((b) => menu.prepend(botTempoRow(b)));
+    }
+    function botTempoRow(b) {
+      const row = el('div', 'lc-pdur');
+      row.append(el('span', 'lc-pdur-label', '🤖 ' + b.name + (b.running ? ' · в чате' : '') + ' · темп'));
+      const draw = () => row.querySelectorAll('.lc-pdur-opt').forEach((x) => x.classList.toggle('is-on', x.dataset.t === botTempo(b)));
+      BOT_TEMPOS.forEach(([v, label]) => {
+        const x = btn('lc-pdur-opt', label, () => {
+          S.botTempo[b.key] = v;
+          draw();
+          if (b.running) botAction(b, 'tempo');
+        });
+        x.dataset.t = v;
+        row.append(x);
+      });
+      draw();
+      return row;
+    }
+    async function botAction(b, action) {
+      const tempo = botTempo(b);
+      const res = await api('POST', url('bots'), { persona: b.key, action, tempo }).catch(() => ({ ok: false, json: {} }));
+      if (!res.ok) { toast(res.json.message || 'Не получилось'); return; }
+      const label = (BOT_TEMPOS.find(([v]) => v === tempo) || [0, tempo])[1];
+      if (action === 'start') { b.running = true; toast(b.name + ' в чате · ' + label); }
+      else if (action === 'stop') { b.running = false; toast(b.name + ' вышел из чата'); }
+      else toast('Темп: ' + label);
+      b.tempo = tempo;
+      syncBotBtn();
       poll(true);
     }
     // Кнопка опроса: идёт опрос — закрыть; нет — выбрать, какой запустить.

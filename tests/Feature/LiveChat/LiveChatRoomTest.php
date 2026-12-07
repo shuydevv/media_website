@@ -145,15 +145,16 @@ class LiveChatRoomTest extends TestCase
         $this->as($b, 'POST', 'live-chat.send', ['text' => 'А почему так?', 'question' => true])->assertOk();
         $msg = \App\Models\ChatMessage::where('user_id', $a->id)->firstOrFail();
         $this->as($this->admin, 'POST', 'live-chat.reward', [], ['message' => $msg->id])->assertOk();
-        // Аня спросила больше всех, но она уже на пьедестале — «любопытный» достаётся Боре.
+        // Аня спросила больше всех и уже на пьедестале — «любопытный» всё равно
+        // её: второму с меньшим числом не передаём (решение 02.12.2026).
         $this->as($a, 'POST', 'live-chat.send', ['text' => 'А это?', 'question' => true])->assertOk();
         $this->as($a, 'POST', 'live-chat.send', ['text' => 'А то?', 'question' => true])->assertOk();
 
         $preview = $this->as($this->admin, 'GET', 'live-chat.summary')->assertOk()->json('blocks');
         $this->assertSame(['emotion', 'heroes', 'next'], array_keys($preview));
         $this->assertSame('Аня Т.', $preview['heroes']['top'][0]['n']);
-        $this->assertNull($preview['heroes']['first']); // первый верный ответ — тоже Аня
-        $this->assertSame(['n' => 'Боря Т.', 'c' => 1], $preview['heroes']['curious']);
+        $this->assertSame(['uid' => $a->id, 'n' => 'Аня Т.'], $preview['heroes']['first']);
+        $this->assertSame(['uid' => $a->id, 'n' => 'Аня Т.', 'c' => 2], $preview['heroes']['curious']);
         $this->as($a, 'GET', 'live-chat.summary')->assertForbidden();
         // Вопросы без ответа — списком только команде, во вкладке «Итоги».
         $this->assertCount(3, app(\App\Service\LiveChat\LiveChatRoom::class)->stats($this->lesson)['open']);
@@ -161,10 +162,63 @@ class LiveChatRoomTest extends TestCase
         $this->as($this->admin, 'POST', 'live-chat.summary.send', ['blocks' => ['general', 'heroes', 'me'], 'note' => 'Молодцы!'])->assertOk();
         $card = collect($this->feed($a)['msgs'])->firstWhere('text', 'Молодцы!')['card'];
         $this->assertSame(['heroes'], array_keys($card['blocks'])); // старый блок «general» больше не принимается
-        $this->assertSame(['answers' => 1, 'corm' => 1, 'yes' => 0, 'votes' => 0], $card['mine']);
+        $this->assertSame(['answers' => 1, 'corm' => 1, 'watch' => 0, 'yes' => 0, 'votes' => 0, 'qa' => 0, 'streak' => 1], $card['mine']);
         $this->assertSame(0, collect($this->feed($b)['msgs'])->firstWhere('text', 'Молодцы!')['card']['mine']['answers']);
         // у команды личной строки нет
         $this->assertArrayNotHasKey('mine', collect($this->feed($this->admin)['msgs'])->firstWhere('text', 'Молодцы!')['card']);
+    }
+
+    public function test_summary_new_heroes_and_personal_extras(): void
+    {
+        $a = $this->student('Аня', 0);
+        $b = $this->student('Боря', 0);
+        $c = $this->student('Вика', 0);
+        $say = function (User $u, string $text, array $extra = []) {
+            $this->travel(20)->seconds(); // не попасть в медленный режим
+            $this->as($u, 'POST', 'live-chat.send', ['text' => $text] + $extra)->assertOk();
+
+            return \App\Models\ChatMessage::where('user_id', $u->id)->latest('id')->first();
+        };
+
+        // Вика пишет до начала урока (чат открыт за 15 минут) — ранняя пташка.
+        $this->travelTo(now()->subMinutes(10));
+        $say($c, 'Всем привет!');
+        $this->travelBack();
+
+        // Боря — общительный (5 сообщений), Аня — вопрос, на который ответили в ветке.
+        foreach (range(1, 5) as $i) {
+            $say($b, 'Сообщение '.$i);
+        }
+        $q = $say($a, 'А как это?', ['question' => true]);
+        $this->travel(20)->seconds();
+        $this->as($this->admin, 'POST', 'live-chat.send', ['text' => 'Вот так', 'thread' => $q->id, 'reply_to' => $q->id])->assertOk();
+
+        // Сообщение урока — Анин вопрос, две реакции не от автора.
+        $heart = \App\Models\ChatReactionType::where('noto_code', '2764_fe0f')->value('id');
+        $this->as($b, 'POST', 'live-chat.react', ['reaction' => $heart], ['message' => $q->id])->assertOk();
+        $this->as($c, 'POST', 'live-chat.react', ['reaction' => $heart], ['message' => $q->id])->assertOk();
+
+        $h = $this->as($this->admin, 'GET', 'live-chat.summary')->assertOk()->json('blocks.heroes');
+        $this->assertSame('Вика Т.', $h['bird']['n']);
+        $this->assertSame(['uid' => $b->id, 'n' => 'Боря Т.', 'c' => 5], $h['chatty']);
+        $this->assertSame(['uid' => $a->id, 'n' => 'Аня Т.', 'id' => $q->id, 'text' => 'А как это?', 'c' => 2], $h['msg']);
+        // Аня лидирует сразу в двух — получает обе (в карточке — одной строкой).
+        $this->assertSame('Аня Т.', $h['curious']['n']);
+        $this->assertSame(['uid' => $a->id, 'n' => 'Аня Т.', 'c' => 2], $h['soul']);
+
+        // Прошлый эфир курса Аня смотрела — серия 2; за этот эфир 3 корма за просмотр.
+        $prev = CourseSession::create([
+            'course_id' => $this->course->id, 'date' => now()->subDays(3)->toDateString(), 'start_time' => '18:00:00',
+            'end_time' => '19:30:00', 'duration_minutes' => 90, 'status' => 'active',
+        ]);
+        $old = Lesson::create(['course_session_id' => $prev->id, 'title' => 'Прошлый', 'meet_link' => 'live0old']);
+        \App\Models\LessonView::create(['user_id' => $a->id, 'lesson_id' => $old->id, 'kind' => 'live', 'live_corm_seconds' => 1800, 'live_corm' => 3]);
+        \App\Models\LessonView::create(['user_id' => $a->id, 'lesson_id' => $this->lesson->id, 'kind' => 'live', 'live_corm_seconds' => 1900, 'live_corm' => 3]);
+
+        $mine = app(\App\Service\LiveChat\LiveChatSummary::class)->personal($this->lesson->id, $a);
+        $this->assertSame(['watch' => 3, 'qa' => 1, 'streak' => 2], array_intersect_key($mine, array_flip(['watch', 'qa', 'streak'])));
+        // Боря на прошлом эфире не был — серия 1.
+        $this->assertSame(1, app(\App\Service\LiveChat\LiveChatSummary::class)->personal($this->lesson->id, $b)['streak']);
     }
 
     public function test_admin_sets_one_status_for_lesson_or_forever(): void

@@ -574,6 +574,7 @@ Route::middleware(['auth', 'billing.current', 'throttle:120,1'])
         Route::post('/break', 'setBreak')->name('break');
         Route::post('/quiet', 'setQuiet')->name('quiet');
         Route::post('/close', 'endLesson')->name('close');
+        Route::post('/bots', 'bots')->name('bots');
     });
 
 // Гостевая ссылка на эфир урока — без входа на сайт (LiveChat\GuestController).

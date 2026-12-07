@@ -106,6 +106,8 @@ class LiveChatService
             'id' => self::GUEST_BASE + $g->id,
             'role' => User::ROLE_READER,
             'chat_name' => $g->name,
+            // Бот чата (App\Service\LiveChat\Bots) — тот же гость, но с плашкой «Бот».
+            'chat_badge' => $g->bot ? 'Бот' : null,
             'is_demo' => false,
         ]);
 
@@ -300,7 +302,7 @@ class LiveChatService
                 'lesson_id' => $lesson->id,
                 'user_id' => $u->id,
                 'author_name' => $team ? $this->teamName($u) : $this->studentName($u),
-                'author_badge' => $team ? $this->teamBadge($u) : (self::isGuest($u) ? 'Гость' : null),
+                'author_badge' => $team ? $this->teamBadge($u) : (self::isGuest($u) ? ($u->chat_badge ?: 'Гость') : null),
                 'body' => $text,
                 'reply_to_id' => $reply?->id,
                 'thread_id' => $root?->id,
@@ -482,6 +484,9 @@ class LiveChatService
         $room = app(LiveChatRoom::class);
         if (self::isTeam($viewer)) {
             $out['online'] = $room->online($lesson);
+            if ($viewer->isAdmin()) {
+                $out['bots'] = app(Bots\ChatBots::class)->status($lesson);
+            }
             // Пик зрителей — для итогов урока (онлайн считается только у команды).
             if ($out['online'] > (int) $chat->peak_online) {
                 LessonChat::whereKey($chat->id)->where('peak_online', '<', $out['online'])->update(['peak_online' => $out['online']]);
@@ -800,7 +805,7 @@ class LiveChatService
             if ($isAdmin && $u && ! $team) {
                 $out['real'] = trim($u->full_name) ?: $u->name;
             } elseif ($isAdmin && $m->user_id >= self::GUEST_BASE) {
-                $out['real'] = 'Гость по ссылке, не зарегистрирован';
+                $out['real'] = $m->author_badge === 'Бот' ? 'Бот чата' : 'Гость по ссылке, не зарегистрирован';
             }
 
             return $out;
@@ -866,6 +871,7 @@ class LiveChatService
                 'reward' => self::isTeam($u) ? route('live-chat.reward', [$id, 0]) : null,
                 'summary' => $u->isAdmin() ? route('live-chat.summary', $id) : null,
                 'status' => $u->isAdmin() ? route('live-chat.status', [$id, 0]) : null,
+                'bots' => $u->isAdmin() ? route('live-chat.bots', $id) : null,
             ],
             // Корм: у ученика в уведомлении — его еда, под сообщением — обычная.
             'corm' => [

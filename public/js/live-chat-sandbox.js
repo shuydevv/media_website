@@ -13,6 +13,7 @@
 
   const speed = () => window.LC_SANDBOX_SPEED || 1;
   const now = () => Math.floor(Date.now() / 1000);
+  const SB_T0 = now(); // открытие песочницы — «начало урока» для итогов
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const later = (sec, fn) => setTimeout(fn, (sec * 1000) / speed());
@@ -166,7 +167,9 @@
     let yes = 0;
     let votes = 0;
     polls.forEach((p) => { const x = p.votes.get(V.id); if (x && !p.options) { votes++; if (x.opt === 0) yes++; } });
-    return { answers: got.length, corm: got.length, yes, votes };
+    // Ответ на вопрос: отметка или ответ команды в ветке. Корм за эфир — по таймеру песочницы.
+    const qa = mine.filter((m) => m.q && !m.th && (m.ans || Array.from(msgs.values()).some((x) => x.th === m.id && !x.del && (users.get(x.uid) || {}).team))).length;
+    return { answers: got.length, corm: got.length, watch: Math.floor((now() - SB_T0) / 600), yes, votes, qa, streak: 3 };
   }
   function buildSummary() {
     const live = Array.from(msgs.values()).filter((m) => !m.del && !m.card);
@@ -179,27 +182,37 @@
     const name = (uid) => (users.get(uid) || {}).n;
     const byUser = new Map();
     rw.forEach(([id, r]) => { const m = msgs.get(id); if (m) byUser.set(m.uid, (byUser.get(m.uid) || 0) + r.c); });
-    // Один человек — одна награда (как в LiveChatSummary::heroes).
-    const taken = new Set();
+    // Каждая номинация — настоящему лидеру (как в LiveChatSummary::heroes).
     const podium = Array.from(byUser.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    podium.forEach(([uid]) => taken.add(uid));
     const firstMsg = rw.length ? msgs.get(rw[0][0]) : null;
-    const firstUid = firstMsg && !taken.has(firstMsg.uid) ? firstMsg.uid : null;
-    if (firstUid) taken.add(firstUid);
+    const firstUid = firstMsg ? firstMsg.uid : null;
+    // «Ранняя пташка»: в песочнице «до начала урока» = первая минута после открытия.
+    const early = stud.slice().sort((a, b) => a.id - b.id).find((m) => m.ts < SB_T0 + 60);
+    const birdUid = early ? early.uid : null;
     const curious = new Map();
     stud.filter((m) => m.q && !m.th).forEach((m) => curious.set(m.uid, (curious.get(m.uid) || 0) + 1));
-    const cur = Array.from(curious.entries()).sort((a, b) => b[1] - a[1]).find(([uid]) => !taken.has(uid));
-    if (cur) taken.add(cur[0]);
+    const cur = Array.from(curious.entries()).sort((a, b) => b[1] - a[1])[0];
+    const chattyMap = new Map();
+    stud.forEach((m) => chattyMap.set(m.uid, (chattyMap.get(m.uid) || 0) + 1));
+    const chatty = Array.from(chattyMap.entries()).sort((a, b) => b[1] - a[1]).find(([, c]) => c >= 5);
+    const perMsg = new Map();
+    stud.forEach((m) => { const r = rx.get(m.id); if (r) r.forEach((set) => set.forEach((uid) => { if (uid !== m.uid) perMsg.set(m.id, (perMsg.get(m.id) || 0) + 1); })); });
+    const bestMsg = Array.from(perMsg.entries()).filter(([id, c]) => c >= 2 && !msgs.get(id).th).sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
     const soulMap = new Map();
-    stud.forEach((m) => { const r = rx.get(m.id); if (r) r.forEach((set) => set.forEach((uid) => { if (uid !== m.uid) soulMap.set(m.uid, (soulMap.get(m.uid) || 0) + 1); })); });
-    const soul = Array.from(soulMap.entries()).sort((a, b) => b[1] - a[1]).find(([uid, c]) => c >= 2 && !taken.has(uid));
+    perMsg.forEach((c, id) => { const uid = msgs.get(id).uid; soulMap.set(uid, (soulMap.get(uid) || 0) + c); });
+    const soul = Array.from(soulMap.entries()).sort((a, b) => b[1] - a[1]).find(([, c]) => c >= 2);
+    const bm = bestMsg ? msgs.get(bestMsg[0]) : null;
+    const who = (uid, extra) => Object.assign({ uid, n: name(uid) }, extra || {});
     return {
       emotion: topEmo ? { code: topEmo[0], e: emoInfo.e, label: emoInfo.label, img: emoInfo.img, c: topEmo[1] } : null,
       heroes: {
-        top: podium.map(([uid, c]) => ({ n: name(uid), c })),
-        first: firstUid ? { n: name(firstUid) } : null,
-        curious: cur ? { n: name(cur[0]), c: cur[1] } : null,
-        soul: soul ? { n: name(soul[0]), c: soul[1] } : null,
+        top: podium.map(([uid, c]) => who(uid, { c })),
+        first: firstUid ? who(firstUid) : null,
+        bird: birdUid ? who(birdUid, { ts: early.ts }) : null,
+        curious: cur ? who(cur[0], { c: cur[1] }) : null,
+        chatty: chatty ? who(chatty[0], { c: chatty[1] }) : null,
+        soul: soul ? who(soul[0], { c: soul[1] }) : null,
+        msg: bm ? who(bm.uid, { id: bm.id, text: bm.text.length > 140 ? bm.text.slice(0, 137) + '...' : bm.text, c: bestMsg[1] }) : null,
       },
       next: { hw: { title: 'Типы обществ. Задание 6', due: now() + 2 * 86400, url: '#' }, lesson: { ts: now() + 3 * 86400 } },
     };

@@ -63,6 +63,23 @@ return [
     'poll_seconds' => 30,
     'poll_result_seconds' => 12,
 
+    // Боты чата (App\Service\LiveChat\Bots). Темп — сколько примерно сообщений
+    // за 70 минут урока (target), не чаще раза в gap секунд, с какой
+    // вероятностью поддержит эмоцию / реакцию, раз во сколько минут вопрос
+    // по теме. Ход бота — не чаще раза в tick секунд.
+    'bots' => [
+        'tick' => 2,
+        'personas' => [
+            'bulat' => ['name' => 'Кибер Булат', 'class' => \App\Service\LiveChat\Bots\Bulat\BulatPersona::class],
+        ],
+        'tempos' => [
+            'quiet' => ['label' => 'Тихий', 'target' => 15, 'gap' => 60, 'emotion' => 0.3, 'reaction' => 0.25, 'question_min' => 25],
+            'normal' => ['label' => 'Обычный', 'target' => 30, 'gap' => 30, 'emotion' => 0.5, 'reaction' => 0.4, 'question_min' => 16],
+            'lively' => ['label' => 'Живой', 'target' => 60, 'gap' => 15, 'emotion' => 0.7, 'reaction' => 0.55, 'question_min' => 11],
+            'real' => ['label' => 'Как настоящий', 'target' => 100, 'gap' => 6, 'emotion' => 0.85, 'reaction' => 0.7, 'question_min' => 7],
+        ],
+    ],
+
     // Онлайн: страница отмечается раз в 20 с, «в чате» — кто отмечался за 45 с.
     'presence_seconds' => 45,
 

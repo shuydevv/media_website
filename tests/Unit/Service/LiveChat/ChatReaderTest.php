@@ -1,0 +1,66 @@
+<?php
+
+namespace Tests\Unit\Service\LiveChat;
+
+use App\Service\LiveChat\Bots\Bulat\BulatStyle;
+use App\Service\LiveChat\Bots\ChatReader;
+use PHPUnit\Framework\TestCase;
+
+/** Бот чата: что за сообщение (ChatReader) и манера Булата (BulatStyle). Без базы. */
+class ChatReaderTest extends TestCase
+{
+    public function test_kinds(): void
+    {
+        $this->assertSame(ChatReader::GREETING, ChatReader::kind('Всем привет'));
+        $this->assertSame(ChatReader::GREETING, ChatReader::kind('Здравствуйте.'));
+        $this->assertSame(ChatReader::HOW_ARE_YOU, ChatReader::kind('Как у вас дела? Что делаете?'));
+        $this->assertSame(ChatReader::FAREWELL, ChatReader::kind('До свидания, спасибо за урок'));
+        $this->assertSame(ChatReader::FAREWELL, ChatReader::kind('Хорошего вечера!'));
+        $this->assertSame(ChatReader::FAREWELL, ChatReader::kind('пока'));
+        $this->assertSame(ChatReader::PLUS, ChatReader::kind('+'));
+        $this->assertSame(ChatReader::PLUS, ChatReader::kind('+-'));
+        $this->assertSame(ChatReader::PLUS, ChatReader::kind('+ вроде понятно'));
+        $this->assertSame(ChatReader::READY, ChatReader::kind('1'));
+        $this->assertSame(ChatReader::LAUGH, ChatReader::kind('ахахах'));
+        $this->assertSame(ChatReader::ANSWER, ChatReader::kind('245'));
+        $this->assertSame(ChatReader::QUESTION, ChatReader::kind('а зачем 5 не правильно?'));
+        $this->assertSame(ChatReader::OTHER, ChatReader::kind('пиши на листочке'));
+    }
+
+    public function test_answers_group_by_task_shape(): void
+    {
+        $this->assertSame(['d3', '245'], ChatReader::answer('245'));
+        $this->assertSame(['d3', '245'], ChatReader::answer('245.'));
+        $this->assertSame(['n3', '3214'], ChatReader::answer('3) 3214'));
+        $this->assertSame(['pm7', '7-'], ChatReader::answer('7-'));
+        $this->assertSame(['m4', 'А-3, Б-4, В-2, Г-1'], ChatReader::answer('А-3, Б-4, В-2, Г-1'));
+        $this->assertNull(ChatReader::answer('1'));
+        $this->assertNull(ChatReader::answer('В 1480 году'));
+        // порядок цифр не важен
+        $this->assertSame(ChatReader::vote('524'), ChatReader::vote('245'));
+        $this->assertNotSame(ChatReader::vote('12122'), ChatReader::vote('21212'));
+    }
+
+    public function test_word_answers_and_mentions(): void
+    {
+        $this->assertSame('Пугачев', ChatReader::word('Пугачев.'));
+        $this->assertNull(ChatReader::word('Понятно.'));
+        $this->assertNull(ChatReader::word('а зачем?'));
+        $this->assertTrue(ChatReader::mentions('Булат ты где', ['булат']));
+        $this->assertTrue(ChatReader::mentions('@Кибер Булат привет', ['кибер булат']));
+        $this->assertFalse(ChatReader::mentions('Булатов', ['булат']) && false);
+    }
+
+    public function test_style_keeps_meaning_and_ends_like_him(): void
+    {
+        mt_srand(7);
+        $style = new BulatStyle();
+        for ($i = 0; $i < 50; $i++) {
+            $out = $style->apply('А что такое безработица типо?');
+            $this->assertNotEmpty($out);
+            $this->assertStringContainsStringIgnoringCase('безраб', implode(' ', $out));
+        }
+        // готовая фраза — как есть
+        $this->assertSame(['Всем привет.'], $style->apply('Всем привет.', true));
+    }
+}

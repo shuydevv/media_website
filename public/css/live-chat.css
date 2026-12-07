@@ -974,6 +974,13 @@ html.lc-rotated .lc-layout.lc-chat-off > .lc-gift.is-docked { top: 54px; } /* п
 .lc-sum-place span:last-child { color: rgb(var(--d-amber-800, 146 64 14)); }
 .lc-sum-medal { font-size: 18px; line-height: 1; }
 .lc-sum-link { color: var(--lc-blue); font-weight: 500; text-decoration: underline; }
+button.lc-sum-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 500; cursor: pointer; }
+.lc-sum-quote { display: flex; flex-direction: column; gap: 2px; width: 100%; margin-top: 2px; padding: 6px 10px; border: 0; border-left: 3px solid rgb(var(--d-blue-300, 147 197 253)); border-radius: 0 10px 10px 0; background: rgb(var(--d-surface, 255 255 255)); text-align: left; font: inherit; color: inherit; }
+button.lc-sum-quote { cursor: pointer; }
+button.lc-sum-quote:hover { background: rgb(var(--d-slate-50, 248 250 252)); }
+.lc-sum-quote-h { font-size: 13px; line-height: 1.4; }
+.lc-sum-quote-c { color: rgb(var(--d-slate-500, 100 116 139)); font-size: 12px; }
+.lc-sum-quote-t { font-size: 13px; line-height: 1.4; color: rgb(var(--d-slate-700, 51 65 85)); font-style: italic; overflow-wrap: anywhere; }
 .lc-sum-me { padding: 7px 10px; border-radius: 10px; background: rgb(var(--d-amber-100, 254 243 199)); color: rgb(var(--d-amber-900, 120 53 15)); font-size: 13px; line-height: 1.4; }
 
 /* окно «Итоги в чат» */

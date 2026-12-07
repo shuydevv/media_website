@@ -11,6 +11,7 @@ use App\Models\ChatReward;
 use App\Models\CourseSession;
 use App\Models\Homework;
 use App\Models\Lesson;
+use App\Models\LessonView;
 use App\Models\User;
 use Carbon\Carbon;
 
@@ -27,6 +28,12 @@ class LiveChatSummary
 {
     public const BLOCKS = ['emotion', 'heroes', 'next', 'me'];
 
+    /** Сколько секунд эфира нужно, чтобы урок вошёл в серию (`streak`). */
+    public const STREAK_MIN_SECONDS = 300;
+
+    /** «Общительный» — от стольких сообщений (меньше — не номинация). */
+    public const CHATTY_MIN = 5;
+
     public function __construct(private LiveChatService $chat)
     {
     }
@@ -35,9 +42,11 @@ class LiveChatSummary
     public function build(Lesson $lesson): array
     {
         $msgs = ChatMessage::where('lesson_id', $lesson->id)->whereNull('deleted_at')->whereNull('card')
-            ->get(['id', 'user_id', 'author_name', 'is_question', 'answered_at', 'thread_id', 'created_at']);
+            ->get(['id', 'user_id', 'author_name', 'body', 'is_question', 'answered_at', 'thread_id', 'created_at']);
         $team = $this->teamIds($msgs->pluck('user_id'));
-        $students = $msgs->reject(fn ($m) => isset($team[$m->user_id]));
+        // Боты чата (плашка «Бот») — не ученики: в героях их нет.
+        $bots = array_flip(\App\Service\LiveChat\Bots\ChatBots::ids($lesson->id));
+        $students = $msgs->reject(fn ($m) => isset($team[$m->user_id]) || isset($bots[$m->user_id]));
 
         return [
             'emotion' => $this->emotion($lesson),
@@ -66,27 +75,81 @@ class LiveChatSummary
     }
 
     /**
-     * Личная строка ученика: верные ответы, корм, «пон». Число сообщений
-     * не показываем — подталкивает спамить ради цифры.
+     * Личная строка ученика: верные ответы, корм (за ответы + за просмотр
+     * эфира), «пон», ответы на его вопросы, серия эфиров подряд. Число
+     * сообщений не показываем — подталкивает спамить ради цифры.
      */
     public function personal(int $lessonId, User $u): array
     {
         $votes = ChatPollVote::whereIn('poll_id', ChatPoll::where('lesson_id', $lessonId)->pluck('id'))
             ->where('user_id', $u->id)->whereNotNull('choice')->get(['choice']); // только «Пон / Не пон»
 
+        // Вопрос отвечен — отметка «✓ Есть ответ» или ответ команды в его ветке.
+        $questions = ChatMessage::where('lesson_id', $lessonId)->where('user_id', $u->id)
+            ->whereNull('thread_id')->whereNull('deleted_at')->where('is_question', true)->get(['id', 'answered_at']);
+        $replies = $questions->isEmpty() ? collect() : ChatMessage::whereIn('thread_id', $questions->pluck('id'))
+            ->whereNull('deleted_at')->get(['thread_id', 'user_id']);
+        $team = $this->teamIds($replies->pluck('user_id'));
+        $replied = $replies->filter(fn ($r) => isset($team[$r->user_id]))->pluck('thread_id')->flip();
+        $qa = $questions->filter(fn ($q) => $q->answered_at || isset($replied[$q->id]))->count();
+
         return [
             'answers' => ChatReward::where('lesson_id', $lessonId)->where('user_id', $u->id)->count(),
             'corm' => (int) ChatReward::where('lesson_id', $lessonId)->where('user_id', $u->id)->sum('corm'),
+            'watch' => (int) LessonView::where(['lesson_id' => $lessonId, 'user_id' => $u->id, 'kind' => LessonView::KIND_LIVE])->value('live_corm'),
             'yes' => $votes->where('choice', true)->count(),
             'votes' => $votes->count(),
+            'qa' => $qa,
+            'streak' => $this->streak($lessonId, $u),
         ];
+    }
+
+    /**
+     * Сколько эфиров курса подряд ученик был — считая этот, назад по
+     * расписанию (уроки с эфиром, meet_link). «Был» — смотрел эфир хотя бы
+     * STREAK_MIN_SECONDS (live_corm_seconds копится только пока эфир идёт)
+     * или писал в чат урока. Данные о просмотре эфира — с 01.12.2026, о чате —
+     * с 28.11.2026: более ранние уроки серию обрывают.
+     */
+    private function streak(int $lessonId, User $u): int
+    {
+        $session = Lesson::with('courseSession')->find($lessonId)?->courseSession;
+        if (! $session || ! $session->date) {
+            return 0;
+        }
+        $date = Carbon::parse($session->date)->toDateString();
+        $ids = Lesson::query()->whereNotNull('meet_link')->where('meet_link', '!=', '')
+            ->join('course_sessions', 'course_sessions.id', '=', 'lessons.course_session_id')
+            ->where('course_sessions.course_id', $session->course_id)
+            ->where(fn ($q) => $q->where('course_sessions.date', '<', $date)
+                ->orWhere(fn ($q) => $q->where('course_sessions.date', $date)->where('course_sessions.start_time', '<=', $session->start_time)))
+            ->orderByDesc('course_sessions.date')->orderByDesc('course_sessions.start_time')
+            ->limit(50)->pluck('lessons.id');
+        if ($ids->isEmpty()) {
+            return 0;
+        }
+        $was = LessonView::whereIn('lesson_id', $ids)->where(['user_id' => $u->id, 'kind' => LessonView::KIND_LIVE])
+            ->where('live_corm_seconds', '>=', self::STREAK_MIN_SECONDS)->pluck('lesson_id')
+            ->merge(ChatMessage::whereIn('lesson_id', $ids)->where('user_id', $u->id)->whereNull('card')->distinct()->pluck('lesson_id'))
+            ->flip();
+        $n = 0;
+        foreach ($ids as $id) {
+            if (! isset($was[$id])) {
+                break;
+            }
+            $n++;
+        }
+
+        return $n;
     }
 
     // ── Блоки ─────────────────────────────────────────────────────────
 
     private function emotion(Lesson $lesson): ?array
     {
-        $byCode = ChatEmotion::where('lesson_id', $lesson->id)->whereNull('withdrawn_at')->withCount('supports')->get()
+        $bots = \App\Service\LiveChat\Bots\ChatBots::ids($lesson->id);
+        $byCode = ChatEmotion::where('lesson_id', $lesson->id)->whereNull('withdrawn_at')
+            ->withCount(['supports' => fn ($q) => $q->whereNotIn('user_id', $bots)])->get()
             ->groupBy('code')->map(fn ($g) => $g->count() + $g->sum('supports_count'))->sortDesc();
         if ($byCode->isEmpty()) {
             return null;
@@ -98,56 +161,76 @@ class LiveChatSummary
     }
 
     /**
-     * Герои: пьедестал по корму, первый верный ответ, самый любопытный, душа
-     * чата. Один человек — одна награда: иначе самый активный забирает всё,
-     * а смысл — отметить побольше людей. Пьедестал раздаётся первым; первый
-     * верный ответ — только если это не призёр (заменить некем — неправда);
-     * любопытный и душа — лучший из ещё не отмеченных.
+     * Герои: пьедестал по корму, первый верный ответ, ранняя пташка, самый
+     * любопытный, общительный, душа чата, сообщение урока. Каждая номинация —
+     * настоящему лидеру, даже если у него уже есть другая (решение 02.12.2026:
+     * отдать «любопытного» второму с 3 вопросами, когда у лидера 10, —
+     * несправедливо). Номинации одного человека браузер собирает в одну строку
+     * (по `uid`). Ничья — у того, кто начал раньше (первое сообщение урока).
      */
     private function heroes(Lesson $lesson, $students): ?array
     {
         $names = $students->sortBy('id')->groupBy('user_id')->map(fn ($g) => $g->last()->author_name);
         $name = fn ($uid) => $names[$uid] ?? ChatMessage::where('lesson_id', $lesson->id)->where('user_id', $uid)->latest('id')->value('author_name');
-        $taken = [];
+        $who = fn ($uid, array $extra = []) => ['uid' => (int) $uid, 'n' => $name($uid)] + $extra;
 
         $rewards = ChatReward::where('lesson_id', $lesson->id)->orderBy('message_id')->get(['user_id', 'corm', 'message_id']);
         $podium = $rewards->groupBy('user_id')->map(fn ($g) => (int) $g->sum('corm'))->sortDesc()->take(3);
         $top = [];
         foreach ($podium as $uid => $c) {
-            $top[] = ['n' => $name($uid), 'c' => $c];
-            $taken[$uid] = true;
+            $top[] = $who($uid, ['c' => $c]);
         }
-        $first = $rewards->first();
-        $first = $first && ! isset($taken[$first->user_id]) ? $first->user_id : null;
-        if ($first) {
-            $taken[$first] = true;
-        }
+        $first = $rewards->first()?->user_id;
+
+        // «Ранняя пташка» — первым написал до начала урока по расписанию.
+        $start = $lesson->courseSession?->date ? $lesson->courseSession->startDateTime() : null;
+        $early = $start ? $students->where('created_at', '<', $start)->sortBy('id')->first() : null;
+        $bird = $early?->user_id;
 
         $curious = $students->whereNull('thread_id')->where('is_question', true)->groupBy('user_id')->map->count()->sortDesc();
-        $cUid = $curious->keys()->first(fn ($uid) => ! isset($taken[$uid]));
-        if ($cUid) {
-            $taken[$cUid] = true;
-        }
+        $cUid = $curious->keys()->first();
 
-        // «Душа чата» — больше всего реакций на свои сообщения (свои реакции не в счёт).
+        // «Общительный» — больше всех сообщений (с ответами в ветках).
+        $chatty = $students->groupBy('user_id')->map->count()->sortDesc();
+        $chUid = $chatty->keys()->first(fn ($uid) => $chatty[$uid] >= self::CHATTY_MIN);
+
+        // Реакции на сообщения учеников (свои реакции не в счёт).
         $byMsg = $students->pluck('user_id', 'id');
-        $soul = [];
+        $botIds = \App\Service\LiveChat\Bots\ChatBots::ids($lesson->id); // реакции бота — не в счёт
+        $perMsg = [];
         if ($byMsg->isNotEmpty()) {
             foreach (ChatMessageReaction::whereIn('message_id', $byMsg->keys())->get(['message_id', 'user_id']) as $r) {
-                $author = $byMsg[$r->message_id];
-                if ((int) $r->user_id !== (int) $author) {
-                    $soul[$author] = ($soul[$author] ?? 0) + 1;
+                if ((int) $r->user_id !== (int) $byMsg[$r->message_id] && ! in_array((int) $r->user_id, $botIds, true)) {
+                    $perMsg[$r->message_id] = ($perMsg[$r->message_id] ?? 0) + 1;
                 }
             }
         }
-        arsort($soul);
-        $sUid = collect($soul)->filter(fn ($c, $uid) => $c >= 2 && ! isset($taken[$uid]))->keys()->first();
+
+        // «Сообщение урока» — больше всего реакций, цитатой (отдельно от
+        // номинаций человека: это про сообщение).
+        $msg = null;
+        $roots = $students->whereNull('thread_id')->keyBy('id');
+        $best = collect($perMsg)->filter(fn ($c, $id) => $c >= 2 && $roots->has($id))
+            ->sortKeys()->sortDesc()->keys()->first();
+        if ($best) {
+            $m = $roots[$best];
+            $msg = $who($m->user_id, ['id' => (int) $m->id, 'text' => \Illuminate\Support\Str::limit($m->body, 140), 'c' => $perMsg[$best]]);
+        }
+
+        // «Душа чата» — больше всего реакций на свои сообщения. Порядок — как у
+        // остальных: при ничьей тот, кто начал писать раньше.
+        $soul = $students->groupBy('user_id')->map(fn ($g) => $g->sum(fn ($m) => $perMsg[$m->id] ?? 0))
+            ->filter(fn ($c) => $c >= 2)->sortDesc();
+        $sUid = $soul->keys()->first();
 
         $out = [
             'top' => $top,
-            'first' => $first ? ['n' => $name($first)] : null,
-            'curious' => $cUid ? ['n' => $name($cUid), 'c' => $curious[$cUid]] : null,
-            'soul' => $sUid ? ['n' => $name($sUid), 'c' => $soul[$sUid]] : null,
+            'first' => $first ? $who($first) : null,
+            'bird' => $bird ? $who($bird, ['ts' => $early->created_at->timestamp]) : null,
+            'curious' => $cUid ? $who($cUid, ['c' => $curious[$cUid]]) : null,
+            'chatty' => $chUid ? $who($chUid, ['c' => $chatty[$chUid]]) : null,
+            'soul' => $sUid ? $who($sUid, ['c' => $soul[$sUid]]) : null,
+            'msg' => $msg,
         ];
 
         return array_filter($out) ? $out : null;

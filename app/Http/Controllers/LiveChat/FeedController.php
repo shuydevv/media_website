@@ -27,6 +27,13 @@ class FeedController extends Controller
         if ($request->query('p')) {
             app(LiveChatRoom::class)->touch($lesson, $user);
         }
+        // Ход ботов чата, если запущены (отдельного процесса нет — см. ChatBots).
+        // Сбой бота не должен ломать ленту зрителю.
+        try {
+            app(\App\Service\LiveChat\Bots\ChatBots::class)->tick($lesson);
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return response()->json($this->chat->feed($lesson, $user, (int) $request->query('v', 0)));
     }

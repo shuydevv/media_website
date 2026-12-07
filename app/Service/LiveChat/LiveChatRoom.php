@@ -368,7 +368,9 @@ class LiveChatRoom
     /** Итоги урока для пульта: активные ученики, опросы, эмоции, вопросы. */
     public function stats(Lesson $lesson): array
     {
-        $msgs = ChatMessage::where('lesson_id', $lesson->id)->whereNull('deleted_at');
+        // Боты чата — не ученики, в итогах их нет.
+        $msgs = ChatMessage::where('lesson_id', $lesson->id)->whereNull('deleted_at')
+            ->whereNotIn('user_id', \App\Service\LiveChat\Bots\ChatBots::ids($lesson->id));
         $top = (clone $msgs)->selectRaw('user_id, max(author_name) as name, count(*) as c')
             ->groupBy('user_id')->orderByDesc('c')->limit(8)->get()
             ->filter(fn ($r) => ! ($r->user_id < LiveChatService::GUEST_BASE && ($u = User::find($r->user_id)) && LiveChatService::isTeam($u)))
