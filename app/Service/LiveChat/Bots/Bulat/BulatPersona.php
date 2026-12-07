@@ -472,6 +472,11 @@ class BulatPersona implements ChatBotPersona
 
     private function question(BotTick $t): void
     {
+        // Вопросы по теме временно выключены (07.12.2026): формулировки
+        // слишком умные для ученика. Включить — live_chat.bots.topic_questions.
+        if (! config('live_chat.bots.topic_questions', true)) {
+            return;
+        }
         $s = &$t->state;
         if (empty($s['greeted']) || ! $t->mayTalk() || $t->now - ($s['lastAns'] ?? 0) < 60) {
             return;

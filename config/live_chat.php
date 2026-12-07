@@ -69,6 +69,9 @@ return [
     // по теме. Ход бота — не чаще раза в tick секунд.
     'bots' => [
         'tick' => 2,
+        // Вопросы ботов по теме урока. Выключены, пока не переделаны
+        // формулировки (слишком умные, 07.12.2026).
+        'topic_questions' => env('LIVE_CHAT_BOT_QUESTIONS', false),
         'personas' => [
             'bulat' => ['name' => 'Кибер Булат', 'class' => \App\Service\LiveChat\Bots\Bulat\BulatPersona::class],
         ],

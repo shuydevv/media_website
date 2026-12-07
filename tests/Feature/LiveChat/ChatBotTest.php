@@ -28,7 +28,7 @@ class ChatBotTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['live_chat.enabled' => true]);
+        config(['live_chat.enabled' => true, 'live_chat.bots.topic_questions' => true]);
         mt_srand(11);
         $this->course = Course::create(['title' => 'Курс', 'description' => 'Тест', 'price_cents' => 100000]);
         $session = CourseSession::create([
