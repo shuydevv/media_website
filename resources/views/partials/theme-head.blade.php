@@ -31,9 +31,17 @@
             return cfg.from > cfg.to ? (h >= cfg.from || h < cfg.to) : (h >= cfg.from && h < cfg.to);
         }
 
+        // Приглушение видео ночью (страница урока, partials/video-dim-toggle):
+        // по умолчанию включено, выбор — в браузере. Класс ставится и днём,
+        // но действует только вместе с theme-dark (app.css).
+        function videoDim() {
+            try { return localStorage.getItem('pt-video-dim') !== '0'; } catch (e) { return true; }
+        }
+
         function apply() {
             var dark = isDark();
             root.classList.toggle('theme-dark', dark);
+            root.classList.toggle('video-dim', videoDim());
             var meta = document.querySelector('meta[name="theme-color"]');
             if (meta) meta.setAttribute('content', dark ? '#0F1114' : '#F6FCFF');
             document.dispatchEvent(new CustomEvent('pt:theme', { detail: { dark: dark, choice: cfg.choice } }));
@@ -42,6 +50,11 @@
         window.ptTheme = {
             choice: function () { return cfg.choice; },
             isDark: isDark,
+            videoDim: videoDim,
+            setVideoDim: function (on) {
+                try { localStorage.setItem('pt-video-dim', on ? '1' : '0'); } catch (e) {}
+                root.classList.toggle('video-dim', on);
+            },
             set: function (choice) {
                 cfg.choice = choice;
                 apply();

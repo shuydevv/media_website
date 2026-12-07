@@ -324,6 +324,14 @@ html.theme-dark :is(.student-portal, .admin-portal, .mentor-portal)
     border-color: rgb(var(--c-gray-300));
 }
 
+/* Видео ночью: эфир и записи из Kinescope — светлая картинка в чужом iframe,
+   её содержимое не перекрасить, только приглушить целиком. 15% — предел,
+   дальше лицо и слайды становятся «грязными». Выключается переключателем
+   на странице урока (partials/video-dim-toggle, класс video-dim на <html>). */
+html.theme-dark.video-dim .student-portal iframe[data-kinescope-id] {
+    filter: brightness(.85);
+}
+
 /* Картинки из заданий и материалов (схемы, сканы с белым полем) не
    инвертируем — кладём на светлую «бумагу», чтобы белое поле не резало
    глаз прямоугольником без края. */
