@@ -622,9 +622,14 @@
                             @csrf
                             <label class="text-sm px-3 py-1.5 rounded-lg border cursor-pointer hover:bg-gray-50 transition">
                                 Загрузить фото
-                                <input type="file" name="avatar" accept="image/*" class="hidden" onchange="this.form.submit()">
+                                {{-- Фото ужимается в браузере и форма уходит сама — public/js/image-shrink.js --}}
+                                <input type="file" name="avatar" accept="image/*" class="hidden"
+                                       data-shrink="400" data-shrink-quality="0.8"
+                                       data-shrink-webp="{{ \App\Service\ImageCompressor::webpSupported() ? 1 : 0 }}"
+                                       data-shrink-submit>
                             </label>
                         </form>
+                        <script src="{{ asset('js/image-shrink.js') }}" defer></script>
                         @error('avatar')
                             <span class="mt-1 block text-xs text-red-600">{{ $message }}</span>
                         @enderror

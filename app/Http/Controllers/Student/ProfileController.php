@@ -7,6 +7,7 @@ use App\Http\Requests\Student\ProfileUpdateRequest;
 use App\Notifications\NotificationPreferenceRegistry;
 use App\Service\FishFoodService;
 use App\Service\ImageCompressor;
+use App\Service\UnreadableImageException;
 use App\Support\UserTimezone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -305,17 +306,25 @@ class ProfileController extends Controller
         $request->validate([
             // 5MB — это лимит на ВХОДНОЙ файл (чтобы не сжимать что-то
             // безумно огромное), на диске окажется в разы меньше — см.
-            // ImageCompressor::forAvatars() (пережимает в JPEG ~70%, до 400px).
+            // ImageCompressor::forAvatars() (WebP ~75%, до 400px). Обычно файл
+            // приходит уже ужатым браузером (public/js/image-shrink.js).
             'avatar' => ['required', 'image', 'max:5120'],
         ]);
 
         $user = auth()->user();
 
+        try {
+            $path = ImageCompressor::forAvatars()->storeAs($request->file('avatar'), 'avatars');
+        } catch (UnreadableImageException) {
+            return back()->withErrors(['avatar' => 'Не получилось открыть это фото. Попробуйте другое (JPG или PNG).']);
+        }
+
+        // Старое удаляем только после того, как новое сохранилось.
         if ($user->avatar && Storage::disk('public')->exists($user->avatar)) {
             Storage::disk('public')->delete($user->avatar);
         }
 
-        $user->avatar = ImageCompressor::forAvatars()->storeAs($request->file('avatar'), 'avatars');
+        $user->avatar = $path;
         $user->save();
 
         return back()->with('success', 'Фото профиля обновлено.');

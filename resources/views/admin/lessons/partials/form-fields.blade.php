@@ -48,7 +48,11 @@
     <x-ui.input type="url" name="notes_link" label="Конспект" value="{{ old('notes_link', $lesson?->notes_link) }}"
                 hint="Полная ссылка на файлообменник." placeholder="https://" inputmode="url" />
 
-    <x-ui.input type="file" name="image" :label="$lesson ? 'Новое изображение' : 'Изображение'" accept="image/*" />
+    {{-- Ужимается в браузере до отправки (public/js/image-shrink.js), на сервере — WebP до 1600px. --}}
+    <x-ui.input type="file" name="image" :label="$lesson ? 'Новое изображение' : 'Изображение'" accept="image/*"
+                data-shrink="1600" data-shrink-quality="0.85"
+                data-shrink-webp="{{ \App\Service\ImageCompressor::webpSupported() ? 1 : 0 }}" />
+    <script src="{{ asset('js/image-shrink.js') }}" defer></script>
 
     @if ($lesson?->image)
         <div>

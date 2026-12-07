@@ -25,7 +25,7 @@ class UpdateController extends Controller
             }
 
             // Сохраняем новое изображение
-            $validated['image'] = ImageCompressor::forContent()->storeAs($validated['image'], 'lessons');
+            $validated['image'] = ImageCompressor::forLessonCovers()->storeAs($validated['image'], 'lessons');
         }
 
         $recordingWasEmpty = blank($lesson->recording_link);

@@ -8,15 +8,19 @@ use Illuminate\Support\Str;
 
 /**
  * Сжатие загружаемых изображений через GD — расширение уже есть в
- * окружении, отдельный пакет не нужен. Всегда пережимаем в JPEG (даже
- * PNG/WebP — прозрачность всё равно не нужна для фото-контента этого
- * приложения), разница между режимами — насколько агрессивно.
+ * окружении, отдельный пакет не нужен. Пережимаем в JPEG или WebP
+ * (прозрачность всё равно не нужна для фото-контента этого приложения,
+ * фон — белый), разница между режимами — насколько агрессивно.
+ *
+ * WebP — только если GD собран с его поддержкой (webpSupported()), иначе
+ * тихо JPEG: путь к файлу хранится целиком, расширение никто не угадывает.
  */
 class ImageCompressor
 {
     public function __construct(
         private ?int $maxDimension,
         private int $quality,
+        private bool $webp = false,
     ) {
     }
 
@@ -26,7 +30,24 @@ class ImageCompressor
      */
     public static function forAvatars(): self
     {
-        return new self(maxDimension: 400, quality: 70);
+        return new self(maxDimension: 400, quality: 75, webp: true);
+    }
+
+    /** Обложки уроков: шире карточки урока не показываются — 1600px с запасом на retina. */
+    public static function forLessonCovers(): self
+    {
+        return new self(maxDimension: 1600, quality: 80, webp: true);
+    }
+
+    /** Умеет ли сервер и читать, и писать WebP (страница по этому решает, в чём слать файл). */
+    public static function webpSupported(): bool
+    {
+        return function_exists('imagewebp') && function_exists('imagecreatefromwebp');
+    }
+
+    private function writesWebp(): bool
+    {
+        return $this->webp && self::webpSupported();
     }
 
     /**
@@ -43,13 +64,14 @@ class ImageCompressor
     /** Сжимает и сразу сохраняет на диск, возвращает путь (для замены на месте старого ->store()). */
     public function storeAs(UploadedFile $file, string $directory, string $disk = 'public'): string
     {
-        $filename = trim($directory, '/') . '/' . Str::random(40) . '.jpg';
+        $ext = $this->writesWebp() ? '.webp' : '.jpg';
+        $filename = trim($directory, '/') . '/' . Str::random(40) . $ext;
         Storage::disk($disk)->put($filename, $this->compress($file));
 
         return $filename;
     }
 
-    /** Возвращает сырые байты сжатого JPEG. */
+    /** Возвращает сырые байты сжатого JPEG/WebP. */
     public function compress(UploadedFile $file): string
     {
         // Декодирование в truecolor-битмап современного фото с телефона
@@ -73,6 +95,11 @@ class ImageCompressor
     private function doCompress(UploadedFile $file): string
     {
         $source = $this->readImage($file);
+        if (!$source) {
+            // Формат, который GD не читает (HEIC с айфона и т.п.), или битый файл:
+            // раньше это был 500 на imagesx(false).
+            throw new UnreadableImageException('GD не смог прочитать изображение ' . $file->getMimeType());
+        }
         $source = $this->applyExifOrientation($source, $file);
 
         $width = imagesx($source);
@@ -93,7 +120,11 @@ class ImageCompressor
         imagecopyresampled($resized, $source, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
 
         ob_start();
-        imagejpeg($resized, null, $this->quality);
+        if ($this->writesWebp()) {
+            imagewebp($resized, null, $this->quality);
+        } else {
+            imagejpeg($resized, null, $this->quality);
+        }
         $bytes = ob_get_clean();
 
         imagedestroy($source);
@@ -109,10 +140,10 @@ class ImageCompressor
         $mime = (string) $file->getMimeType();
 
         return match (true) {
-            str_contains($mime, 'png') => imagecreatefrompng($path),
-            str_contains($mime, 'webp') => imagecreatefromwebp($path),
-            str_contains($mime, 'gif') => imagecreatefromgif($path),
-            default => imagecreatefromjpeg($path),
+            str_contains($mime, 'png') => @imagecreatefrompng($path),
+            str_contains($mime, 'webp') => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false,
+            str_contains($mime, 'gif') => @imagecreatefromgif($path),
+            default => @imagecreatefromjpeg($path),
         };
     }
 

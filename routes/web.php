@@ -464,6 +464,10 @@ Route::middleware(['auth'])->prefix('student')->name('student.')->group(function
         ->name('profile.avatar.update');
     Route::delete('/profile/avatar', [\App\Http\Controllers\Student\ProfileController::class, 'removeAvatar'])
         ->name('profile.avatar.remove');
+    // GET сюда приходит, когда после неудачной загрузки (ошибка/таймаут на
+    // мобильном интернете) адресом страницы остаётся /profile/avatar и браузер
+    // её перезагружает или восстанавливает вкладку (iOS Safari) — был 405.
+    Route::get('/profile/avatar', fn () => redirect()->route('student.profile.show'));
     Route::post('/profile/login-link', [\App\Http\Controllers\Student\ProfileController::class, 'issueLoginLink'])
         ->name('profile.login-link.issue');
     Route::delete('/profile/login-link', [\App\Http\Controllers\Student\ProfileController::class, 'revokeLoginLink'])

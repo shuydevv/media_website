@@ -20,7 +20,7 @@ class StoreController extends Controller
 
         // Загружаем изображение, если есть
         if (isset($validated['image'])) {
-            $validated['image'] = ImageCompressor::forContent()->storeAs($validated['image'], 'lessons');
+            $validated['image'] = ImageCompressor::forLessonCovers()->storeAs($validated['image'], 'lessons');
         }
 
         // Создание урока
