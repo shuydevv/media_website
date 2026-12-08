@@ -21,7 +21,7 @@ class StatementSession extends Model
     public const ABANDONED = 'abandoned';
 
     protected $fillable = [
-        'user_id', 'kind', 'blocks', 'items', 'results', 'position', 'total', 'correct',
+        'user_id', 'subject', 'kind', 'blocks', 'items', 'results', 'position', 'total', 'correct',
         'streak', 'best_streak', 'status', 'day', 'corm_awarded', 'parent_id', 'finished_at',
     ];
 

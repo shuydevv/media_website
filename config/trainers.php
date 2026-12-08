@@ -55,6 +55,7 @@ return [
         App\Service\Trainers\DatesTrainerCard::class,
         App\Service\Trainers\PersonsTrainerCard::class,
         App\Service\Trainers\StatementsTrainerCard::class,
+        App\Service\Trainers\HistoryStatementsTrainerCard::class,
         App\Service\Trainers\TasksTrainerCard::class,
     ],
 
@@ -106,6 +107,23 @@ return [
                     'image' => null,
                     'x' => 86, 'y' => 93, 'scale' => 1.0, 'size' => 1.2, 'msize' => 1.0,
                     'mx' => 84, 'my' => 93,
+                ],
+                [
+                    // Станция открыта 08.12.2026: те же «Верные суждения», что у
+                    // обществоведов (решение автора), суждения — из заданий на
+                    // соответствие. Своей картинки пока нет — скакалка из зала
+                    // обществоведов. Место — левый край пола: сзади слева терялась
+                    // у полки, по центру спереди налезала на «Даты» и «Личности».
+                    // Когда откроются «Задания» (x 14), ряд нужно переставить.
+                    'trainer' => App\Service\Trainers\HistoryStatementsTrainerCard::class,
+                    'emoji' => '🃏',
+                    'tagline' => 'Скакалка «верно — неверно»',
+                    'about' => 'Решаем, верно суждение или нет, и сразу видим, почему.',
+                    'image' => 'img/trainers/stations/statements.webp',
+                    'shadow' => false,
+                    'tag_overlap' => 0.28,
+                    'x' => 15, 'y' => 90, 'scale' => 1.0, 'size' => 0.85, 'msize' => 0.72,
+                    'mx' => 18, 'my' => 92,
                 ],
                 [
                     'title' => 'Культура',

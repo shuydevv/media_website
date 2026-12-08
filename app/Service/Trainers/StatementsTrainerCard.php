@@ -3,6 +3,7 @@
 namespace App\Service\Trainers;
 
 use App\Models\User;
+use App\Service\Statements\StatementSubject;
 use App\Service\Statements\StatementTrainer;
 use App\Service\Terms\TermAccess;
 
@@ -16,13 +17,21 @@ use App\Service\Terms\TermAccess;
  *  - иначе DONE.
  * Слово — «суждение»: у него именительный и винительный совпадают, общие
  * фразы рыбы («Осталось :what», «Повторим :what») не ломаются.
+ *
+ * Станция истории — HistoryStatementsTrainerCard: тот же расчёт, свой
+ * предмет (SUBJECT), доступ и адрес.
  */
 class StatementsTrainerCard implements Trainer
 {
     use PlanSessionRows;
 
-    public function __construct(private TermAccess $access, private StatementTrainer $trainer)
+    public const SUBJECT = StatementSubject::SOCIAL;
+
+    protected StatementTrainer $trainer;
+
+    public function __construct(private TermAccess $access, StatementTrainer $trainer)
     {
+        $this->trainer = $trainer->forSubject(static::SUBJECT);
     }
 
     public function title(): string
@@ -32,7 +41,7 @@ class StatementsTrainerCard implements Trainer
 
     public function url(): string
     {
-        return route('student.statements.index');
+        return route(StatementSubject::route(static::SUBJECT, 'index'));
     }
 
     public function availableFor(User $user): bool
@@ -89,13 +98,13 @@ class StatementsTrainerCard implements Trainer
             'count' => 0,
             'next' => $o['due_tomorrow'] > 0 ? $o['due_tomorrow'] : null,
             'note' => $left > 0 && array_sum(array_column($o['blocks'], 'total')) > 0
-                ? strtr(config('statements.phrases.hall_done_left'), [':rounds' => StatementTrainer::rounds($left)])
+                ? strtr($this->trainer->phrases()['hall_done_left'], [':rounds' => StatementTrainer::rounds($left)])
                 : null,
         ];
     }
 
     public function planSessions(User $user, int $limit): array
     {
-        return $this->regularPlanSessions(\App\Models\StatementSession::class, $user, $limit);
+        return $this->regularPlanSessions(\App\Models\StatementSession::class, $user, $limit, ['subject' => static::SUBJECT]);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Service\Statements;
 
 use App\Models\Statement;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Заливка базы «Верных суждений» из JSON (формат —
@@ -11,11 +12,20 @@ use Illuminate\Support\Facades\DB;
  * id суждения. Суждение, пропавшее из файла, не удаляется (на него
  * ссылаются ответы учеников), а получает status = removed и скрывается.
  * Прогресс учеников не трогает.
+ *
+ * image — путь к картинке от корня проекта (суждения истории о культуре
+ * берут её из docs/culture/images); при заливке файл копируется на диск
+ * public в statements/.
+ *
+ * Файл — база одного предмета (StatementSubject): «пропавшие» ищутся только
+ * среди его суждений, иначе заливка истории скрыла бы всё обществознание.
  */
 class StatementImporter
 {
+    private const IMAGE_DIR = 'statements';
+
     /** @return string[] ошибки; пусто — файл можно заливать */
-    public static function validate(mixed $data): array
+    public static function validate(mixed $data, string $subject = StatementSubject::SOCIAL): array
     {
         if (! is_array($data) || ! isset($data['statements']) || ! is_array($data['statements'])) {
             return ['В файле нет списка statements'];
@@ -23,7 +33,7 @@ class StatementImporter
 
         $errors = [];
         $seen = [];
-        $blocks = array_keys(config('statements.blocks'));
+        $blocks = array_map('strval', array_keys(StatementSubject::blocks($subject)));
 
         foreach ($data['statements'] as $i => $row) {
             $where = 'statements['.$i.']'.(isset($row['id']) && is_string($row['id']) ? ' ('.$row['id'].')' : '');
@@ -40,7 +50,8 @@ class StatementImporter
             } else {
                 $seen[$row['id']] = true;
             }
-            if (! in_array($row['block'] ?? null, $blocks, true)) {
+            $block = $row['block'] ?? null;
+            if (! (is_string($block) || is_int($block)) || ! in_array((string) $block, $blocks, true)) {
                 $errors[] = "{$where}: block должен быть одним из: ".implode(', ', $blocks);
             }
             if (! isset($row['text']) || ! is_string($row['text']) || trim($row['text']) === '') {
@@ -55,6 +66,9 @@ class StatementImporter
             }
             if ($status === Statement::STATUS_ACTIVE && trim((string) ($row['explanation'] ?? '')) === '') {
                 $errors[] = "{$where}: у active должно быть пояснение (explanation)";
+            }
+            if (isset($row['image']) && (! is_string($row['image']) || ! is_file(base_path($row['image'])))) {
+                $errors[] = "{$where}: нет файла картинки image";
             }
             foreach (['about', 'explanation', 'correction', 'issue'] as $field) {
                 if (isset($row[$field]) && ! is_string($row[$field])) {
@@ -71,25 +85,42 @@ class StatementImporter
      *
      * @return array{added: int, changed: int, removed: int, active: int}
      */
-    public function plan(array $data): array
+    public function plan(array $data, string $subject = StatementSubject::SOCIAL): array
     {
-        return $this->run($data, false);
+        return $this->run($data, $subject, false);
     }
 
-    public function apply(array $data): array
+    public function apply(array $data, string $subject = StatementSubject::SOCIAL): array
     {
-        return $this->run($data, true);
+        return $this->run($data, $subject, true);
     }
 
-    private function run(array $data, bool $write): array
+    /**
+     * id, которые уже заняты суждениями другого предмета: upsert по key
+     * перенёс бы их в этот предмет вместе с прогрессом учеников.
+     *
+     * @return string[]
+     */
+    public static function foreignKeys(array $data, string $subject): array
     {
-        $existing = Statement::query()->pluck('hash', 'key');
+        $keys = array_column($data['statements'] ?? [], 'id');
+
+        return Statement::query()
+            ->whereIn('key', $keys)
+            ->where('subject', '!=', $subject)
+            ->pluck('key')
+            ->all();
+    }
+
+    private function run(array $data, string $subject, bool $write): array
+    {
+        $existing = Statement::query()->ofSubject($subject)->pluck('hash', 'key');
         $rows = [];
         $added = $changed = 0;
         $now = now();
 
         foreach ($data['statements'] as $row) {
-            $attrs = $this->attributes($row);
+            $attrs = $this->attributes($row, $subject);
             $old = $existing[$attrs['key']] ?? null;
             if ($old === null) {
                 $added++;
@@ -101,17 +132,20 @@ class StatementImporter
 
         $keys = array_column($rows, 'key');
         $removed = Statement::query()
+            ->ofSubject($subject)
             ->whereNotIn('key', $keys)
             ->where('status', '!=', 'removed')
             ->count();
 
         if ($write) {
-            DB::transaction(function () use ($rows, $keys) {
+            $this->copyImages($data['statements']);
+            DB::transaction(function () use ($rows, $keys, $subject) {
                 $update = array_diff(array_keys($rows[0] ?? []), ['key', 'created_at']);
                 foreach (array_chunk($rows, 500) as $chunk) {
                     Statement::query()->upsert($chunk, ['key'], $update);
                 }
                 Statement::query()
+                    ->ofSubject($subject)
                     ->whereNotIn('key', $keys)
                     ->update(['status' => 'removed', 'is_active' => false, 'updated_at' => now()]);
             });
@@ -125,16 +159,18 @@ class StatementImporter
         ];
     }
 
-    private function attributes(array $row): array
+    private function attributes(array $row, string $subject): array
     {
         $attrs = [
             'key' => $row['id'],
-            'block' => $row['block'],
+            'subject' => $subject,
+            'block' => (string) $row['block'],
             'about' => $this->text($row['about'] ?? null),
             'text' => trim($row['text']),
             'is_true' => $row['is_true'],
             'explanation' => $this->text($row['explanation'] ?? null),
             'correction' => $this->text($row['correction'] ?? null),
+            'image_path' => isset($row['image']) ? self::IMAGE_DIR.'/'.basename($row['image']) : null,
             'status' => $row['status'],
             'issue' => $this->text($row['issue'] ?? null),
             'is_active' => $row['status'] === Statement::STATUS_ACTIVE,
@@ -145,6 +181,22 @@ class StatementImporter
         $attrs['hash'] = sha1(json_encode($attrs, JSON_UNESCAPED_UNICODE));
 
         return $attrs;
+    }
+
+    /** Как HistImporter::copyImages: копируем новые и изменившиеся файлы. */
+    private function copyImages(array $rows): void
+    {
+        $disk = Storage::disk('public');
+        foreach ($rows as $row) {
+            if (empty($row['image'])) {
+                continue;
+            }
+            $src = base_path($row['image']);
+            $dst = self::IMAGE_DIR.'/'.basename($row['image']);
+            if (is_file($src) && (! $disk->exists($dst) || $disk->size($dst) !== filesize($src))) {
+                $disk->put($dst, file_get_contents($src));
+            }
+        }
     }
 
     private function text(?string $value): ?string

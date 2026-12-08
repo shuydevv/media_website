@@ -12,6 +12,7 @@ use App\Service\Terms\SessionReward;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * «Верные суждения»: сессии, ответы, повтор ошибок, корм. Механика —
@@ -28,11 +29,53 @@ class StatementTrainer
 
     private StatementPicker $picker;
 
+    /** Предмет станции (StatementSubject); по умолчанию — обществознание. */
+    private string $subject = StatementSubject::SOCIAL;
+
     public function __construct(private FishFoodService $fish, ?StatementPicker $picker = null)
     {
         $this->schedule = StatementSchedule::fromConfig();
         $this->reward = new SessionReward(config('statements.corm'));
         $this->picker = $picker ?? new StatementPicker();
+    }
+
+    /** Тот же тренажёр для другой станции: всё дальше — только этого предмета. */
+    public function forSubject(string $subject): static
+    {
+        if (! StatementSubject::exists($subject)) {
+            throw new \InvalidArgumentException("Неизвестный предмет суждений: {$subject}");
+        }
+        $copy = clone $this;
+        $copy->subject = $subject;
+
+        return $copy;
+    }
+
+    public function subject(): string
+    {
+        return $this->subject;
+    }
+
+    /** @return array<string, string> */
+    public function blocks(): array
+    {
+        return StatementSubject::blocks($this->subject);
+    }
+
+    public function phrases(): array
+    {
+        return StatementSubject::phrases($this->subject);
+    }
+
+    /** Суждения ученику: активные и только этого предмета. */
+    private function statements()
+    {
+        return Statement::active()->ofSubject($this->subject);
+    }
+
+    private function sessions()
+    {
+        return StatementSession::query()->where('subject', $this->subject);
     }
 
     public function today(): string
@@ -54,16 +97,18 @@ class StatementTrainer
     public function overview(User $user): array
     {
         $today = $this->today();
-        $totals = Statement::active()->selectRaw('block, count(*) as n')->groupBy('block')->pluck('n', 'block');
+        $totals = $this->statements()->selectRaw('block, count(*) as n')->groupBy('block')->pluck('n', 'block');
 
         $progress = UserStatement::query()
             ->join('statements', 'statements.id', '=', 'user_statements.statement_id')
             ->where('user_statements.user_id', $user->id)
             ->where('statements.is_active', true)
+            ->where('statements.subject', $this->subject)
             ->get(['statements.block', 'user_statements.due_on', 'user_statements.last_correct']);
 
         $blocks = [];
-        foreach (config('statements.blocks') as $key => $title) {
+        foreach ($this->blocks() as $key => $title) {
+            $key = (string) $key;
             $rows = $progress->where('block', $key);
             $blocks[$key] = [
                 'title' => $title,
@@ -82,7 +127,7 @@ class StatementTrainer
             'overdue' => $progress->filter(fn ($r) => $r->due_on && $r->due_on->toDateString() < $today)->count(),
             'due_tomorrow' => $progress->filter(fn ($r) => $r->due_on && $r->due_on->toDateString() === $tomorrow)->count(),
             'unseen' => array_sum(array_column($blocks, 'total')) - array_sum(array_column($blocks, 'seen')),
-            'finished_today' => StatementSession::query()
+            'finished_today' => $this->sessions()
                 ->where('user_id', $user->id)
                 ->where('kind', StatementSession::KIND_REGULAR)
                 ->where('status', StatementSession::FINISHED)
@@ -95,7 +140,7 @@ class StatementTrainer
 
     public function unfinished(User $user): ?StatementSession
     {
-        return StatementSession::query()
+        return $this->sessions()
             ->where('user_id', $user->id)
             ->where('status', StatementSession::IN_PROGRESS)
             ->latest('id')
@@ -116,7 +161,8 @@ class StatementTrainer
      */
     public function start(User $user, array $blocks): ?StatementSession
     {
-        $blocks = array_values(array_intersect(array_keys(config('statements.blocks')), $blocks));
+        // Ключи периодов истории ('1'…'8') PHP хранит числами — сравниваем строками.
+        $blocks = array_values(array_intersect(array_map('strval', array_keys($this->blocks())), array_map('strval', $blocks)));
         if (! $blocks) {
             return null;
         }
@@ -130,7 +176,7 @@ class StatementTrainer
                 ->map(fn ($s) => ['id' => (int) $s->id, 'is_true' => (bool) $s->is_true, 'task' => $s->source_task_id])
                 ->all();
 
-            $mine = fn () => Statement::active()
+            $mine = fn () => $this->statements()
                 ->whereIn('statements.block', $blocks)
                 ->join('user_statements', function ($join) use ($user) {
                     $join->on('user_statements.statement_id', '=', 'statements.id')
@@ -142,7 +188,7 @@ class StatementTrainer
                 ->where(fn ($q) => $q->whereNull('user_statements.due_on')->orWhereDate('user_statements.due_on', '>', $today))
                 ->orderBy('user_statements.last_answered_at')
                 ->limit($size * 4));
-            $unseen = $candidate(Statement::active()
+            $unseen = $candidate($this->statements()
                 ->whereIn('statements.block', $blocks)
                 ->whereNotExists(function ($q) use ($user) {
                     $q->selectRaw('1')->from('user_statements')
@@ -161,6 +207,7 @@ class StatementTrainer
 
             return StatementSession::create([
                 'user_id' => $user->id,
+                'subject' => $this->subject,
                 'kind' => StatementSession::KIND_REGULAR,
                 'blocks' => $blocks,
                 'items' => $this->withCharacters($ids),
@@ -177,7 +224,7 @@ class StatementTrainer
      */
     public function startMistakes(User $user, StatementSession $parent): ?StatementSession
     {
-        if ((int) $parent->user_id !== (int) $user->id || ! $parent->isFinished()) {
+        if ((int) $parent->user_id !== (int) $user->id || ! $parent->isFinished() || $parent->subject !== $this->subject) {
             return null;
         }
 
@@ -198,6 +245,7 @@ class StatementTrainer
 
             return StatementSession::create([
                 'user_id' => $user->id,
+                'subject' => $this->subject,
                 'kind' => StatementSession::KIND_MISTAKES,
                 'blocks' => $parent->blocks,
                 'items' => $this->withCharacters($ids),
@@ -209,9 +257,10 @@ class StatementTrainer
         });
     }
 
+    /** Незаконченный раунд закрывается только на своей станции. */
     private function abandonOpen(User $user): void
     {
-        StatementSession::query()
+        $this->sessions()
             ->where('user_id', $user->id)
             ->where('status', StatementSession::IN_PROGRESS)
             ->update(['status' => StatementSession::ABANDONED, 'updated_at' => now()]);
@@ -387,7 +436,8 @@ class StatementTrainer
      */
     public function cormToday(int $userId): array
     {
-        $paid = StatementSession::query()
+        // Лимит у каждой станции свой: история не съедает раунды обществознания.
+        $paid = $this->sessions()
             ->where('user_id', $userId)
             ->where('kind', StatementSession::KIND_REGULAR)
             ->whereDate('day', $this->today())
@@ -428,7 +478,7 @@ class StatementTrainer
             return null;
         }
 
-        $phrases = config('statements.phrases');
+        $phrases = $this->phrases();
         if ($session->day->toDateString() !== $this->today()) {
             return null;
         }
@@ -454,7 +504,7 @@ class StatementTrainer
         $item = $session->items[$position];
         $res = $session->results[$position];
         $statement = Statement::find($item['id']);
-        $phrases = config('statements.phrases');
+        $phrases = $this->phrases();
         $character = config('statements.characters.'.$item['who']);
 
         $say = match (true) {
@@ -479,6 +529,7 @@ class StatementTrainer
                 'say' => Arr::random($say),
                 'explanation' => $statement->explanation,
                 'correction' => $statement->is_true ? null : $statement->correction,
+                'image' => $this->imageUrl($statement),
                 'reaction' => Arr::random($character[$statement->is_true ? 'right' : 'wrong']),
                 'combo' => $combo,
                 'streak' => $streak,
@@ -495,10 +546,17 @@ class StatementTrainer
     |--------------------------------------------------------------------------
     */
 
+    /** Картинка показывается вместе с пояснением (суждения о культуре). */
+    private function imageUrl(Statement $statement): ?string
+    {
+        return $statement->image_path ? Storage::disk('public')->url($statement->image_path) : null;
+    }
+
     public function summary(StatementSession $session): array
     {
         $statements = Statement::whereIn('id', array_column($session->items, 'id'))->get()->keyBy('id');
-        $titles = config('statements.blocks');
+        $titles = $this->blocks();
+        $emoji = StatementSubject::get($this->subject, 'block_emoji', []);
         $blocks = [];
         $mistakes = [];
 
@@ -511,7 +569,7 @@ class StatementTrainer
             $blocks[$s->block] ??= [
                 'key' => $s->block,
                 'title' => $titles[$s->block] ?? $s->block,
-                'emoji' => config('statements.block_emoji.'.$s->block),
+                'emoji' => $emoji[$s->block] ?? null,
                 'total' => 0,
                 'correct' => 0,
             ];
@@ -526,6 +584,7 @@ class StatementTrainer
                     'answer' => $session->results[$i]['answer'] ?? null,
                     'explanation' => $s->explanation,
                     'correction' => $s->is_true ? null : $s->correction,
+                    'image' => $this->imageUrl($s),
                 ];
             }
         }
@@ -556,7 +615,7 @@ class StatementTrainer
             'best_streak' => (int) $session->best_streak,
             'corm' => (int) $session->corm_awarded,
             'corm_note' => $this->cormNote($session),
-            'say' => Arr::random(config('statements.phrases.'.$key)),
+            'say' => Arr::random($this->phrases()[$key]),
             'blocks' => array_values($blocks),
             'strong' => $strong,
             'growth' => $growth,
@@ -580,7 +639,8 @@ class StatementTrainer
      */
     private function planCap(User $user, string $kind, int $limit): int
     {
-        $quota = app(\App\Service\Trainers\DailyPlanService::class)->quota($user, \App\Service\Trainers\StatementsTrainerCard::class, $kind);
+        $card = StatementSubject::get($this->subject, 'card');
+        $quota = app(\App\Service\Trainers\DailyPlanService::class)->quota($user, $card, $kind);
 
         return $quota === null ? $limit : min($limit, $quota);
     }

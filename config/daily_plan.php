@@ -65,6 +65,9 @@ return [
         App\Service\Trainers\StatementsTrainerCard::class => [
             'session' => ['sec' => 12, 'min' => 5, 'max' => 'statements.session_size'],
         ],
+        App\Service\Trainers\HistoryStatementsTrainerCard::class => [
+            'session' => ['sec' => 12, 'min' => 5, 'max' => 'statements.session_size'],
+        ],
         App\Service\Trainers\TasksTrainerCard::class => [
             'session' => ['sec' => 60, 'min' => 3, 'max' => 'task_trainer.round_size'],
         ],

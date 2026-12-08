@@ -3,22 +3,24 @@
      блоков и старт раунда. Данные — StatementTrainer::overview().
      Тон — как у рыбы (config/fish_speech.php): «мы», без рода. Ученику
      говорим «раунд» (в коде — сессия). Стили — свои (.st*), не Tailwind:
-     не зависят от пересборки CSS. --}}
+     не зависят от пересборки CSS. Станций две (обществознание и история) —
+     различия приходят в $station (StatementTrainerController::station). --}}
 @extends('layouts.main')
 
 @section('title', 'Верные суждения — Школа Полтавского')
 
-@section('back_url', route('student.trainers.index', ['hall' => 'social']))
+@section('back_url', route('student.trainers.index', ['hall' => $station['hall']]))
 
 @php
   $plural = fn (int $n, array $forms) => \App\Support\Text::plural($n, $forms);
   $word = ['суждение', 'суждения', 'суждений'];
   $unfinished = $overview['unfinished'];
-  $phrases = config('statements.phrases');
+  $phrases = $station['phrases'];
+  $r = fn (string $name, $param = null) => route($station['route'].'.'.$name, $param);
   $corm = $overview['corm'];
   $foodIcon = auth()->user()->fish_food_icon_url;
   // С учётом «Плана на сегодня» — столько, сколько реально даст сессия.
-  $size = app(\App\Service\Statements\StatementTrainer::class)->sessionSize(auth()->user());
+  // $size — из контроллера (StatementTrainer::sessionSize своей станции).
   $tiers = collect(config('statements.corm'))->sortKeysDesc()
       ->map(fn ($food, $percent) => ['from' => (int) ceil($size * $percent / 100), 'food' => (int) $food])
       ->values();
@@ -92,7 +94,7 @@
     <div class="st-notice">
       Карточки ещё не загружены — скоро появятся.
       @if(auth()->user()->isAdmin())
-        <span class="block mt-1">Для админа: запустите <code>php artisan statements:import</code>.</span>
+        <span class="block mt-1">Для админа: запустите <code>{{ $station['import'] }}</code>.</span>
       @endif
     </div>
   @endif
@@ -103,12 +105,12 @@
         <b>Мы уже на полпути!</b>
         <span>Осталось {{ $plural(max(1, $unfinished->total - $unfinished->position), $word) }}</span>
       </div>
-      <a class="st-action-btn" href="{{ route('student.statements.session', $unfinished) }}">Продолжить</a>
+      <a class="st-action-btn" href="{{ $r('session', $unfinished) }}">Продолжить</a>
     </div>
   @elseif($overview['due'] > 0)
     {{-- Ошибки и так идут в раунд первыми; кнопка — короткий путь к ним:
          раунд по блокам, где есть что повторить. --}}
-    <form method="POST" action="{{ route('student.statements.start') }}" class="st-action">
+    <form method="POST" action="{{ $r('start') }}" class="st-action">
       @csrf
       @foreach($dueBlocks as $key)
         <input type="hidden" name="blocks[]" value="{{ $key }}">
@@ -121,7 +123,7 @@
     </form>
   @endif
 
-  <form method="POST" action="{{ route('student.statements.start') }}" class="st-card" id="st-pick">
+  <form method="POST" action="{{ $r('start') }}" class="st-card" id="st-pick">
     @csrf
     <div class="st-card-title">{{ $phrases['pick_title'] }}</div>
 
@@ -135,15 +137,15 @@
       <button type="button" class="st-tile st-tile-all" id="st-all" aria-pressed="false">
         <span class="st-tile-check" aria-hidden="true"></span>
         <span class="st-tile-emoji" aria-hidden="true">📚</span>
-        <span class="st-tile-title">Все разделы</span>
+        <span class="st-tile-title">{{ $station['pick_all'] }}</span>
         <span class="st-tile-sub" id="st-all-sub">Выбрать всё</span>
       </button>
       @foreach($overview['blocks'] as $key => $block)
         <label class="st-tile {{ $block['total'] === 0 ? 'is-off' : '' }}">
           <input type="checkbox" name="blocks[]" value="{{ $key }}" class="st-tile-input"
-                 @checked(in_array($key, old('blocks', []), true)) @disabled($block['total'] === 0)>
+                 @checked(in_array((string) $key, old('blocks', []), true)) @disabled($block['total'] === 0)>
           <span class="st-tile-check" aria-hidden="true"></span>
-          <span class="st-tile-emoji" aria-hidden="true">{{ config('statements.block_emoji.'.$key) }}</span>
+          <span class="st-tile-emoji" aria-hidden="true">{{ $station['emoji'][$key] ?? '' }}</span>
           <span class="st-tile-title">{{ $block['title'] }}</span>
           <span class="st-tile-sub">
             {{ $passed($block) }}@if($block['due'] > 0)<span class="st-tile-due"> · на повтор {{ $block['due'] }}</span>@endif
@@ -155,7 +157,7 @@
     <button type="submit" class="st-go" id="st-go" @disabled(!$hasBase)>
       {{-- Пока блоки не выбраны — кнопка говорит, что сделать. --}}
       <span class="st-go-on">Погнали <span class="st-go-meta">· {{ $size }} карточек, ~{{ $minutes }} мин</span></span>
-      <span class="st-go-off">Выберите блоки</span>
+      <span class="st-go-off">{{ $station['pick_none'] }}</span>
     </button>
   </form>
 </div>

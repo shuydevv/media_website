@@ -16,7 +16,7 @@ class Statement extends Model
     public const STATUSES = ['active', 'no_explanation', 'check', 'conflict'];
 
     protected $fillable = [
-        'key', 'block', 'about', 'text', 'is_true', 'explanation', 'correction',
+        'key', 'subject', 'block', 'about', 'text', 'is_true', 'explanation', 'correction', 'image_path',
         'status', 'issue', 'is_active', 'source_task_id', 'source_line', 'theme', 'hash',
     ];
 
@@ -24,6 +24,11 @@ class Statement extends Model
         'is_true' => 'boolean',
         'is_active' => 'boolean',
     ];
+
+    public function scopeOfSubject($query, string $subject)
+    {
+        return $query->where($this->qualifyColumn('subject'), $subject);
+    }
 
     public function scopeActive($query)
     {

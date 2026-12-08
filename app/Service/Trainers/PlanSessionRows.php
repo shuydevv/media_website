@@ -33,10 +33,14 @@ trait PlanSessionRows
             ->all();
     }
 
-    /** @param class-string<Model> $model */
-    private function regularPlanSessions(string $model, User $user, int $limit): array
+    /**
+     * @param  class-string<Model>  $model
+     * @param  array  $where  доп. условия: у «Верных суждений» две станции в одной таблице (subject)
+     */
+    private function regularPlanSessions(string $model, User $user, int $limit, array $where = []): array
     {
         return $model::query()
+            ->where($where)
             ->where('user_id', $user->id)
             ->where('kind', 'regular')
             ->where('status', 'finished')

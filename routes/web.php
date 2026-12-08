@@ -724,25 +724,36 @@ Route::middleware(['auth', 'persons.access'])
         Route::get('/{person}', [PersonTrainerController::class, 'item'])->whereNumber('person')->name('show');
     });
 
-// Тренажёр «Верные суждения» (зал обществоведов) — доступ как у терминов
-// (statements.access → App\Service\Terms\TermAccess).
+// Тренажёр «Верные суждения» — две станции одного тренажёра: зал
+// обществоведов (/student/statements, доступ как у терминов) и зал
+// историков (/student/history-statements, доступ как у дат). Предмет —
+// defaults 'subject' (App\Service\Statements\StatementSubject), доступ —
+// statements.access по нему же.
 use App\Http\Controllers\Student\StatementTrainerController;
 
-Route::middleware(['auth', 'statements.access'])
-    ->prefix('student/statements')
-    ->name('student.statements.')
-    ->group(function () {
-        Route::get('/', [StatementTrainerController::class, 'index'])->name('index');
-        Route::post('/start', [StatementTrainerController::class, 'start'])->name('start');
-        Route::get('/sessions/{statementSession}', [StatementTrainerController::class, 'show'])->name('session');
-        Route::post('/sessions/{statementSession}/answer', [StatementTrainerController::class, 'answer'])
-            ->middleware('throttle:120,1')
-            ->name('session.answer');
-        Route::post('/sessions/{statementSession}/mistakes', [StatementTrainerController::class, 'mistakes'])->name('mistakes');
-        Route::post('/sessions/{statementSession}/report', [StatementTrainerController::class, 'report'])
-            ->middleware('throttle:20,1')
-            ->name('session.report');
-    });
+foreach (['social' => 'statements', 'history' => 'history-statements'] as $statementSubject => $statementSlug) {
+    Route::middleware(['auth', 'statements.access'])
+        ->prefix('student/'.$statementSlug)
+        ->name('student.'.$statementSlug.'.')
+        ->group(function () use ($statementSubject) {
+            Route::get('/', [StatementTrainerController::class, 'index'])->name('index')
+                ->defaults('subject', $statementSubject);
+            Route::post('/start', [StatementTrainerController::class, 'start'])->name('start')
+                ->defaults('subject', $statementSubject);
+            Route::get('/sessions/{statementSession}', [StatementTrainerController::class, 'show'])->name('session')
+                ->defaults('subject', $statementSubject);
+            Route::post('/sessions/{statementSession}/answer', [StatementTrainerController::class, 'answer'])
+                ->middleware('throttle:120,1')
+                ->name('session.answer')
+                ->defaults('subject', $statementSubject);
+            Route::post('/sessions/{statementSession}/mistakes', [StatementTrainerController::class, 'mistakes'])->name('mistakes')
+                ->defaults('subject', $statementSubject);
+            Route::post('/sessions/{statementSession}/report', [StatementTrainerController::class, 'report'])
+                ->middleware('throttle:20,1')
+                ->name('session.report')
+                ->defaults('subject', $statementSubject);
+        });
+}
 
 // Станция «Задания» (зал обществоведов): первая часть раундами, вторая —
 // подходами с самопроверкой или отправкой куратору. Доступ — курс

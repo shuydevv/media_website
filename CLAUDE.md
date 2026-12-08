@@ -138,6 +138,13 @@ row-lock промокодов на SQLite пропускается. Старые
   `StatementPicker` (тесты — `tests/Unit/Service/Statements`), `StatementTrainer` —
   сессии и прогресс (`user_statements`, `statement_sessions`, лог `statement_answers`).
   Доступ — `TermAccess` через middleware `statements.access`. Корм — `awardTermSession()`.
+  Станций две — обществознание и история (с 08.12.2026): один тренажёр, поле `subject` у
+  `statements`/`statement_sessions`, настройки предмета — `config('statements.subjects')` +
+  `StatementSubject`, тренажёр предмета — `StatementTrainer::forSubject()`. История —
+  `/student/history-statements`, доступ `HistAccess`, карточка `HistoryStatementsTrainerCard`,
+  база — порции в `docs/statements_history/` → `tools/statements/build_history.py` →
+  `statements:import --subject=history` (импорт трогает только свой предмет). Правила базы
+  истории — `docs/statements_history/Верные суждения по истории.md`.
 - Тренажёры на дашборде — в блоке с рыбой: кнопка «Тренажёры» и реплика рыбы в облачке.
   Тренажёров несколько — кнопка ведёт на общую страницу `/student/trainers`.
   Тренажёр регистрируется в `config/trainers.php` (класс с интерфейсом

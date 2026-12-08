@@ -3,24 +3,34 @@
 namespace App\Console\Commands;
 
 use App\Service\Statements\StatementImporter;
+use App\Service\Statements\StatementSubject;
 use Illuminate\Console\Command;
 
 class ImportStatements extends Command
 {
     protected $signature = 'statements:import
-        {path? : Путь к JSON (по умолчанию config statements.path)}
+        {path? : Путь к JSON (по умолчанию — база предмета из config statements)}
+        {--subject=social : Предмет: social (обществознание) или history}
         {--dry-run : Только проверить файл и показать, что изменится}';
 
     protected $description = 'Заливает базу тренажёра «Верные суждения» из JSON; прогресс учеников не трогает';
 
     public function handle(StatementImporter $importer): int
     {
-        $path = $this->argument('path') ?? config('statements.path');
+        $subject = (string) $this->option('subject');
+        if (! StatementSubject::exists($subject)) {
+            $this->error('Неизвестный предмет: '.$subject.'. Есть: '.implode(', ', StatementSubject::all()));
+
+            return self::FAILURE;
+        }
+
+        $default = StatementSubject::get($subject, 'path');
+        $path = $this->argument('path') ?? $default;
         if (! is_file($path)) {
             $path = base_path($path);
         }
         if (! is_file($path)) {
-            $this->error('Файл не найден: '.($this->argument('path') ?? config('statements.path')));
+            $this->error('Файл не найден: '.($this->argument('path') ?? $default));
 
             return self::FAILURE;
         }
@@ -32,7 +42,10 @@ class ImportStatements extends Command
             return self::FAILURE;
         }
 
-        $errors = StatementImporter::validate($data);
+        $errors = StatementImporter::validate($data, $subject);
+        if (! $errors && ($foreign = StatementImporter::foreignKeys($data, $subject))) {
+            $errors[] = 'Эти id уже есть у другого предмета: '.implode(', ', array_slice($foreign, 0, 20));
+        }
         if ($errors) {
             $this->error('Файл не принят, ошибок: '.count($errors));
             foreach (array_slice($errors, 0, 50) as $error) {
@@ -43,7 +56,7 @@ class ImportStatements extends Command
         }
 
         $dryRun = (bool) $this->option('dry-run');
-        $plan = $dryRun ? $importer->plan($data) : $importer->apply($data);
+        $plan = $dryRun ? $importer->plan($data, $subject) : $importer->apply($data, $subject);
 
         $this->info($dryRun ? 'Пробный прогон, база не менялась:' : 'Залито:');
         $this->line(sprintf(

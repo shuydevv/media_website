@@ -11,7 +11,7 @@
 
 @section('title', 'Верные суждения — Школа Полтавского')
 
-@section('back_url', route('student.statements.index'))
+@section('back_url', route($station['route'].'.index'))
 
 @section('content')
 {{-- {{ }} экранирует JSON для атрибута: в суждениях бывают кавычки и апострофы. --}}
@@ -74,6 +74,10 @@
   .st-explain { margin-top: 10px; font-size: 15px; line-height: 1.5; color: rgb(var(--d-gray-700, 63 63 70)); white-space: pre-wrap; }
   .st-correction { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgb(var(--d-blue-50, 239 246 255)); color: rgb(var(--d-blue-900, 30 58 138)); font-size: 15px; }
   .st-correction b { display: block; font-size: 12px; margin-bottom: 2px; }
+  /* Картинка памятника (суждения о культуре). Высота задана заранее: карточка
+     растёт анимацией до своей высоты, а картинка грузится уже после. */
+  .st-pic { display: block; width: 100%; height: 200px; margin-top: 10px; object-fit: contain; border-radius: 12px; background: rgb(var(--d-gray-50, 250 250 250)); }
+  .st-mistake .st-pic { height: 120px; margin-top: 6px; }
   .st-shark { display: flex; align-items: flex-end; gap: 10px; margin-top: 14px; }
   .st-shark img { width: 56px; height: 56px; object-fit: contain; flex: none; }
   /* Серия верных ответов — оранжево-красная плашка с бликом. */
@@ -423,6 +427,7 @@
       document.createTextNode(r.is_true ? 'Суждение верное' : 'Суждение неверное')
     ]);
     var added = [verdict];
+    if (r.image) added.push(el('img', { class: 'st-pic', src: r.image, alt: '', loading: 'eager' }));
     if (r.explanation) added.push(el('div', { class: 'st-explain', text: r.explanation }));
     if (r.correction) added.push(el('div', { class: 'st-correction' }, [el('b', { text: boot.correctionLabel }), document.createTextNode(r.correction)]));
     added.forEach(function (n) { cardNode.appendChild(n); });
@@ -641,6 +646,7 @@
           el('div', { class: 'v', text: m.is_true ? '✅ Верное' : '❌ Неверное' })
         ]);
         item.querySelector('.v').style.color = m.is_true ? '#15803d' : '#b45309';
+        if (m.image) item.appendChild(el('img', { class: 'st-pic', src: m.image, alt: '', loading: 'lazy' }));
         if (m.explanation) item.appendChild(el('div', { class: 'e', text: m.explanation }));
         if (m.correction) item.appendChild(el('div', { class: 'e', text: boot.correctionLabel + ' ' + m.correction }));
         mistakeNodes.push(item);
