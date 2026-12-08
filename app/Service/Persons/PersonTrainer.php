@@ -106,7 +106,9 @@ class PersonTrainer
             $learn = ['status' => 'done_today', 'count' => 0];
         } elseif ($batch->isEmpty()) {
             $learn = ['status' => 'all_learned', 'count' => 0];
-        } elseif ($dueCount > 0) {
+        } elseif ($dueCount > 0 && !($reviewToday && $reviewToday->finished_at)) {
+            // Как в TermTrainer: пройденное повторение дня открывает новые, даже
+            // если часть личностей не влезла в потолок и ждёт завтра.
             $learn = ['status' => 'blocked_due', 'count' => $batch->count()];
         } else {
             $learn = ['status' => 'available', 'count' => $batch->count()];
