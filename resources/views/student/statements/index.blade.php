@@ -38,6 +38,18 @@
 
       return 'Пройдено: '.$b['seen'].($b['seen'] * 2 > $b['total'] ? ' из '.$b['total'] : '');
   };
+  // Сложные закрыты: сколько базы осталось показать или сколько верных нужно.
+  $lock = function (array $b): ?string {
+      $l = $b['level'] ?? null;
+      if (! $l || $l['open']) {
+          return null;
+      }
+      if ($l['base_seen'] < $l['base_total']) {
+          return '🔒 Сложные — после базы: '.$l['base_seen'].'/'.$l['base_total'];
+      }
+
+      return '🔒 Сложные — когда в базе '.config('statements.hard_unlock_percent', 80).'% верно (сейчас '.$l['percent'].'%)';
+  };
 @endphp
 
 @section('content')
@@ -150,6 +162,9 @@
           <span class="st-tile-sub">
             {{ $passed($block) }}@if($block['due'] > 0)<span class="st-tile-due"> · на повтор {{ $block['due'] }}</span>@endif
           </span>
+          @if($lockText = $lock($block))
+            <span class="st-tile-lock">{{ $lockText }}</span>
+          @endif
         </label>
       @endforeach
     </div>
@@ -217,6 +232,7 @@
   /* Значок раздела — крупно, над названием. */
   .st-tile-emoji { display: block; font-size: 26px; line-height: 1; margin-bottom: 6px; }
   .st-tile-sub { font-size: 12px; color: rgb(var(--d-gray-500, 113 113 122)); }
+  .st-tile-lock { display: block; margin-top: 2px; font-size: 11px; color: rgb(var(--d-gray-400, 161 161 170)); }
   .st-tile-due { color: rgb(var(--d-orange-700, 194 65 12)); }
   .st-tile-check { position: absolute; top: 10px; right: 10px; width: 18px; height: 18px; border-radius: 99px; border: 1.5px solid rgb(var(--d-gray-300, 212 212 216)); background: rgb(var(--d-surface, 255 255 255)); }
   .st-tile:has(.st-tile-input:checked), .st-tile-all[aria-pressed="true"] { border-color: rgb(var(--d-blue-600, 37 99 235)); box-shadow: 0 0 0 3px rgba(37, 99, 235, .1); }

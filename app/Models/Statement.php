@@ -13,10 +13,15 @@ class Statement extends Model
 {
     public const STATUS_ACTIVE = 'active';
 
+    /** Уровни: base — школьный минимум, hard — открываются после базы периода. */
+    public const LEVEL_BASE = 'base';
+
+    public const LEVEL_HARD = 'hard';
+
     public const STATUSES = ['active', 'no_explanation', 'check', 'conflict'];
 
     protected $fillable = [
-        'key', 'subject', 'block', 'about', 'text', 'is_true', 'explanation', 'correction', 'image_path',
+        'key', 'subject', 'block', 'about', 'text', 'is_true', 'explanation', 'correction', 'image_path', 'level',
         'status', 'issue', 'is_active', 'source_task_id', 'source_line', 'theme', 'hash',
     ];
 

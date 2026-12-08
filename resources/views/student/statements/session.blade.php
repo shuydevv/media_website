@@ -122,6 +122,7 @@
   .st-corm-plus img { width: 20px; height: 20px; }
   .st-section { background: rgb(var(--d-surface, 255 255 255)); border: 1px solid rgb(var(--d-gray-200, 228 228 231)); border-radius: 16px; padding: 14px 16px; margin-top: 12px; }
   .st-section h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: rgb(var(--d-gray-400, 161 161 170)); margin-bottom: 8px; font-weight: 600; }
+  .st-unlocked { color: rgb(var(--d-blue-700, 29 78 216)); font-weight: 600; }
   .st-section-note { margin: -4px 0 4px; font-size: 13px; color: rgb(var(--d-gray-500, 113 113 122)); }
   /* Строка раздела: эмодзи, название, полоска на всю свободную ширину, счёт, статус. */
   .st-row { display: flex; align-items: center; gap: 10px; font-size: 14px; margin: 8px 0; }
@@ -602,6 +603,10 @@
     if (note) head.appendChild(note);
     var streak = s.best_streak >= 5 ? el('div', { class: 'st-corm', text: '🔥 Лучшая серия: ' + s.best_streak }) : null;
     if (streak) head.appendChild(streak);
+    // База периода пройдена — дальше новыми пойдут сложные.
+    if (s.unlocked && s.unlocked.length) {
+      head.appendChild(el('div', { class: 'st-corm st-unlocked', text: '🔓 Сложные открыты: ' + s.unlocked.join(', ') }));
+    }
     stage.appendChild(head);
 
     var sections = [];

@@ -9,7 +9,9 @@ docs/statements_history/statements.json — формат statements:import:
 
 Правки суждений — в файлах порций, statements.json руками не правится:
 он пересобирается целиком. Проверки: id не повторяются, период 1–8,
-у неверного есть «как верно», у верного — нет, пояснение есть у всех.
+у неверного есть «как верно», у верного — нет, пояснение есть у всех,
+уровень level — base (школьный минимум) или hard (решение автора 08.12.2026:
+сложные открываются в периоде, когда пройдена его база).
 
 Картинки к суждениям о культуре (решение автора 08.12.2026: картинка
 появляется вместе с пояснением) берутся из базы культуры
@@ -103,6 +105,8 @@ def main() -> int:
                 errors.append(f'{where}: период {s["block"]} — нужен 1–8')
             if not (s.get('explanation') or '').strip():
                 errors.append(f'{where}: нет пояснения')
+            if s.get('level') not in ('base', 'hard'):
+                errors.append(f'{where}: уровень (level) — base или hard')
             if s['is_true'] and s.get('correction'):
                 errors.append(f'{where}: у верного суждения есть «как верно»')
             if not s['is_true'] and not (s.get('correction') or '').strip():
@@ -115,6 +119,7 @@ def main() -> int:
                 'block': str(s['block']),
                 'text': s['text'],
                 'is_true': s['is_true'],
+                'level': s['level'],
                 'explanation': s['explanation'],
                 'correction': s.get('correction'),
                 'status': s.get('status', 'active'),
@@ -133,6 +138,8 @@ def main() -> int:
     }, ensure_ascii=False, indent=1), encoding='utf-8')
     true = sum(s['is_true'] for s in out)
     pics = sum('image' in s for s in out)
+    base = sum(s['level'] == 'base' for s in out)
+    print(f'уровни: база {base}, сложные {len(out) - base}')
     print(f'statements.json: {len(out)} суждений ({true} верных, {len(out) - true} неверных) '
           f'из {len(batches())} порций, с картинкой {pics}')
     if '--images' in sys.argv:

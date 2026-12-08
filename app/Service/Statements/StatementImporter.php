@@ -67,6 +67,9 @@ class StatementImporter
             if ($status === Statement::STATUS_ACTIVE && trim((string) ($row['explanation'] ?? '')) === '') {
                 $errors[] = "{$where}: у active должно быть пояснение (explanation)";
             }
+            if (isset($row['level']) && ! in_array($row['level'], [Statement::LEVEL_BASE, Statement::LEVEL_HARD], true)) {
+                $errors[] = "{$where}: level — base или hard";
+            }
             if (isset($row['image']) && (! is_string($row['image']) || ! is_file(base_path($row['image'])))) {
                 $errors[] = "{$where}: нет файла картинки image";
             }
@@ -170,6 +173,7 @@ class StatementImporter
             'is_true' => $row['is_true'],
             'explanation' => $this->text($row['explanation'] ?? null),
             'correction' => $this->text($row['correction'] ?? null),
+            'level' => $row['level'] ?? Statement::LEVEL_BASE,
             'image_path' => isset($row['image']) ? self::IMAGE_DIR.'/'.basename($row['image']) : null,
             'status' => $row['status'],
             'issue' => $this->text($row['issue'] ?? null),

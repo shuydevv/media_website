@@ -154,6 +154,50 @@ class HistoryStatementTrainerTest extends TestCase
     }
 
     /** @test */
+    public function hard_statements_come_after_the_base_of_the_period()
+    {
+        $rows = [];
+        foreach (['base', 'base', 'hard', 'hard', 'hard'] as $i => $level) {
+            $rows[] = ['id' => "h-6-{$i}", 'block' => '6', 'text' => "Начало века {$i}.", 'is_true' => $i % 2 === 0,
+                'explanation' => 'П.', 'correction' => $i % 2 === 0 ? null : 'Как верно.', 'status' => 'active', 'level' => $level];
+        }
+        app(StatementImporter::class)->apply(['statements' => $rows], 'history');
+        $this->assertNotEmpty(StatementImporter::validate(['statements' => [['level' => 'x'] + $rows[0]]], 'history'));
+
+        $user = $this->historian();
+        $trainer = app(\App\Service\Statements\StatementTrainer::class)->forSubject('history');
+        $this->actingAs($user)->get(route('student.history-statements.index'))->assertSee('Сложные — после базы: 0/2');
+
+        $play = function (bool $right) use ($user) {
+            $this->actingAs($user)->post(route('student.history-statements.start'), ['blocks' => ['6']]);
+            $session = StatementSession::where('user_id', $user->id)->latest('id')->firstOrFail();
+            $last = null;
+            foreach ($session->items as $position => $item) {
+                $isTrue = Statement::find($item['id'])->is_true;
+                $last = $this->actingAs($user)->postJson(route('student.history-statements.session.answer', $session),
+                    ['position' => $position, 'answer' => ($isTrue xor ! $right) ? 'true' : 'false'])->json();
+            }
+
+            return [$session->refresh(), $last];
+        };
+
+        // Первый раунд — только база; ошибка в половине — сложные закрыты.
+        [$session] = $play(false);
+        $this->assertSame(['base'], Statement::whereIn('id', array_column($session->items, 'id'))->pluck('level')->unique()->values()->all());
+        $this->assertFalse($trainer->levels($user)['6']['open']);
+        $this->actingAs($user)->get(route('student.history-statements.index'))->assertSee('сейчас 0%');
+
+        // Повтор на следующий день исправил ошибки — сложные открылись, итог говорит об этом.
+        Carbon::setTestNow('2026-12-09 12:00:00');
+        [, $last] = $play(true);
+        $this->assertTrue($trainer->levels($user)['6']['open']);
+        $this->assertSame(['Начало XX века'], $last['summary']['unlocked']);
+
+        [$session] = $play(true);
+        $this->assertContains('hard', Statement::whereIn('id', array_column($session->items, 'id'))->pluck('level')->all());
+    }
+
+    /** @test */
     public function an_unknown_period_is_rejected()
     {
         $this->actingAs($this->historian())

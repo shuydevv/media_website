@@ -94,6 +94,49 @@ class StatementTrainer
      *   finished_today: int, unfinished: ?StatementSession}
      *   blocks — [key => {title, total, seen, known, due}]
      */
+    /**
+     * Сложные по периодам: открыты ли и сколько осталось до открытия.
+     * Считается по базе периода: все базовые показаны и последний ответ
+     * верный у hard_unlock_percent % из них (ошибку исправляет повтор).
+     * Период без сложных — открыт и в подсказках не участвует.
+     *
+     * @return array<string, array{has_hard: bool, open: bool, base_total: int, base_seen: int, percent: int, hard_seen: int}>
+     */
+    public function levels(User $user): array
+    {
+        $totals = $this->statements()
+            ->selectRaw('block, level, count(*) as n')
+            ->groupBy('block', 'level')
+            ->get();
+        $progress = $this->statements()
+            ->join('user_statements', 'user_statements.statement_id', '=', 'statements.id')
+            ->where('user_statements.user_id', $user->id)
+            ->selectRaw('statements.block, statements.level, count(*) as n, sum(case when user_statements.last_correct then 1 else 0 end) as ok')
+            ->groupBy('statements.block', 'statements.level')
+            ->get();
+        $need = (int) config('statements.hard_unlock_percent', 80);
+
+        $levels = [];
+        foreach (array_keys($this->blocks()) as $key) {
+            $key = (string) $key;
+            $count = fn ($rows, $level, $field = 'n') => (int) ($rows->first(fn ($r) => (string) $r->block === $key && $r->level === $level)?->{$field} ?? 0);
+            $baseTotal = $count($totals, Statement::LEVEL_BASE);
+            $baseSeen = $count($progress, Statement::LEVEL_BASE);
+            $percent = $baseSeen > 0 ? (int) floor($count($progress, Statement::LEVEL_BASE, 'ok') * 100 / $baseSeen) : 0;
+            $hasHard = $count($totals, Statement::LEVEL_HARD) > 0;
+            $levels[$key] = [
+                'has_hard' => $hasHard,
+                'open' => ! $hasHard || ($baseSeen >= $baseTotal && ($baseTotal === 0 || $percent >= $need)),
+                'base_total' => $baseTotal,
+                'base_seen' => $baseSeen,
+                'percent' => $percent,
+                'hard_seen' => $count($progress, Statement::LEVEL_HARD),
+            ];
+        }
+
+        return $levels;
+    }
+
     public function overview(User $user): array
     {
         $today = $this->today();
@@ -105,6 +148,7 @@ class StatementTrainer
             ->where('statements.is_active', true)
             ->where('statements.subject', $this->subject)
             ->get(['statements.block', 'user_statements.due_on', 'user_statements.last_correct']);
+        $levels = $this->levels($user);
 
         $blocks = [];
         foreach ($this->blocks() as $key => $title) {
@@ -116,6 +160,7 @@ class StatementTrainer
                 'seen' => $rows->count(),
                 'known' => $rows->where('last_correct', true)->count(),
                 'due' => $rows->filter(fn ($r) => $r->due_on && $r->due_on->toDateString() <= $today)->count(),
+                'level' => $levels[$key],
             ];
         }
 
@@ -126,7 +171,10 @@ class StatementTrainer
             'due' => array_sum(array_column($blocks, 'due')),
             'overdue' => $progress->filter(fn ($r) => $r->due_on && $r->due_on->toDateString() < $today)->count(),
             'due_tomorrow' => $progress->filter(fn ($r) => $r->due_on && $r->due_on->toDateString() === $tomorrow)->count(),
-            'unseen' => array_sum(array_column($blocks, 'total')) - array_sum(array_column($blocks, 'seen')),
+            // Новые, которые можно взять сейчас: закрытые сложные не в счёт.
+            'unseen' => array_sum(array_map(fn ($b) => $b['level']['open']
+                ? $b['total'] - $b['seen']
+                : $b['level']['base_total'] - $b['level']['base_seen'], $blocks)),
             'finished_today' => $this->sessions()
                 ->where('user_id', $user->id)
                 ->where('kind', StatementSession::KIND_REGULAR)
@@ -188,8 +236,11 @@ class StatementTrainer
                 ->where(fn ($q) => $q->whereNull('user_statements.due_on')->orWhereDate('user_statements.due_on', '>', $today))
                 ->orderBy('user_statements.last_answered_at')
                 ->limit($size * 4));
+            $open = array_keys(array_filter($this->levels($user), fn ($l) => $l['open']));
             $unseen = $candidate($this->statements()
                 ->whereIn('statements.block', $blocks)
+                ->where(fn ($q) => $q->where('statements.level', Statement::LEVEL_BASE)
+                    ->orWhereIn('statements.block', array_map('strval', $open)))
                 ->whereNotExists(function ($q) use ($user) {
                     $q->selectRaw('1')->from('user_statements')
                         ->whereColumn('user_statements.statement_id', 'statements.id')
@@ -620,7 +671,27 @@ class StatementTrainer
             'strong' => $strong,
             'growth' => $growth,
             'mistakes' => $mistakes,
+            'unlocked' => $session->kind === StatementSession::KIND_REGULAR ? $this->justUnlocked($session) : [],
         ];
+    }
+
+    /**
+     * Периоды раунда, где сложные открыты, а ни одного ещё не было: значит,
+     * открылись только что (или ученик их пока не брал) — итог об этом говорит.
+     *
+     * @return string[] названия периодов
+     */
+    private function justUnlocked(StatementSession $session): array
+    {
+        $titles = $this->blocks();
+        $levels = $this->levels(User::find($session->user_id));
+
+        return collect($session->blocks ?? [])
+            ->map('strval')
+            ->filter(fn ($b) => isset($levels[$b]) && $levels[$b]['has_hard'] && $levels[$b]['open'] && $levels[$b]['hard_seen'] === 0)
+            ->map(fn ($b) => $titles[$b] ?? $b)
+            ->values()
+            ->all();
     }
 
     /**

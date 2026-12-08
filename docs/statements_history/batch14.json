@@ -18,7 +18,8 @@
    "is_true": false,
    "explanation": "В городе вспыхнуло восстание, и танки Конева пришли ему на помощь.",
    "correction": "Прагу освободили в мае 1945 г.",
-   "source": 37255
+   "source": 37255,
+   "level": "base"
   },
   {
    "key": "h-37283-a",
@@ -27,7 +28,8 @@
    "is_true": false,
    "explanation": "Под Киевом в окружение попали несколько советских армий.",
    "correction": "Киев захватили в сентябре 1941 г.",
-   "source": 37283
+   "source": 37283,
+   "level": "base"
   },
   {
    "key": "h-37285-b",
@@ -36,7 +38,8 @@
    "is_true": true,
    "explanation": "Город освободили в декабре 1941 г.",
    "correction": null,
-   "source": 37285
+   "source": 37285,
+   "level": "hard"
   },
   {
    "key": "h-37286-b",
@@ -45,7 +48,8 @@
    "is_true": false,
    "explanation": "Армией командовал воевода Шеин, после поражения его казнили.",
    "correction": "Смоленская война началась в 1632 г.",
-   "source": 37286
+   "source": 37286,
+   "level": "base"
   },
   {
    "key": "h-37286-c",
@@ -54,7 +58,8 @@
    "is_true": true,
    "explanation": "Суворов вместе с австрийцами разбил турецкую армию.",
    "correction": null,
-   "source": 37286
+   "source": 37286,
+   "level": "base"
   },
   {
    "key": "h-37287-c",
@@ -63,7 +68,8 @@
    "is_true": true,
    "explanation": "В апреле 1945 г. войска Жукова штурмовали укрепления у Одера.",
    "correction": null,
-   "source": 37287
+   "source": 37287,
+   "level": "hard"
   },
   {
    "key": "h-37289-b",
@@ -72,7 +78,8 @@
    "is_true": false,
    "explanation": "Город взяли к годовщине Октябрьской революции.",
    "correction": "Киев освободили 6 ноября 1943 г.",
-   "source": 37289
+   "source": 37289,
+   "level": "base"
   },
   {
    "key": "h-37291-c",
@@ -81,7 +88,8 @@
    "is_true": false,
    "explanation": "Её возглавил Сталин.",
    "correction": "Ставку создали в 1941 г.",
-   "source": 37291
+   "source": 37291,
+   "level": "base"
   },
   {
    "key": "h-37293-c",
@@ -90,7 +98,8 @@
    "is_true": false,
    "explanation": "Для управления казёнными деревнями создали Министерство государственных имуществ.",
    "correction": "Реформа Киселёва началась в 1837 г.",
-   "source": 37293
+   "source": 37293,
+   "level": "base"
   },
   {
    "key": "h-37295-d",
@@ -99,7 +108,8 @@
    "is_true": true,
    "explanation": "1 сентября Германия напала на Польшу.",
    "correction": null,
-   "source": 37295
+   "source": 37295,
+   "level": "base"
   },
   {
    "key": "h-37298-a",
@@ -108,7 +118,8 @@
    "is_true": true,
    "explanation": "Европейские державы урезали выгоды России по Сан-Стефанскому миру.",
    "correction": null,
-   "source": 37298
+   "source": 37298,
+   "level": "base"
   },
   {
    "key": "h-37300-b",
@@ -117,7 +128,8 @@
    "is_true": false,
    "explanation": "Суворов писал коменданту: «24 часа на размышление — воля; первый мой выстрел — уже неволя».",
    "correction": "Измаил взяли в декабре 1790 г.",
-   "source": 37300
+   "source": 37300,
+   "level": "base"
   },
   {
    "key": "h-37302-d",
@@ -126,7 +138,8 @@
    "is_true": true,
    "explanation": "Он продолжил дело отца — присоединил Псков, Смоленск и Рязань.",
    "correction": null,
-   "source": 37302
+   "source": 37302,
+   "level": "base"
   },
   {
    "key": "h-37303-a",
@@ -135,7 +148,8 @@
    "is_true": false,
    "explanation": "По летописи, новгородцы сказали варягам: «Земля наша велика и обильна, а порядка в ней нет».",
    "correction": "Призвание Рюрика — 862 г.",
-   "source": 37303
+   "source": 37303,
+   "level": "hard"
   },
   {
    "key": "h-37303-d",
@@ -144,7 +158,8 @@
    "is_true": true,
    "explanation": "Она правила за малолетнего Ивана IV до своей смерти в 1538 г.",
    "correction": null,
-   "source": 37303
+   "source": 37303,
+   "level": "base"
   },
   {
    "key": "h-37304-b",
@@ -153,7 +168,8 @@
    "is_true": false,
    "explanation": "После его смерти Петроград переименовали в Ленинград.",
    "correction": "Ленин умер в январе 1924 г.",
-   "source": 37304
+   "source": 37304,
+   "level": "base"
   },
   {
    "key": "h-37304-c",
@@ -162,7 +178,8 @@
    "is_true": false,
    "explanation": "Второе ополчение взяло Кремль осенью; в память об этом празднуют 4 ноября.",
    "correction": "Москву освободили в 1612 г.",
-   "source": 37304
+   "source": 37304,
+   "level": "base"
   },
   {
    "key": "h-37304-d",
@@ -171,7 +188,8 @@
    "is_true": true,
    "explanation": "Он осадил Москву, но взять её не смог и ушёл с выкупом.",
    "correction": null,
-   "source": 37304
+   "source": 37304,
+   "level": "base"
   },
   {
    "key": "h-37305-b",
@@ -180,7 +198,8 @@
    "is_true": true,
    "explanation": "Казаки восстали, когда на Дон пришли отряды сыскивать беглых.",
    "correction": null,
-   "source": 37305
+   "source": 37305,
+   "level": "base"
   },
   {
    "key": "h-37308-a",
@@ -189,7 +208,8 @@
    "is_true": false,
    "explanation": "В 2022 г. Россия вышла из этой организации.",
    "correction": "Россия вступила в Совет Европы в 1996 г.",
-   "source": 37308
+   "source": 37308,
+   "level": "hard"
   },
   {
    "key": "h-37309-b",
@@ -198,7 +218,8 @@
    "is_true": false,
    "explanation": "Мир подписали в Париже.",
    "correction": "Крымская война закончилась в 1856 г.",
-   "source": 37309
+   "source": 37309,
+   "level": "base"
   },
   {
    "key": "h-37310-c",
@@ -207,7 +228,8 @@
    "is_true": true,
    "explanation": "В июле левые эсеры убили германского посла Мирбаха, протестуя против Брестского мира.",
    "correction": null,
-   "source": 37310
+   "source": 37310,
+   "level": "hard"
   },
   {
    "key": "h-37323-a",
@@ -216,7 +238,8 @@
    "is_true": true,
    "explanation": "Он был сыном Владимира Мономаха и последним князем единой Руси.",
    "correction": null,
-   "source": 37323
+   "source": 37323,
+   "level": "hard"
   },
   {
    "key": "h-37346-b",
@@ -225,7 +248,8 @@
    "is_true": true,
    "explanation": "Сумма сделки — 7,2 млн долларов.",
    "correction": null,
-   "source": 37346
+   "source": 37346,
+   "level": "base"
   },
   {
    "key": "h-37346-a",
@@ -234,7 +258,8 @@
    "is_true": false,
    "explanation": "Россия подписала перемирия с Речью Посполитой и Швецией.",
    "correction": "Ливонская война закончилась в 1583 г.",
-   "source": 37346
+   "source": 37346,
+   "level": "base"
   },
   {
    "key": "h-37347-d",
@@ -243,7 +268,8 @@
    "is_true": false,
    "explanation": "Совет создали при Екатерине I.",
    "correction": "Верховный тайный совет ликвидировали в 1730 г.",
-   "source": 37347
+   "source": 37347,
+   "level": "base"
   },
   {
    "key": "h-37348-b",
@@ -252,7 +278,8 @@
    "is_true": false,
    "explanation": "США предлагали помощь Европе; СССР отказался и запретил участвовать союзникам.",
    "correction": "«План Маршалла» — 1947 г.",
-   "source": 37348
+   "source": 37348,
+   "level": "hard"
   },
   {
    "key": "h-37348-c",
@@ -261,7 +288,8 @@
    "is_true": true,
    "explanation": "Они закрепили новый порядок с Думой, но царь остался «самодержавным».",
    "correction": null,
-   "source": 37348
+   "source": 37348,
+   "level": "hard"
   },
   {
    "key": "h-37355-a",
@@ -270,7 +298,8 @@
    "is_true": false,
    "explanation": "Дорогу строили почти девять лет.",
    "correction": "Николаевскую дорогу открыли в 1851 г.",
-   "source": 37355
+   "source": 37355,
+   "level": "base"
   },
   {
    "key": "h-37355-b",
@@ -279,7 +308,8 @@
    "is_true": true,
    "explanation": "Декрет приняли сразу после Октябрьской революции.",
    "correction": null,
-   "source": 37355
+   "source": 37355,
+   "level": "hard"
   },
   {
    "key": "h-37369-c",
@@ -288,7 +318,8 @@
    "is_true": false,
    "explanation": "Победу одержал Ярослав Мудрый; печенеги больше на Русь не нападали.",
    "correction": "Печенегов разгромили в 1036 г.",
-   "source": 37369
+   "source": 37369,
+   "level": "hard"
   },
   {
    "key": "h-50000-a",
@@ -297,7 +328,8 @@
    "is_true": true,
    "explanation": "Фронт оборонял северный фас Курской дуги.",
    "correction": null,
-   "source": 50000
+   "source": 50000,
+   "level": "hard"
   },
   {
    "key": "h-50000-b",
@@ -306,7 +338,8 @@
    "is_true": true,
    "explanation": "Командир батальона «Спарта» погиб в 2022 г., спасая мирных жителей.",
    "correction": null,
-   "source": 50000
+   "source": 50000,
+   "level": "hard"
   },
   {
    "key": "h-51711-d",
@@ -315,7 +348,8 @@
    "is_true": false,
    "explanation": "Армия Паулюса капитулировала в феврале 1943 г.",
    "correction": "Операцию «Кольцо» провёл К. К. Рокоссовский.",
-   "source": 51711
+   "source": 51711,
+   "level": "hard"
   },
   {
    "key": "h-31358-b",
@@ -324,7 +358,8 @@
    "is_true": true,
    "explanation": "Его отравили по приказу Василия II.",
    "correction": null,
-   "source": 31358
+   "source": 31358,
+   "level": "hard"
   },
   {
    "key": "h-31360-a",
@@ -333,7 +368,8 @@
    "is_true": false,
    "explanation": "Императоры встретились на плоту посреди Немана.",
    "correction": "Тильзитский мир подписал Александр I.",
-   "source": 31360
+   "source": 31360,
+   "level": "base"
   },
   {
    "key": "h-31362-b",
@@ -342,7 +378,8 @@
    "is_true": false,
    "explanation": "Главную роль в музыкальной комедии сыграла Любовь Орлова.",
    "correction": "«Волгу-Волгу» снял Г. В. Александров.",
-   "source": 31362
+   "source": 31362,
+   "level": "hard"
   }
  ]
 }

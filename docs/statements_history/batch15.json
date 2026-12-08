@@ -18,7 +18,8 @@
    "is_true": true,
    "explanation": "Митрополит был опекуном юного князя и одним из самых влиятельных людей Руси XIV в.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-boretskaia",
@@ -27,7 +28,8 @@
    "is_true": false,
    "explanation": "После поражения на Шелони её род лишился влияния, а позже Марфу вывезли из Новгорода.",
    "correction": "Марфа Борецкая возглавляла противников Москвы и искала союза с Литвой.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-gedimin",
@@ -36,7 +38,8 @@
    "is_true": false,
    "explanation": "При нём Литва присоединила многие западнорусские земли.",
    "correction": "Гедимин — современник Ивана Калиты.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-mamai",
@@ -45,7 +48,8 @@
    "is_true": false,
    "explanation": "После Куликовской битвы его разгромил хан Тохтамыш.",
    "correction": "Мамай — темник, он правил от имени подставных ханов, сам ханом быть не мог.",
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-stefan-permskii",
@@ -54,7 +58,8 @@
    "is_true": true,
    "explanation": "Монах крестил зырян и переводил для них богослужебные книги.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-uzbek",
@@ -63,7 +68,8 @@
    "is_true": false,
    "explanation": "Хан, при котором это случилось, покровительствовал Ивану Калите и жестоко наказал Тверь.",
    "correction": "Ислам в Орде утвердился при хане Узбеке.",
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-vladimir-serpukhovskoi",
@@ -72,7 +78,8 @@
    "is_true": false,
    "explanation": "Князь вместе с Боброком возглавлял засадный полк на Куликовом поле.",
    "correction": "Владимир Серпуховской — двоюродный брат Дмитрия Донского.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-vorotynskii",
@@ -81,7 +88,8 @@
    "is_true": true,
    "explanation": "Победа 1572 г. спасла Москву от нового набега.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-anastasiia",
@@ -90,7 +98,8 @@
    "is_true": false,
    "explanation": "Её брат Никита был дедом будущего царя Михаила Фёдоровича.",
    "correction": "Анастасия — из рода Захарьиных-Юрьевых, предков Романовых.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-mnishek",
@@ -99,7 +108,8 @@
    "is_true": false,
    "explanation": "Полячка венчалась на царство в Москве, а последним её спутником стал атаман Заруцкий.",
    "correction": "Марина Мнишек — жена Лжедмитрия I и Лжедмитрия II.",
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-palitsyn",
@@ -108,7 +118,8 @@
    "is_true": true,
    "explanation": "Он поддерживал Второе ополчение и описал осаду монастыря.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-poiarkov",
@@ -117,7 +128,8 @@
    "is_true": false,
    "explanation": "Землепроходец ходил в 1643–1646 гг. по Амуру к его устью.",
    "correction": "Поярков первым прошёл по Амуру; к Охотскому морю первым вышел Иван Москвитин.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-moskvitin",
@@ -126,7 +138,8 @@
    "is_true": false,
    "explanation": "Это случилось в 1639 г.; поход вёл томский казак.",
    "correction": "К Охотскому морю первым вышел Иван Москвитин.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-rtishchev",
@@ -135,7 +148,8 @@
    "is_true": false,
    "explanation": "Ртищев был ближним советником Алексея Михайловича, основал училище и приюты для бедных.",
    "correction": "Стрелецкий бунт 1682 г. связан с князем Иваном Хованским.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-khovanskii",
@@ -144,7 +158,8 @@
    "is_true": true,
    "explanation": "Смуту назвали «Хованщиной». По ней Мусоргский написал оперу.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-slavinetskii",
@@ -153,7 +168,8 @@
    "is_true": true,
    "explanation": "Он был учёным монахом и переводчиком с греческого.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-bezborodko",
@@ -162,7 +178,8 @@
    "is_true": false,
    "explanation": "Безбородко был доверенным секретарём императрицы и вёл переговоры о мире с Турцией.",
    "correction": "Безбородко — канцлер Екатерины II.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-bestuzhev",
@@ -171,7 +188,8 @@
    "is_true": true,
    "explanation": "Он стремился к союзу с Австрией и Англией против Пруссии.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-volynskii",
@@ -180,7 +198,8 @@
    "is_true": false,
    "explanation": "Кабинет-министр составлял проекты реформ и враждовал с Бироном, за что его казнили в 1740 г.",
    "correction": "Волынский возглавлял «русскую партию», противников Бирона.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-golovin",
@@ -189,7 +208,8 @@
    "is_true": false,
    "explanation": "Позже дипломат стал одним из создателей флота и первым кавалером ордена Андрея Первозванного.",
    "correction": "Нерчинский договор заключил Фёдор Головин.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-demidov",
@@ -198,7 +218,8 @@
    "is_true": true,
    "explanation": "Тульский оружейник получил от Петра I земли на Урале.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-lefort",
@@ -207,7 +228,8 @@
    "is_true": false,
    "explanation": "Лефорт умер ещё в 1699 г.; он был другом молодого Петра и возглавлял Великое посольство.",
    "correction": "Полтавской битвой командовали Пётр I, Шереметев, Меншиков.",
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-osterman",
@@ -216,7 +238,8 @@
    "is_true": true,
    "explanation": "Он входил в Кабинет министров и руководил внешней политикой.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-panin",
@@ -225,7 +248,8 @@
    "is_true": false,
    "explanation": "Он руководил внешней политикой Екатерины II и предлагал «Северный аккорд».",
    "correction": "Панин воспитывал наследника Павла Петровича.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-shafirov",
@@ -234,7 +258,8 @@
    "is_true": false,
    "explanation": "Дипломату пришлось отдать туркам Азов, а сам он остался заложником.",
    "correction": "Мир заключил Пётр Шафиров.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-iulaev",
@@ -243,7 +268,8 @@
    "is_true": false,
    "explanation": "Башкирский поэт и народный герой умер на каторге в Прибалтике.",
    "correction": "Салават Юлаев — сподвижник Пугачёва.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-atlasov",
@@ -252,7 +278,8 @@
    "is_true": false,
    "explanation": "Поход 1697–1699 гг. положил начало присоединению новой земли на Тихом океане.",
    "correction": "Атласов ходил на Камчатку.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-razumovskii",
@@ -261,7 +288,8 @@
    "is_true": false,
    "explanation": "Бывший певчий из казаков, по преданию, тайно обвенчался с императрицей.",
    "correction": "Разумовский — фаворит Елизаветы Петровны.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-rumiantsev",
@@ -270,7 +298,8 @@
    "is_true": false,
    "explanation": "За победы над турками он получил титул «Задунайский».",
    "correction": "Румянцев победил при Ларге и Кагуле.",
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-bakunin",
@@ -279,7 +308,8 @@
    "is_true": false,
    "explanation": "Бакунин призывал поднять крестьян на бунт и был идеологом анархизма.",
    "correction": "Бакунин — лидер «бунтарского» течения.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-lavrov",
@@ -288,7 +318,8 @@
    "is_true": false,
    "explanation": "Лавров считал, что интеллигенция должна сначала просветить крестьян.",
    "correction": "Лавров — лидер пропагандистского течения.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-tkachev",
@@ -297,7 +328,8 @@
    "is_true": true,
    "explanation": "Он считал, что власть должна захватить организованная группа революционеров.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-benkendorf",
@@ -306,7 +338,8 @@
    "is_true": false,
    "explanation": "Он возглавлял III отделение — политическую полицию.",
    "correction": "Бенкендорф был шефом жандармов при Николае I.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-bunge",
@@ -315,7 +348,8 @@
    "is_true": true,
    "explanation": "Банк выдавал крестьянам ссуды на покупку земли.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-valuev",
@@ -324,7 +358,8 @@
    "is_true": true,
    "explanation": "Как министр внутренних дел он готовил Положение о земских учреждениях 1864 г.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-gertsen",
@@ -333,7 +368,8 @@
    "is_true": false,
    "explanation": "Газету тайно возили в Россию; её читал даже Александр II.",
    "correction": "«Колокол» издавали А. И. Герцен и Н. П. Огарёв.",
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-gurko",
@@ -342,7 +378,8 @@
    "is_true": false,
    "explanation": "Его отряд в 1877 г. перешёл Балканы зимой.",
    "correction": "Гурко — герой Русско-турецкой войны 1877–1878 гг.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-davydov",
@@ -351,7 +388,8 @@
    "is_true": false,
    "explanation": "Гусар сам предложил Багратиону действовать в тылу врага.",
    "correction": "Давыдов партизанил в 1812 г.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-zasulich",
@@ -360,7 +398,8 @@
    "is_true": false,
    "explanation": "Суд присяжных в 1878 г. её оправдал.",
    "correction": "Засулич стреляла в градоначальника Трепова.",
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-katkov",
@@ -369,7 +408,8 @@
    "is_true": false,
    "explanation": "Его «Московские ведомости» поддерживали контрреформы Александра III.",
    "correction": "Катков — консервативный публицист и издатель.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-kireevskii",
@@ -378,7 +418,8 @@
    "is_true": false,
    "explanation": "Он считал, что у России свой путь, основанный на православии.",
    "correction": "Киреевский — один из основателей славянофильства.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-pobedonostsev",
@@ -387,7 +428,8 @@
    "is_true": false,
    "explanation": "Его называли главным идеологом контрреформ.",
    "correction": "Победоносцев — обер-прокурор Синода.",
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-raevskii",
@@ -396,7 +438,8 @@
    "is_true": true,
    "explanation": "За неё шли самые кровопролитные бои 1812 г.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-rostovtsev",
@@ -405,7 +448,8 @@
    "is_true": true,
    "explanation": "Он умер в 1860 г., не дожив до реформы.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-ryleev",
@@ -414,7 +458,8 @@
    "is_true": false,
    "explanation": "Рылеев был одним из пятерых казнённых декабристов.",
    "correction": "Рылеев — член Северного общества.",
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-miloradovich",
@@ -423,7 +468,8 @@
    "is_true": true,
    "explanation": "Губернатор Петербурга уговаривал солдат разойтись, и Каховский в него выстрелил.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-trubetskoi",
@@ -432,7 +478,8 @@
    "is_true": false,
    "explanation": "Трубецкой так и не появился на Сенатской площади.",
    "correction": "Трубецкой не вышел на площадь.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-istomin",
@@ -441,7 +488,8 @@
    "is_true": false,
    "explanation": "Это случилось в 1855 г. при обороне Севастополя.",
    "correction": "Истомин погиб на Малаховом кургане.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-totleben",
@@ -450,7 +498,8 @@
    "is_true": true,
    "explanation": "Его земляные бастионы позволили городу продержаться почти год.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-zheliabov",
@@ -459,7 +508,8 @@
    "is_true": true,
    "explanation": "Его арестовали за два дня до покушения, но дело довели до конца.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-grinevitskii",
@@ -468,7 +518,8 @@
    "is_true": false,
    "explanation": "Бомбометатель сам погиб от взрыва.",
    "correction": "Смертельную бомбу бросил Игнатий Гриневицкий.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-stoletov",
@@ -477,7 +528,8 @@
    "is_true": false,
    "explanation": "Он командовал болгарским ополчением; оборона перевала длилась почти полгода.",
    "correction": "Столетов оборонял Шипку.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-delianov",
@@ -486,7 +538,8 @@
    "is_true": true,
    "explanation": "Гимназии закрыли для детей бедняков.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-bakhrushin",
@@ -495,7 +548,8 @@
    "is_true": true,
    "explanation": "Его собрание до сих пор называют Бахрушинским музеем.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-bliukher",
@@ -504,7 +558,8 @@
    "is_true": true,
    "explanation": "В 1938 г. его арестовали, и он погиб в тюрьме.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-voroshilov",
@@ -513,7 +568,8 @@
    "is_true": false,
    "explanation": "Вместе со Сталиным он руководил защитой города на Волге.",
    "correction": "Ворошилов прославился обороной Царицына.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-vrangel",
@@ -522,7 +578,8 @@
    "is_true": true,
    "explanation": "В 1920 г. его армию эвакуировали в Турцию.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-kamenev-s",
@@ -531,7 +588,8 @@
    "is_true": false,
    "explanation": "Не путать двух Каменевых: военного и соратника Ленина.",
    "correction": "Главкомом был Сергей Каменев.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-krzhizhanovskii",
@@ -540,7 +598,8 @@
    "is_true": false,
    "explanation": "Комиссию возглавлял друг Ленина, инженер-энергетик.",
    "correction": "План ГОЭЛРО разработал Г. М. Кржижановский.",
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-plehve",
@@ -549,7 +608,8 @@
    "is_true": false,
    "explanation": "Покушение 1904 г. организовала Боевая организация.",
    "correction": "Плеве убили эсеры.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-rasputin",
@@ -558,7 +618,8 @@
    "is_true": false,
    "explanation": "Его убили заговорщики-аристократы, среди них князь Юсупов.",
    "correction": "Распутина убили в декабре 1916 г.",
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-rodzianko",
@@ -567,7 +628,8 @@
    "is_true": false,
    "explanation": "В феврале 1917 г. он возглавил Временный комитет Думы.",
    "correction": "Родзянко возглавлял IV Думу.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-skoropadskii",
@@ -576,7 +638,8 @@
    "is_true": true,
    "explanation": "В 1918 г. его свергли сторонники Петлюры.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-tikhon",
@@ -585,7 +648,8 @@
    "is_true": true,
    "explanation": "Большевики арестовывали его; позже церковь причислила его к лику святых.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-shulgin",
@@ -594,7 +658,8 @@
    "is_true": false,
    "explanation": "Вместе с Гучковым он приехал к царю в Псков.",
    "correction": "Шульгин принимал отречение Николая II.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-shchukin",
@@ -603,7 +668,8 @@
    "is_true": true,
    "explanation": "Его коллекцию после революции национализировали.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-zubatov",
@@ -612,7 +678,8 @@
    "is_true": true,
    "explanation": "Эту политику назвали «полицейским социализмом».",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-kaledin",
@@ -621,7 +688,8 @@
    "is_true": true,
    "explanation": "Не найдя поддержки, он застрелился в 1918 г.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-kotovskii",
@@ -630,7 +698,8 @@
    "is_true": false,
    "explanation": "Бывший налётчик командовал кавалерийской бригадой.",
    "correction": "Котовский участвовал в подавлении Тамбовского восстания.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-angelina",
@@ -639,7 +708,8 @@
    "is_true": true,
    "explanation": "Её лозунг: «Сто тысяч подруг — на трактор!»",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-bagramian",
@@ -648,7 +718,8 @@
    "is_true": true,
    "explanation": "Он командовал фронтом в Прибалтике и Восточной Пруссии.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-bulganin",
@@ -657,7 +728,8 @@
    "is_true": true,
    "explanation": "В 1958 г. Хрущёв сместил его и сам занял этот пост.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-vasilevskii",
@@ -666,7 +738,8 @@
    "is_true": false,
    "explanation": "Начальник Генштаба планировал операцию «Уран» вместе с Жуковым.",
    "correction": "Генштаб с 1942 г. возглавлял А. М. Василевский.",
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-vatutin",
@@ -675,7 +748,8 @@
    "is_true": false,
    "explanation": "Командующий фронтом участвовал в Сталинградской и Курской битвах и освобождал Киев.",
    "correction": "Ватутин был смертельно ранен в 1944 г. на Украине.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-golikov",
@@ -684,7 +758,8 @@
    "is_true": false,
    "explanation": "Он захватил портфель с документами немецкого генерала.",
    "correction": "Голиков был партизаном в Новгородской области.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-dzhalil",
@@ -693,7 +768,8 @@
    "is_true": false,
    "explanation": "Татарского поэта казнили в Берлине в 1944 г.",
    "correction": "Джалиль написал «Моабитскую тетрадь».",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-dovator",
@@ -702,7 +778,8 @@
    "is_true": true,
    "explanation": "Он погиб в декабре 1941 г.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-zinoviev",
@@ -711,7 +788,8 @@
    "is_true": true,
    "explanation": "Вместе с Каменевым он вошёл в «новую оппозицию» Сталину.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-zorge",
@@ -720,7 +798,8 @@
    "is_true": false,
    "explanation": "Он предупреждал о нападении Германии и сообщил, что Япония не нападёт на СССР.",
    "correction": "Зорге работал в Японии под видом немецкого журналиста.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-izotov",
@@ -729,7 +808,8 @@
    "is_true": true,
    "explanation": "Так возникло «изотовское движение».",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-iliushin",
@@ -738,7 +818,8 @@
    "is_true": false,
    "explanation": "Немцы прозвали этот самолёт «чёрной смертью».",
    "correction": "Ил-2 создал С. В. Ильюшин.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-kalashnikov",
@@ -747,7 +828,8 @@
    "is_true": true,
    "explanation": "АК-47 стал самым распространённым автоматом в мире.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-kirov",
@@ -756,7 +838,8 @@
    "is_true": false,
    "explanation": "Его гибель стала поводом для массовых репрессий.",
    "correction": "Кирова убили в 1934 г.",
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-klochkov",
@@ -765,7 +848,8 @@
    "is_true": true,
    "explanation": "Он погиб у разъезда Дубосеково вместе с панфиловцами.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-kollontai",
@@ -774,7 +858,8 @@
    "is_true": false,
    "explanation": "Ещё раньше она стала наркомом в первом советском правительстве.",
    "correction": "Первая женщина-посол — А. М. Коллонтай.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-kosmodemianskaia",
@@ -783,7 +868,8 @@
    "is_true": true,
    "explanation": "Её казнили в деревне Петрищево.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-kotik",
@@ -792,7 +878,8 @@
    "is_true": false,
    "explanation": "Пионер-партизан из Шепетовки погиб в 14 лет.",
    "correction": "Котик — пионер-партизан на Украине.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-koshevoi",
@@ -801,7 +888,8 @@
    "is_true": true,
    "explanation": "Подполье действовало в Краснодоне.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-krivonos",
@@ -810,7 +898,8 @@
    "is_true": true,
    "explanation": "Он водил тяжёлые составы с рекордной скоростью.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-kriuchkov",
@@ -819,7 +908,8 @@
    "is_true": true,
    "explanation": "После провала путча его арестовали.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-lebedev-kumach",
@@ -828,7 +918,8 @@
    "is_true": false,
    "explanation": "Поэт писал также тексты «Широка страна моя родная» и «Весёлый ветер».",
    "correction": "Слова написал В. И. Лебедев-Кумач.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-levitan-iu",
@@ -837,7 +928,8 @@
    "is_true": true,
    "explanation": "Гитлер, по легенде, считал его своим личным врагом.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-litvinov",
@@ -846,7 +938,8 @@
    "is_true": false,
    "explanation": "Нарком выступал за союз с Англией и Францией; в 1939 г. его заменили.",
    "correction": "Пакт подписал В. М. Молотов.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-chicherin",
@@ -855,7 +948,8 @@
    "is_true": false,
    "explanation": "Договор 1922 г. прорвал дипломатическую изоляцию Советской России.",
    "correction": "Рапалльский договор подписал нарком Г. В. Чичерин.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-malinovskii",
@@ -864,7 +958,8 @@
    "is_true": true,
    "explanation": "После войны он стал министром обороны.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-meretskov",
@@ -873,7 +968,8 @@
    "is_true": false,
    "explanation": "Он участвовал в операции «Искра» (1943).",
    "correction": "Мерецков участвовал в прорыве блокады Ленинграда.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-mikhoels",
@@ -882,7 +978,8 @@
    "is_true": true,
    "explanation": "В 1948 г. его убили сотрудники МГБ.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-paton",
@@ -891,7 +988,8 @@
    "is_true": true,
    "explanation": "Технология позволила быстро собирать корпуса Т-34.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-pecherskii",
@@ -900,7 +998,8 @@
    "is_true": false,
    "explanation": "Узники лагеря смерти перебили охранников и вырвались на свободу.",
    "correction": "Печерский возглавил побег из лагеря Собибор (1943).",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-ponomarenko",
@@ -909,7 +1008,8 @@
    "is_true": true,
    "explanation": "Штаб координировал отряды в тылу врага.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-portnova",
@@ -918,7 +1018,8 @@
    "is_true": true,
    "explanation": "Её посмертно наградили званием Героя Советского Союза.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-ruslanova",
@@ -927,7 +1028,8 @@
    "is_true": false,
    "explanation": "Она выступала перед солдатами на фронте; её знаменитая песня — «Валенки».",
    "correction": "Русланова — певица.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-ryzhkov",
@@ -936,7 +1038,8 @@
    "is_true": true,
    "explanation": "В 1991 г. он проиграл Ельцину президентские выборы.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-sorokin",
@@ -945,7 +1048,8 @@
    "is_true": true,
    "explanation": "В США он стал одним из основателей социологии.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-stakhanov",
@@ -954,7 +1058,8 @@
    "is_true": false,
    "explanation": "Он перевыполнил норму почти в 15 раз, и с его рекорда 1935 г. началось движение.",
    "correction": "Стаханов был шахтёром.",
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-tereshkova",
@@ -963,7 +1068,8 @@
    "is_true": false,
    "explanation": "Позывной первой женщины-космонавта — «Чайка».",
    "correction": "Терешкова полетела в космос в 1963 г.",
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-timoshenko",
@@ -972,7 +1078,8 @@
    "is_true": true,
    "explanation": "Он руководил войсками в Смоленском сражении.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-tolbukhin",
@@ -981,7 +1088,8 @@
    "is_true": false,
    "explanation": "Фронт под его командованием освободил юг Украины, Крым и Балканы.",
    "correction": "Толбухин освобождал юг Украины и Балканы.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-utesov",
@@ -990,7 +1098,8 @@
    "is_true": true,
    "explanation": "В войну его оркестр выступал на фронте.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-khariton",
@@ -999,7 +1108,8 @@
    "is_true": false,
    "explanation": "Её испытали в 1949 г.",
    "correction": "Главным конструктором был Ю. Б. Харитон.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-chuikov",
@@ -1008,7 +1118,8 @@
    "is_true": true,
    "explanation": "Армия держала узкую полосу у Волги несколько месяцев.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-shaposhnikov",
@@ -1017,7 +1128,8 @@
    "is_true": true,
    "explanation": "Сталин уважительно обращался к нему по имени-отчеству.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-shvernik",
@@ -1026,7 +1138,8 @@
    "is_true": true,
    "explanation": "Совет перевёз на восток сотни заводов.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-shumilov",
@@ -1035,7 +1148,8 @@
    "is_true": false,
    "explanation": "Это случилось в январе 1943 г.",
    "correction": "Паулюса пленила 64-я армия М. С. Шумилова.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-iagoda",
@@ -1044,7 +1158,8 @@
    "is_true": false,
    "explanation": "Его самого расстреляли в 1938 г.",
    "correction": "Ягода руководил НКВД до Ежова (1934–1936).",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-putilov",
@@ -1053,7 +1168,8 @@
    "is_true": true,
    "explanation": "Подвиг совершён в Сталинграде.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-ianaev",
@@ -1062,7 +1178,8 @@
    "is_true": true,
    "explanation": "Он объявил себя исполняющим обязанности президента.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-iazov",
@@ -1071,7 +1188,8 @@
    "is_true": false,
    "explanation": "Маршал входил в ГКЧП.",
    "correction": "Язов ввёл танки в Москву во время путча.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-zorkin",
@@ -1080,7 +1198,8 @@
    "is_true": true,
    "explanation": "Он возглавлял суд и во время кризиса 1993 г.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-ziuganov",
@@ -1089,7 +1208,8 @@
    "is_true": false,
    "explanation": "Лидер коммунистов прошёл во второй тур.",
    "correction": "Зюганов занял второе место после Ельцина.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-kadyrov",
@@ -1098,7 +1218,8 @@
    "is_true": true,
    "explanation": "Его убили террористы в 2004 г.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-kirill",
@@ -1107,7 +1228,8 @@
    "is_true": true,
    "explanation": "Его избрал Поместный собор после смерти Алексия II.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-medvedev",
@@ -1116,7 +1238,8 @@
    "is_true": false,
    "explanation": "Потом он стал председателем правительства.",
    "correction": "Медведев был президентом в 2008–2012 гг.",
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-primakov",
@@ -1125,7 +1248,8 @@
    "is_true": false,
    "explanation": "При нём экономика начала восстанавливаться после кризиса.",
    "correction": "Примаков стал премьером после дефолта 1998 г.",
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-sobchak",
@@ -1134,7 +1258,8 @@
    "is_true": false,
    "explanation": "Он руководил городом в 1991–1996 гг.",
    "correction": "Собчак — первый мэр Санкт-Петербурга.",
-   "source": null
+   "source": null,
+   "level": "base"
   },
   {
    "key": "hp-zolotoe",
@@ -1143,7 +1268,8 @@
    "is_true": true,
    "explanation": "Все трое — Герои России.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   },
   {
    "key": "hp-kachura",
@@ -1152,7 +1278,8 @@
    "is_true": true,
    "explanation": "Она погибла под обстрелом в Горловке в 2022 г.",
    "correction": null,
-   "source": null
+   "source": null,
+   "level": "hard"
   }
  ]
 }
