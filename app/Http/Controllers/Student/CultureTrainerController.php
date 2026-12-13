@@ -38,7 +38,6 @@ class CultureTrainerController extends Controller
         return view('student.culture.index', [
             'overview' => $overview,
             'halls' => $halls,
-            'suggested' => $overview['learn']['hall'] ?? null,
             'openLevel' => $this->trainer->openLevel($user),
             'learnedTotal' => $progress->count(),
             'total' => array_sum(array_column($halls, 'total')),
@@ -49,13 +48,15 @@ class CultureTrainerController extends Controller
 
     public function start(Request $request, string $kind)
     {
-        $hall = $request->filled('hall') ? (int) $request->input('hall') : null;
-        if ($hall !== null && !array_key_exists($hall, config('culture.halls'))) {
-            $hall = null;
-        }
+        // Залы экскурсии — галочки на главной (halls[]); ничего не отмечено —
+        // Муза собирает экскурсию из всех залов. Чужие номера отбрасываются.
+        $halls = array_values(array_unique(array_filter(
+            array_map('intval', (array) $request->input('halls', [])),
+            fn (int $n) => array_key_exists($n, config('culture.halls')),
+        )));
 
         try {
-            $session = $this->trainer->start($request->user(), $kind, $hall);
+            $session = $this->trainer->start($request->user(), $kind, $halls);
         } catch (DomainException $e) {
             return redirect()->route('student.culture.index');
         }
@@ -205,7 +206,7 @@ class CultureTrainerController extends Controller
         $hallTitle = $session->hall !== null ? (config('culture.halls')[$session->hall]['title'] ?? '') : null;
         $data = [
             'session' => $session,
-            'kindLabel' => $session->kind === CultureSession::KIND_LEARN ? 'Экскурсия · '.$hallTitle : 'Повторение',
+            'kindLabel' => $session->kind === CultureSession::KIND_LEARN ? 'Экскурсия · '.($hallTitle ?? 'разные залы') : 'Повторение',
             'mascot' => $this->mascotData($request),
             'flash' => $state['flash'] ?? null,
         ];

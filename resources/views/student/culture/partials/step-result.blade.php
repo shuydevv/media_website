@@ -90,7 +90,7 @@
                   lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:mt-4">
         <div class="max-w-3xl mx-auto lg:max-w-none flex flex-col gap-2 lg:flex-row lg:items-center">
           <x-ui.button href="{{ route('student.culture.index') }}" variant="game-main" block class="text-sm sm:text-base whitespace-nowrap lg:w-auto lg:px-8">К тренажёру</x-ui.button>
-          <a href="{{ route('student.culture.museum', $isLearn ? ['hall' => $session->hall] : []) }}" class="w-full lg:w-auto px-4 py-2 text-center text-sm sm:text-base text-blue-600 hover:underline whitespace-nowrap">🖼️ Мой музей</a>
+          <a href="{{ route('student.culture.museum', $isLearn && $session->hall !== null ? ['hall' => $session->hall] : []) }}" class="w-full lg:w-auto px-4 py-2 text-center text-sm sm:text-base text-blue-600 hover:underline whitespace-nowrap">🖼️ Мой музей</a>
         </div>
       </div>
       <div class="h-28 lg:hidden" aria-hidden="true"></div>

@@ -81,20 +81,21 @@ class CultureTrainer
         $learnToday = CultureSession::where('user_id', $user->id)->where('kind', CultureSession::KIND_LEARN)
             ->whereDate('day', $today)->latest('id')->get();
         $open = $learnToday->firstWhere('finished_at', null);
-        $hall = $this->suggestedHall($user);
+        $hasNew = $this->hasNew($user);
 
         if ($open) {
             $learn = ['status' => 'in_progress', 'count' => $this->remainingCount($open), 'hall' => $open->hall];
         } elseif ($learnToday->count() >= (int) config('culture.batch_per_day')) {
             $learn = ['status' => 'done_today', 'count' => 0];
-        } elseif ($hall === null) {
+        } elseif (!$hasNew) {
             $learn = ['status' => 'all_learned', 'count' => 0];
         } elseif ($dueCount > 0 && !($reviewToday && $reviewToday->finished_at)) {
             // Как у личностей: пройденное повторение дня открывает новое,
             // даже если часть экспонатов не влезла в потолок и ждёт завтра.
-            $learn = ['status' => 'blocked_due', 'count' => 0, 'hall' => $hall];
+            $learn = ['status' => 'blocked_due', 'count' => 0];
         } else {
-            $learn = ['status' => 'available', 'count' => $this->nextBatch($user, $hall)->count(), 'hall' => $hall];
+            // По умолчанию Муза собирает экскурсию из разных залов (решение автора 13.12.2026).
+            $learn = ['status' => 'available', 'count' => $this->nextBatch($user)->count()];
         }
 
         return compact('review', 'learn', 'dueCount', 'learnedCount');
@@ -148,34 +149,54 @@ class CultureTrainer
         return $halls;
     }
 
-    /**
-     * Зал, который предлагает Муза: где больше всего неоткрытых экспонатов
-     * самого лёгкого из оставшихся уровней; при равенстве — раньше по времени.
-     */
-    public function suggestedHall(User $user): ?int
+    /** Есть ли что открыть на открытых уровнях (в любом зале). */
+    public function hasNew(User $user): bool
     {
-        $learned = $this->learnedIds($user);
-        $left = CultureItem::active()->whereNotIn('id', $learned)->where('level', '<=', $this->openLevel($user))->get(['hall', 'level']);
-        if ($left->isEmpty()) {
-            return null;
-        }
-        $level = $left->min('level');
-        $counts = $left->where('level', $level)->countBy('hall')->sortKeys();
-        $max = $counts->max();
-
-        return (int) $counts->keys()->first(fn ($hall) => $counts[$hall] === $max);
+        return CultureItem::active()->whereNotIn('id', $this->learnedIds($user))
+            ->where('level', '<=', $this->openLevel($user))->exists();
     }
 
-    /** Экспонаты следующей экскурсии по залу: сначала лёгкие уровни, по порядку базы. */
-    public function nextBatch(User $user, int $hall): Collection
+    /**
+     * Экспонаты следующей экскурсии. Без выбора — из всех залов, с выбором —
+     * из отмеченных. Сначала самый лёгкий из оставшихся уровней; внутри уровня
+     * — по кругу по залам (первыми — где неоткрытого больше), чтобы экскурсия
+     * шла по разным залам и залы открывались равномерно. В зале — по порядку
+     * базы. Показываются по порядку залов — от древности к XX веку.
+     *
+     * @param  int[]|null  $halls
+     */
+    public function nextBatch(User $user, ?array $halls = null): Collection
     {
-        return CultureItem::active()
-            ->where('hall', $hall)
+        $limit = $this->planCap($user, 'learn', (int) config('culture.batch_size'));
+        $left = CultureItem::active()
             ->whereNotIn('id', $this->learnedIds($user))
             ->where('level', '<=', $this->openLevel($user))
+            ->when($halls, fn ($q) => $q->whereIn('hall', $halls))
             ->orderBy('level')->orderBy('sort_order')
-            ->limit($this->planCap($user, 'learn', (int) config('culture.batch_size')))
             ->get();
+
+        $picked = [];
+        foreach ($left->groupBy('level')->sortKeys() as $ofLevel) {
+            $byHall = $ofLevel->groupBy('hall')->map(fn ($c) => $c->values()->all())->all();
+            // Порядок обхода: больше неоткрытого — раньше, при равенстве — раньше по времени.
+            uksort($byHall, fn ($a, $b) => [count($byHall[$b]), $a] <=> [count($byHall[$a]), $b]);
+            while (count($picked) < $limit && $byHall !== []) {
+                foreach (array_keys($byHall) as $hall) {
+                    if (count($picked) >= $limit) {
+                        break;
+                    }
+                    $picked[] = array_shift($byHall[$hall]);
+                    if ($byHall[$hall] === []) {
+                        unset($byHall[$hall]);
+                    }
+                }
+            }
+            if (count($picked) >= $limit) {
+                break;
+            }
+        }
+
+        return collect($picked)->sortBy([['hall', 'asc'], ['sort_order', 'asc']])->values();
     }
 
     /** @return array{date: Carbon, count: int}|null */
@@ -249,9 +270,10 @@ class CultureTrainer
     */
 
     /** @throws DomainException если сессия этого вида сейчас недоступна */
-    public function start(User $user, string $kind, ?int $hall = null): CultureSession
+    /** @param int[] $halls выбранные учеником залы экскурсии; пусто — Муза берёт из всех */
+    public function start(User $user, string $kind, array $halls = []): CultureSession
     {
-        return DB::transaction(function () use ($user, $kind, $hall) {
+        return DB::transaction(function () use ($user, $kind, $halls) {
             User::whereKey($user->id)->lockForUpdate()->first();
             $today = $this->today();
             $this->closeStale($user, $today);
@@ -265,11 +287,15 @@ class CultureTrainer
             }
 
             if ($kind === CultureSession::KIND_LEARN) {
-                $hall ??= $this->suggestedHall($user);
-                $ids = $hall === null ? [] : $this->nextBatch($user, $hall)->pluck('id')->map(fn ($id) => (int) $id)->all();
+                $batch = $this->nextBatch($user, $halls ?: null);
+                $ids = $batch->pluck('id')->map(fn ($id) => (int) $id)->all();
                 if ($ids === []) {
-                    throw new DomainException('В этом зале сейчас нечего открывать.');
+                    throw new DomainException('В выбранных залах сейчас нечего открывать.');
                 }
+                // Зал у сессии — только если все экспонаты из одного зала (подпись
+                // «Экскурсия · зал», ссылка «Мой музей» на этот зал).
+                $oneHall = $batch->pluck('hall')->unique();
+                $hall = $oneHall->count() === 1 ? (int) $oneHall->first() : null;
                 $exam = $ids;
                 shuffle($exam);
                 $state = $this->emptyState() + ['items' => $ids];

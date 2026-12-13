@@ -97,9 +97,9 @@ class CultureTrainerFlowTest extends TestCase
     public function an_excursion_opens_six_items_of_one_hall_and_feeds_the_fish()
     {
         $user = $this->student();
-        $this->actingAs($user)->get(route('student.culture.index'))->assertOk()->assertSee('Муза советует');
+        $this->actingAs($user)->get(route('student.culture.index'))->assertOk()->assertSee('из разных залов');
 
-        $this->post(route('student.culture.start', 'learn'), ['hall' => 4])->assertRedirect();
+        $this->post(route('student.culture.start', 'learn'), ['halls' => [4]])->assertRedirect();
         $session = CultureSession::where('user_id', $user->id)->firstOrFail();
         $this->assertSame(4, (int) $session->hall);
 
@@ -124,10 +124,31 @@ class CultureTrainerFlowTest extends TestCase
     }
 
     /** @test */
+    public function by_default_the_muse_mixes_halls_and_the_student_can_pick_several()
+    {
+        // В базе теста два зала: XVIII век (4) и XIX век, 1-я половина (5).
+        $user = $this->student();
+        $this->actingAs($user)->post(route('student.culture.start', 'learn'))->assertRedirect();
+        $session = CultureSession::where('user_id', $user->id)->firstOrFail();
+        $halls = CultureItem::whereIn('id', $session->state['items'])->pluck('hall')->map(fn ($h) => (int) $h);
+        $this->assertCount(6, $halls);
+        $this->assertSame([4 => 3, 5 => 3], $halls->countBy()->sortKeys()->all(), 'поровну из разных залов');
+        $this->assertNull($session->hall);
+        $this->get(route('student.culture.session', $session))->assertOk()->assertSee('разные залы');
+
+        // Отмеченные залы: только из них; чужой номер зала отбрасывается.
+        $other = $this->student();
+        $this->actingAs($other)->post(route('student.culture.start', 'learn'), ['halls' => [5, 99]])->assertRedirect();
+        $picked = CultureSession::where('user_id', $other->id)->firstOrFail();
+        $this->assertSame([5], CultureItem::whereIn('id', $picked->state['items'])->distinct()->pluck('hall')->map(fn ($h) => (int) $h)->all());
+        $this->assertSame(5, (int) $picked->hall);
+    }
+
+    /** @test */
     public function a_mistake_returns_the_item_and_counts_against_the_first_attempt()
     {
         $user = $this->student();
-        $this->actingAs($user)->post(route('student.culture.start', 'learn'), ['hall' => 4]);
+        $this->actingAs($user)->post(route('student.culture.start', 'learn'), ['halls' => [4]]);
         $session = CultureSession::where('user_id', $user->id)->firstOrFail();
         $this->get(route('student.culture.session', $session))->assertOk();
 

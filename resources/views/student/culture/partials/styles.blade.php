@@ -212,7 +212,6 @@
   .cul-halls { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   @media (min-width: 768px) { .cul-halls { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   @media (min-width: 1024px) { .cul-halls { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-  .cul-halls > form { display: flex; }
   .cul-hall { position: relative; display: block; width: 100%; height: 100%; padding: 10px 12px; border: 0; border-radius: 14px; background: rgb(var(--d-slate-100, 241 244 247)); text-align: left; cursor: pointer; transition: background-color .2s; color: rgb(var(--d-gray-900, 15 30 41)); }
   @media (hover: hover) { button.cul-hall:hover, a.cul-hall:hover { background: rgb(var(--d-slate-200, 226 232 240)); } }
   .cul-hall:disabled { cursor: default; opacity: .55; }
@@ -220,8 +219,19 @@
   .cul-hall-n { display: block; margin-top: 3px; font-size: 12px; color: rgb(var(--d-gray-500, 101 123 139)); }
   .cul-hall-bar { display: block; height: 4px; margin-top: 7px; border-radius: 2px; background: rgb(var(--d-gray-200, 221 229 236)); overflow: hidden; }
   .cul-hall-bar i { display: block; height: 100%; border-radius: 2px; background: rgb(var(--d-blue-500, 59 130 246)); }
-  .cul-hall.is-suggested { background: rgb(var(--d-blue-50, 239 246 255)); }
-  .cul-hall-star { display: block; margin-bottom: 3px; font-size: 11px; font-weight: 600; color: rgb(var(--d-blue-700, 29 78 216)); }
+  /* Залы экскурсии — галочки (мультивыбор), запуск — кнопкой под залами. */
+  label.cul-hall.is-pickable { cursor: pointer; user-select: none; }
+  @media (hover: hover) { label.cul-hall.is-pickable:hover { background: rgb(var(--d-slate-200, 226 232 240)); } }
+  label.cul-hall.is-off { cursor: default; opacity: .55; }
+  .cul-hall-check { position: absolute; opacity: 0; pointer-events: none; }
+  .cul-hall-box { position: absolute; top: 9px; right: 9px; width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid rgb(var(--d-gray-300, 196 207 216)); background: rgb(var(--d-surface, 255 255 255)); }
+  .cul-hall:has(.cul-hall-check:checked) { background: rgb(var(--d-blue-50, 239 246 255)); box-shadow: inset 0 0 0 1.5px rgb(var(--d-blue-500, 59 130 246)); }
+  .cul-hall-check:checked + .cul-hall-box { border-color: rgb(var(--d-blue-500, 59 130 246)); background: rgb(var(--d-blue-500, 59 130 246)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E") center / 13px no-repeat; }
+  .cul-hall-check:focus-visible + .cul-hall-box { outline: 2px solid rgb(var(--d-blue-500, 59 130 246)); outline-offset: 2px; }
+  .cul-hall-t { padding-right: 22px; }
+  .cul-halls-go { margin-top: 12px; }
+  @media (min-width: 768px) { .cul-halls-go { max-width: 320px; } }
+  .cul-halls-go .game-btn { width: 100%; }
   .cul-hall.is-active { background: rgb(var(--d-blue-100, 219 234 254)); }
 
   /* Мой музей: стена с рамками. */
