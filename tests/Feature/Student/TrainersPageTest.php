@@ -39,9 +39,9 @@ class TrainersPageTest extends TestCase
         $user = $this->studentWith(['term_trainer_users', 'hist_trainer_users']);
 
         // Доступ к обществознанию открывает термины, «Верные суждения» и «Задания»,
-        // к истории — даты, личности и «Верные суждения» по истории.
+        // к истории — даты, личности, культура и «Верные суждения» по истории.
         $hub = app(TrainerHub::class)->forUser($user);
-        $this->assertCount(6, $hub['trainers']);
+        $this->assertCount(8, $hub['trainers']);
         $this->assertSame(route('student.trainers.index'), $hub['url']);
 
         $this->actingAs($user)->get(route('student.trainers.index'))

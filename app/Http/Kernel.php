@@ -71,6 +71,7 @@ class Kernel extends HttpKernel
         'terms.access' => \App\Http\Middleware\EnsureTermTrainerAccess::class,
         'dates.access' => \App\Http\Middleware\EnsureDateTrainerAccess::class,
         'persons.access' => \App\Http\Middleware\EnsurePersonTrainerAccess::class,
+        'culture.access' => \App\Http\Middleware\EnsureCultureTrainerAccess::class,
         'statements.access' => \App\Http\Middleware\EnsureStatementTrainerAccess::class,
         'tasks.access' => \App\Http\Middleware\EnsureTaskTrainerAccess::class,
     ];

@@ -31,6 +31,7 @@ class DemoMode
         'term_reports', 'term_sessions', 'user_terms',
         'hist_reports', 'hist_sessions', 'user_hist_events',
         'person_reports', 'person_sessions', 'user_persons',
+        'culture_reports', 'culture_sessions', 'user_culture',
         'submissions', 'homework_unlocks', 'lesson_views', 'user_activity_days',
         'student_feedback', 'announcement_dismissals', 'daily_plans',
     ];
@@ -49,6 +50,8 @@ class DemoMode
         'hist_sessions' => ['day', 'finished_at', 'created_at'],
         'user_persons' => ['due_on', 'learned_on', 'last_reviewed_on'],
         'person_sessions' => ['day', 'finished_at', 'created_at'],
+        'user_culture' => ['due_on', 'learned_on', 'last_reviewed_on'],
+        'culture_sessions' => ['day', 'finished_at', 'created_at'],
         'user_statements' => ['due_on', 'last_answered_at'],
         'statement_sessions' => ['day', 'finished_at', 'created_at'],
         'user_tasks' => ['due_on', 'last_answered_at'],
@@ -182,7 +185,7 @@ class DemoMode
     {
         $today = now()->toDateString();
         $due = 0;
-        foreach (['user_terms', 'user_hist_events', 'user_persons', 'user_statements', 'user_tasks'] as $table) {
+        foreach (['user_terms', 'user_hist_events', 'user_persons', 'user_culture', 'user_statements', 'user_tasks'] as $table) {
             $due += DB::table($table)->where('user_id', $user->id)->whereNotNull('due_on')->whereDate('due_on', '<=', $today)->count();
         }
 
@@ -191,6 +194,7 @@ class DemoMode
                 'Термины' => DB::table('user_terms')->where('user_id', $user->id)->count(),
                 'Даты' => DB::table('user_hist_events')->where('user_id', $user->id)->count(),
                 'Личности' => DB::table('user_persons')->where('user_id', $user->id)->count(),
+                'Культура' => DB::table('user_culture')->where('user_id', $user->id)->count(),
                 'Суждения' => DB::table('user_statements')->where('user_id', $user->id)->count(),
                 'Задания' => DB::table('user_tasks')->where('user_id', $user->id)->count(),
             ],

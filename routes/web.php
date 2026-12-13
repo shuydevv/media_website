@@ -724,6 +724,34 @@ Route::middleware(['auth', 'persons.access'])
         Route::get('/{person}', [PersonTrainerController::class, 'item'])->whereNumber('person')->name('show');
     });
 
+// Тренажёр культуры по истории (docs/culture/Тренажёр культуры — механика.md):
+// экскурсии по залам-эпохам, повторение, «Мой музей». Доступ — как у дат
+// (culture.access → App\Service\Dates\HistAccess).
+use App\Http\Controllers\Student\CultureTrainerController;
+
+Route::middleware(['auth', 'culture.access'])
+    ->prefix('student/culture')
+    ->name('student.culture.')
+    ->group(function () {
+        Route::get('/', [CultureTrainerController::class, 'index'])->name('index');
+        Route::post('/start/{kind}', [CultureTrainerController::class, 'start'])
+            ->whereIn('kind', ['learn', 'review'])
+            ->name('start');
+
+        Route::get('/sessions/{cultureSession}', [CultureTrainerController::class, 'show'])->name('session');
+        Route::post('/sessions/{cultureSession}/card', [CultureTrainerController::class, 'card'])->name('session.card');
+        Route::post('/sessions/{cultureSession}/choose', [CultureTrainerController::class, 'choose'])->name('session.choose');
+        Route::post('/sessions/{cultureSession}/pick', [CultureTrainerController::class, 'pick'])->name('session.pick');
+        Route::post('/sessions/{cultureSession}/match', [CultureTrainerController::class, 'match'])->name('session.match');
+        Route::post('/sessions/{cultureSession}/next', [CultureTrainerController::class, 'next'])->name('session.next');
+        Route::post('/sessions/{cultureSession}/report', [CultureTrainerController::class, 'report'])
+            ->middleware('throttle:20,1')
+            ->name('session.report');
+
+        Route::get('/museum', [CultureTrainerController::class, 'museum'])->name('museum');
+        Route::get('/{cultureItem}', [CultureTrainerController::class, 'item'])->whereNumber('cultureItem')->name('show');
+    });
+
 // Тренажёр «Верные суждения» — две станции одного тренажёра: зал
 // обществоведов (/student/statements, доступ как у терминов) и зал
 // историков (/student/history-statements, доступ как у дат). Предмет —
@@ -1001,3 +1029,4 @@ Route::post('/zayavka', [\App\Http\Controllers\SiteLeadController::class, 'store
     ->middleware('throttle:10,1');
 
 Route::view('/thank-you', 'thank-you');
+

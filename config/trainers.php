@@ -54,6 +54,7 @@ return [
         App\Service\Trainers\TermsTrainerCard::class,
         App\Service\Trainers\DatesTrainerCard::class,
         App\Service\Trainers\PersonsTrainerCard::class,
+        App\Service\Trainers\CultureTrainerCard::class,
         App\Service\Trainers\StatementsTrainerCard::class,
         App\Service\Trainers\HistoryStatementsTrainerCard::class,
         App\Service\Trainers\TasksTrainerCard::class,
@@ -126,11 +127,13 @@ return [
                     'mx' => 18, 'my' => 92,
                 ],
                 [
-                    'title' => 'Культура',
+                    // Станция открыта 09.12.2026 (docs/culture/Тренажёр культуры — механика.md).
+                    // Муза-медуза на турнике-колоннаде (из img/characters/muse_pullup.png).
+                    'trainer' => App\Service\Trainers\CultureTrainerCard::class,
                     'emoji' => '🏛️',
                     'tagline' => 'Турник-колоннада',
                     'about' => 'Памятники культуры, их авторы и стили.',
-                    'image' => null,
+                    'image' => 'img/trainers/stations/culture.webp',
                     'x' => 72, 'y' => 56, 'scale' => 0.9, 'size' => 1.2, 'msize' => 1.0,
                     'mx' => 75, 'my' => 60,
                 ],

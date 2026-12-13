@@ -62,6 +62,10 @@ return [
             'review' => ['sec' => 15, 'min' => 5, 'max' => 'persons.daily_review_limit'],
             'learn' => ['sec' => 45, 'min' => 3, 'max' => 'persons.batch_size'],
         ],
+        App\Service\Trainers\CultureTrainerCard::class => [
+            'review' => ['sec' => 20, 'min' => 5, 'max' => 'culture.daily_review_limit'],
+            'learn' => ['sec' => 40, 'min' => 3, 'max' => 'culture.batch_size'],
+        ],
         App\Service\Trainers\StatementsTrainerCard::class => [
             'session' => ['sec' => 12, 'min' => 5, 'max' => 'statements.session_size'],
         ],

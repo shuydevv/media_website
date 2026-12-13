@@ -129,6 +129,15 @@ row-lock промокодов на SQLite пропускается. Старые
   доступ — `HistAccess` + `dates.access`. Скрипт экрана сессии общий с терминами —
   `student/terms/partials/session-script.blade.php` (ищет элементы по id: экраны дат
   держат ту же разметку). «Следующий день» — `php artisan dates:shift`.
+- Тренажёр культуры (история) — `/student/culture`, правила — `docs/culture/Тренажёр культуры — механика.md`.
+  Экскурсия (6 экспонатов зала-эпохи: карточки → «экзамен смотрителя», одна в день; уровни 2/3 — после 70 %
+  предыдущего), повторение (одно задание на экспонат, вид — давнее всего не выпадавший; в конце — соответствие
+  «как в ЕГЭ»), «Мой музей». База — `docs/culture/culture_base.json` + `styles.json` (подсказки стилей), собирается
+  `data_culture/tools/build.py` вне репозитория (руками JSON не править), заливка — `php artisan culture:import`
+  (картинки → `storage/app/public/culture/`). Код — `app/Service/Culture/`: чистые `CulturePicker` (варианты «похожие,
+  но не спорные») и `CultureTaskBuilder` (виды заданий; тест по всей базе — `tests/Unit/Service/Culture`),
+  `CultureTrainer` — сессии и прогресс (`user_culture.task_log`). Доступ — `HistAccess` (`culture.access`),
+  «следующий день» — `php artisan culture:shift`. Маскот — Муза-медуза (`culture.mascot`, картинки `img/trainers/mascots/muse_*`; `null` → рыба ученика).
 - «Верные суждения» — `/student/statements`, верно/неверно по суждениям из заданий ЕГЭ
   с пояснением после ответа. Правила — `docs/statements/Верные суждения — механика.md`.
   База — `docs/statements/statements.json` (собрана из выгрузки ege-hub скриптом
