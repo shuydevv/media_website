@@ -66,7 +66,7 @@
         @if($tasks->count() > 1)<div class="egw-n">Задание {{ (int) $task->number }}</div>@endif
         <div class="eg-q">{{ $task->question_text }}</div>
         @if($task->image_path)
-          <img class="eg-img" src="{{ asset('storage/'.$task->image_path) }}" alt="Иллюстрация к заданию" loading="lazy">
+          <img class="eg-img" src="{{ asset('storage/'.$task->image_path) }}" alt="Иллюстрация к заданию" {{ \App\Support\ImageSize::attrs(asset('storage/'.$task->image_path)) }} loading="lazy">
         @endif
 
         @if($isDraft)

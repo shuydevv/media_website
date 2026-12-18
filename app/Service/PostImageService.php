@@ -97,7 +97,7 @@ class PostImageService
                 continue;
             }
 
-            $path = ImageCompressor::forContent()->storeAs($item['upload'], 'images');
+            $path = ImageCompressor::forCovers()->storeAs($item['upload'], 'images');
 
             if ($item['image'] !== null) {
                 $oldPath = $item['image']->name;

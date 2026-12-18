@@ -88,7 +88,7 @@
               @if($lesson->image_url)
                 <img src="{{ $lesson->image_url }}"
                      alt="{{ $lesson->title }}"
-                     class="w-full h-full rounded-xl object-cover border border-blue-200">
+                     class="img-load w-full h-full rounded-xl object-cover border border-blue-200">
               @else
                 <div class="w-full h-full rounded-xl border border-blue-200 bg-blue-100/50 flex items-center justify-center text-blue-300">
                   <x-icon name="image-01" class="w-12 h-12" />
@@ -223,7 +223,7 @@
                   {{-- Картинка урока: заглушка, если у урока нет image_url --}}
                   <div class="relative aspect-[16/10]">
                     @if($lesson->image_url ?? false)
-                      <img src="{{ $lesson->image_url }}" alt="{{ $lesson->title }}" class="w-full h-full object-cover rounded-xl object-cover border border-gray-200">
+                      <img src="{{ $lesson->image_url }}" alt="{{ $lesson->title }}" loading="lazy" decoding="async" class="img-load w-full h-full object-cover rounded-xl border border-gray-200">
                     @else
                       <div class="w-full h-full rounded-xl border border-gray-200 bg-gray-100 flex items-center justify-center text-gray-300">
                         <x-icon name="image-01" class="w-10 h-10" />

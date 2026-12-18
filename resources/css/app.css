@@ -600,3 +600,22 @@ li::marker {
 /* Модалка результата проверки — анимация теперь через GSAP (см. question-region.blade.php),
    тут только гарантируем, что до инициализации скрипта модалка не мелькает видимой. */
 #check-modal { visibility: hidden; }
+
+/* Загрузка картинок (класс img-load, скрипт — partials/image-loading).
+   Прятать opacity нельзя: вместе с картинкой пропала бы и подложка — фон того
+   же <img>. Поэтому недогруженная картинка сдвинута за край своей рамки. */
+html.js-img img.img-load:not(.is-loaded) {
+    object-position: -200vw 0;
+    background: linear-gradient(100deg,
+        rgb(var(--c-gray-100, 243 244 246)) 35%,
+        rgb(var(--c-gray-200, 229 231 235)) 50%,
+        rgb(var(--c-gray-100, 243 244 246)) 65%) 0 0 / 300% 100%;
+    animation: img-shimmer 1.8s linear infinite;
+}
+img.img-load.is-fading { animation: img-appear .35s ease-out; }
+@keyframes img-shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+@keyframes img-appear { from { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) {
+    html.js-img img.img-load:not(.is-loaded),
+    img.img-load.is-fading { animation: none; }
+}

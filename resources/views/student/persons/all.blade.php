@@ -74,7 +74,7 @@
                    data-text="{{ mb_strtolower(str_replace('ё', 'е', $person->name.' '.$person->association.' '.$person->description)) }}">
             <div class="pra-pic">
               @if($person->cardUrl())
-                <img src="{{ $person->cardUrl() }}" alt="" class="prs-portrait" loading="lazy" decoding="async">
+                <img src="{{ $person->cardUrl() }}" alt="" class="prs-portrait img-load" loading="lazy" decoding="async">
               @else
                 <div class="prs-ph" aria-hidden="true">{{ $person->initials() }}</div>
               @endif

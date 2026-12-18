@@ -430,7 +430,7 @@
                         @foreach($fishCareers as $slug => $career)
                             @if($fishCareer === $slug)
                                 <div class="fish-career-item is-current">
-                                    <img src="{{ $fishCareerImages[$slug] }}" alt="">
+                                    <img src="{{ $fishCareerImages[$slug] }}" alt="" loading="lazy" decoding="async">
                                     <span class="fish-career-name">{{ $career['emoji'] }} {{ $career['label'] }}</span>
                                     <span class="fish-career-meta">Сейчас</span>
                                 </div>
@@ -443,7 +443,7 @@
                                     <button type="submit" class="fish-career-item {{ $fishCareer ? 'fish-career-change' : '' }}"
                                             data-career-label="{{ $career['label'] }}"
                                             @disabled($fishCareer && $fishBalance < $fishCareerPrice)>
-                                        <img src="{{ $fishCareerImages[$slug] }}" alt="">
+                                        <img src="{{ $fishCareerImages[$slug] }}" alt="" loading="lazy" decoding="async">
                                         <span class="fish-career-name">{{ $career['emoji'] }} {{ $career['label'] }}</span>
                                         <span class="fish-career-meta">
                                             @if($fishCareer)

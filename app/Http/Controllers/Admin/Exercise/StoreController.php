@@ -29,7 +29,7 @@ class StoreController extends Controller
         // dd($data);
 
         if( array_key_exists('main_image', $data)) {
-            $data['main_image'] = ImageCompressor::forContent()->storeAs($data['main_image'], 'images');
+            $data['main_image'] = ImageCompressor::forCovers()->storeAs($data['main_image'], 'images');
         }
 
         Exercise::firstOrCreate($data);

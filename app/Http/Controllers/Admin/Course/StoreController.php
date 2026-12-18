@@ -21,7 +21,7 @@ class StoreController extends Controller
         $validated = $request->validated();
 
         if( array_key_exists('main_image', $validated)) {
-            $validated['main_image'] = ImageCompressor::forContent()->storeAs($validated['main_image'], 'images');
+            $validated['main_image'] = ImageCompressor::forCovers()->storeAs($validated['main_image'], 'images');
         }
 
         // только поля, которые действительно есть в таблице courses

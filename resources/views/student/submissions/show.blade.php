@@ -457,7 +457,7 @@
                вместо пустоты. --}}
           @if(in_array($type, ['image_auto','image_manual']))
             @if($mediaUrl)
-              <img src="{{ $mediaUrl }}" alt="" class="w-full max-h-[320px] object-contain rounded-xl border border-zinc-200">
+              <img src="{{ $mediaUrl }}" alt="" {{ \App\Support\ImageSize::attrs($mediaUrl) }} loading="lazy" decoding="async" class="img-load w-full max-h-[320px] object-contain rounded-xl border border-zinc-200">
             @else
               <div class="w-full h-40 rounded-xl border border-zinc-200 bg-zinc-100 flex items-center justify-center text-zinc-300">
                 <x-icon name="image-01" class="w-10 h-10" />

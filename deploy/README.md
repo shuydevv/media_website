@@ -372,3 +372,21 @@ cd /var/www/poltav/current && php artisan queue:retry all
 Вопросы «по теме» бот берёт из баз терминов, личностей и дат — они должны быть залиты
 (`terms:import`, `persons:import`, `dates:import`). Выключить бота на уроке — «Остановить» в
 том же меню (или замьютить его в чате, как ученика).
+
+## 12. Картинки: кэш браузера и WebP
+
+1. **Кэш (один раз, на сервере).**
+   - `sudo cp deploy/nginx-image-cache.conf /etc/nginx/conf.d/image-cache.conf`
+     (из папки текущего релиза);
+   - копия конфига сайта — **не** в `sites-enabled`, иначе nginx подключит и её:
+     `sudo cp /etc/nginx/sites-enabled/p-ege.ru /root/p-ege.ru.bak-image-cache`;
+   - в `/etc/nginx/sites-enabled/p-ege.ru`, в тот `server { }`, где `listen 443`
+     и `root`, добавить строку `expires $static_expires;`;
+   - `sudo nginx -t && sudo systemctl reload nginx` (если `-t` ругается — вернуть копию);
+   - проверка: `curl -sI https://p-ege.ru/img/trainers/stations/dates.webp | grep -i cache-control`
+     → `Cache-Control: max-age=604800`. Пусто — значит в `location`, который отдаёт
+     этот файл, стоит свой `expires`: строку нужно добавить туда.
+2. **Пережать старые картинки (один раз, после деплоя).**
+   `php artisan images:optimize --dry-run` — посчитать, `php artisan images:optimize` — сделать.
+   Оригиналы остаются на диске, повторный запуск безопасен. Откат —
+   `php artisan images:optimize --revert`. Новые загрузки сохраняются в WebP сами.

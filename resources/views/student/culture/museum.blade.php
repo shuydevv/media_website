@@ -49,7 +49,7 @@
           <a href="{{ route('student.culture.show', $item) }}" class="cul-frame">
             <span class="cul-frame-pic">
               @if($item->wallUrl())
-                <img src="{{ $item->wallUrl() }}" alt="" loading="lazy" decoding="async">
+                <img src="{{ $item->wallUrl() }}" alt="" class="img-load" loading="lazy" decoding="async">
               @else
                 <span class="cul-frame-plaque"><b aria-hidden="true">{{ $item->kindIcon() }}</b>{{ $item->kindLabel() }}</span>
               @endif

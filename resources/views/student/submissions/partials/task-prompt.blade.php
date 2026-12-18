@@ -136,7 +136,7 @@
 @if(in_array($type, ['image_auto','image_manual']))
   <div class="mb-5 sm:mb-6">
     @if($mediaUrl)
-      <img src="{{ $mediaUrl }}" alt="" class="w-full max-h-[360px] sm:max-h-[380px] object-contain rounded-xl border">
+      <img src="{{ $mediaUrl }}" alt="" {{ \App\Support\ImageSize::attrs($mediaUrl) }} class="w-full max-h-[360px] sm:max-h-[380px] object-contain rounded-xl border">
     @else
       <div class="w-full h-48 sm:h-56 rounded-xl border border-gray-200 bg-gray-100 flex items-center justify-center text-gray-300">
         <x-icon name="image-01" class="w-12 h-12" />

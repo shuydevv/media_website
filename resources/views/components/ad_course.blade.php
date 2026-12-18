@@ -1,6 +1,6 @@
 {{-- 
 <div class="max-w-screen-lg mx-auto bg-blue-600 h-200 md:pt-8 pt-6 pb-6 md:px-8 px-6 md:pb-8 cursor-pointer md:mb-20 mb-16 rounded-2xl md:mx-auto mx-1 px-2">
-    <img class="md:w-1/4 w-1/3 m-auto md:mb-6 mb-6 rotate-6" src="{{asset('img/tg-3d.png')}}" alt="">
+    <img loading="lazy" decoding="async" class="md:w-1/4 w-1/3 m-auto md:mb-6 mb-6 rotate-6" src="{{asset('img/tg-3d.webp')}}" alt="">
     <h3 class="md:text-3xl text-xl font-regular line text-white text-center tracking-wider">Бесплатный телеграм-канал для подготовки к ЕГЭ
         @if (isset($subject))
             {{$subject == "История" ? 'по истории' : 'по обществу'}}
@@ -26,63 +26,63 @@
   /** 1) История (desktop): группы по 3 картинки */
   $historyDesktopGroups = [
 [
-    asset('img/covers/petr_blue_1-min.jpg'),
-    asset('img/covers/petr_blue_2-min.jpg'),
-    asset('img/covers/petr_blue_3-min.jpg'),
+    asset('img/covers/petr_blue_1-min.webp'),
+    asset('img/covers/petr_blue_2-min.webp'),
+    asset('img/covers/petr_blue_3-min.webp'),
 ],
 [
-    asset('img/covers/stalin_red_1-min.jpg'),
-    asset('img/covers/stalin_red_2-min.jpg'),
-    asset('img/covers/stalin_red_3-min.jpg'),
+    asset('img/covers/stalin_red_1-min.webp'),
+    asset('img/covers/stalin_red_2-min.webp'),
+    asset('img/covers/stalin_red_3-min.webp'),
 ],
 [
-    asset('img/covers/stalin_green_red_1-min.jpg'),
-    asset('img/covers/stalin_green_red_2-min.jpg'),
-    asset('img/covers/stalin_green_red_3-min.jpg'),
+    asset('img/covers/stalin_green_red_1-min.webp'),
+    asset('img/covers/stalin_green_red_2-min.webp'),
+    asset('img/covers/stalin_green_red_3-min.webp'),
 ],
 [
-    asset('img/covers/lenin_pale_1-min.jpg'),
-    asset('img/covers/lenin_pale_2-min.jpg'),
-    asset('img/covers/lenin_pale_3-min.jpg'),
+    asset('img/covers/lenin_pale_1-min.webp'),
+    asset('img/covers/lenin_pale_2-min.webp'),
+    asset('img/covers/lenin_pale_3-min.webp'),
 ],
 [
-    asset('img/covers/lenin_bright_1-min.jpg'),
-    asset('img/covers/lenin_bright_2-min.jpg'),
-    asset('img/covers/lenin_bright_3-min.jpg'),
+    asset('img/covers/lenin_bright_1-min.webp'),
+    asset('img/covers/lenin_bright_2-min.webp'),
+    asset('img/covers/lenin_bright_3-min.webp'),
 ],
 [
-    asset('img/covers/nikolay_1-min.jpg'),
-    asset('img/covers/nikolay_2-min.jpg'),
-    asset('img/covers/nikolay_3-min.jpg'),
+    asset('img/covers/nikolay_1-min.webp'),
+    asset('img/covers/nikolay_2-min.webp'),
+    asset('img/covers/nikolay_3-min.webp'),
 ],
 [
-    asset('img/covers/napoleon_war_1-min.jpg'),
-    asset('img/covers/napoleon_war_2-min.jpg'),
-    asset('img/covers/napoleon_war_3-min.jpg'),
+    asset('img/covers/napoleon_war_1-min.webp'),
+    asset('img/covers/napoleon_war_2-min.webp'),
+    asset('img/covers/napoleon_war_3-min.webp'),
 ],
 [
-    asset('img/covers/stalin_green_1.jpg'),
-    asset('img/covers/stalin_green_2.jpg'),
-    asset('img/covers/stalin_green_3.jpg'),
+    asset('img/covers/stalin_green_1.webp'),
+    asset('img/covers/stalin_green_2.webp'),
+    asset('img/covers/stalin_green_3.webp'),
 ],
   ];
 
   /** 2) История (mobile): по 1 картинке в группе */
   $historyMobileGroups = [
-    asset('img/covers/stalin_green_1.jpg'),
-    asset('img/covers/stalin_green_3.jpg'),
-    asset('img/covers/nikolay_2-min.jpg'),
-    asset('img/covers/nikolay_3-min.jpg'),
-    asset('img/covers/napoleon_war_1-min.jpg'),
-    asset('img/covers/napoleon_war_2-min.jpg'),
-    asset('img/covers/napoleon_war_3-min.jpg'),
-    asset('img/covers/stalin_green_red_1-min.jpg'),
-    asset('img/covers/stalin_green_red_2-min.jpg'),
-    asset('img/covers/stalin_green_red_3-min.jpg'),
-    asset('img/covers/lenin_pale_1-min.jpg'),
-    asset('img/covers/lenin_pale_2-min.jpg'),
-    asset('img/covers/lenin_pale_3-min.jpg'),
-    asset('img/covers/lenin_bright_2-min.jpg'),
+    asset('img/covers/stalin_green_1.webp'),
+    asset('img/covers/stalin_green_3.webp'),
+    asset('img/covers/nikolay_2-min.webp'),
+    asset('img/covers/nikolay_3-min.webp'),
+    asset('img/covers/napoleon_war_1-min.webp'),
+    asset('img/covers/napoleon_war_2-min.webp'),
+    asset('img/covers/napoleon_war_3-min.webp'),
+    asset('img/covers/stalin_green_red_1-min.webp'),
+    asset('img/covers/stalin_green_red_2-min.webp'),
+    asset('img/covers/stalin_green_red_3-min.webp'),
+    asset('img/covers/lenin_pale_1-min.webp'),
+    asset('img/covers/lenin_pale_2-min.webp'),
+    asset('img/covers/lenin_pale_3-min.webp'),
+    asset('img/covers/lenin_bright_2-min.webp'),
 
     // Добавляй ещё…
   ];
@@ -90,30 +90,30 @@
   /** 3) Общество (desktop): группы по 3 картинки */
   $societyDesktopGroups = [
 [
-    asset('img/covers/putin_loli_1-min.jpg'),
-    asset('img/covers/putin_loli_2-min.jpg'),
-    asset('img/covers/putin_loli_3-min.jpg'),
+    asset('img/covers/putin_loli_1-min.webp'),
+    asset('img/covers/putin_loli_2-min.webp'),
+    asset('img/covers/putin_loli_3-min.webp'),
 ],
 [
-    asset('img/covers/generali_1-min.jpg'),
-    asset('img/covers/generali_2-min.jpg'),
-    asset('img/covers/generali_3-min.jpg'),
+    asset('img/covers/generali_1-min.webp'),
+    asset('img/covers/generali_2-min.webp'),
+    asset('img/covers/generali_3-min.webp'),
 ],
 [
-    asset('img/covers/lawyers_1-min.jpg'),
-    asset('img/covers/lawyers_2-min.jpg'),
-    asset('img/covers/lawyers_3-min.jpg'),
+    asset('img/covers/lawyers_1-min.webp'),
+    asset('img/covers/lawyers_2-min.webp'),
+    asset('img/covers/lawyers_3-min.webp'),
 ],
 ];
 
   /** 4) Общество (mobile): по 1 картинке */
   $societyMobileGroups = [
-    asset('img/covers/putin_loli_1-min.jpg'),
-    asset('img/covers/generali_2-min.jpg'),
-    asset('img/covers/generali_3-min.jpg'),
-    asset('img/covers/lawyers_1-min.jpg'),
-    asset('img/covers/lawyers_2-min.jpg'),
-    asset('img/covers/lawyers_3-min.jpg'),
+    asset('img/covers/putin_loli_1-min.webp'),
+    asset('img/covers/generali_2-min.webp'),
+    asset('img/covers/generali_3-min.webp'),
+    asset('img/covers/lawyers_1-min.webp'),
+    asset('img/covers/lawyers_2-min.webp'),
+    asset('img/covers/lawyers_3-min.webp'),
 ];
 
   // Выбор случайной группы в нужной категории
@@ -136,7 +136,7 @@
       <img
         src="{{ $mobileImage }}"
         alt=""
-        class="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
+        class="img-load absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
         loading="lazy"
         draggable="false"
       >
@@ -151,7 +151,7 @@
           <img
             src="{{ $url }}"
             alt=""
-            class="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
+            class="img-load absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
             loading="lazy"
           >
         </div>
@@ -166,7 +166,7 @@
   {{-- Контент поверх (иконка над текстом, прижато к низу) --}}
   <div class="absolute inset-0 z-20 flex flex-col items-center justify-end px-6 md:px-8 pb-4 md:pb-6">
     <div class="flex flex-col items-center text-white gap-2 md:gap-3 mb-1">
-      <img class="w-10 h-10 md:w-12 md:h-12 rotate-6" src="{{ asset('img/tg-3d.png') }}" alt="Telegram">
+      <img loading="lazy" decoding="async" class="w-10 h-10 md:w-12 md:h-12 rotate-6" src="{{ asset('img/tg-3d.webp') }}" alt="Telegram">
       <h3 class="md:text-3xl text-xl font-medium tracking-wider text-center">
         Бесплатный телеграм-канал для подготовки к ЕГЭ
         {{ $subject === 'История' ? 'по истории' : 'по обществу' }}

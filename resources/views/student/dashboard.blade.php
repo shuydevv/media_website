@@ -2049,7 +2049,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     {{-- обложка, если есть --}}
                     @if(!empty($course->main_image))
                         <img src="{{ asset('storage/'.$course->main_image) }}" alt="{{ $course->title }}"
-                             class="w-full object-cover rounded-xl mb-3 {{ $isBlocked ? 'grayscale' : '' }}">
+                             {{ \App\Support\ImageSize::attrs(asset('storage/'.$course->main_image)) }} loading="lazy" decoding="async"
+                             class="img-load w-full object-cover rounded-xl mb-3 {{ $isBlocked ? 'grayscale' : '' }}">
                     @endif
 
                     <div class="flex items-start justify-between gap-2 mb-1 min-w-0">

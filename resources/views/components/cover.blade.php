@@ -15,7 +15,7 @@
          картинка без обложки (main_image = null) всё равно рендерилась,
          просто с битым src. --}}
     @if($img)
-    <img class="w-full md:mt-12 mt-8 rounded-lg" src="{{ $img }}" alt="{{ $title1 }}">
+    <img class="img-load w-full md:mt-12 mt-8 rounded-lg" {{ \App\Support\ImageSize::attrs($img) }} fetchpriority="high" src="{{ $img }}" alt="{{ $title1 }}">
     @endif
     <div class="md:mt-8 mt-4 if-container-empty">
         @if(!$isTherePlans)

@@ -1,7 +1,7 @@
 <div class="md:p-4 p-3 border group rounded-lg article-card cursor-pointer bg-surface list_exists">
     <div class="relative">
         @if($img)
-        <img class="mb-3 aspect-video object-cover rounded-l" src="{{ $img }}">
+        <img loading="lazy" decoding="async" class="img-load w-full mb-3 aspect-video object-cover rounded-l" src="{{ $img }}">
         @endif
     </div>
     <div class="flex align-baseline justify-between items-start flex-col">

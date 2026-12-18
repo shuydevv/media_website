@@ -131,7 +131,7 @@
       <x-ui.card class="flex flex-col min-w-0">
         <div class="aspect-[16/9] rounded-xl bg-gray-100 overflow-hidden flex items-center justify-center mb-4">
           @if($image)
-            <img src="{{ $image }}" alt="" class="w-full h-full object-cover">
+            <img src="{{ $image }}" alt="" decoding="async" class="img-load w-full h-full object-cover">
           @else
             <x-icon name="image-01" class="w-8 h-8 text-zinc-300" />
           @endif

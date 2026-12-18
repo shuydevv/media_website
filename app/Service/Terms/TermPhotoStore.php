@@ -3,6 +3,8 @@
 namespace App\Service\Terms;
 
 use App\Models\Term;
+use App\Service\ImageCompressor;
+use App\Service\ImageOptimizer;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -57,13 +59,16 @@ class TermPhotoStore
         $disk = Storage::disk('public');
 
         $name = self::DIR.'/'.Str::lower(Str::random(32));
-        $sharp = $name.'.jpg';
         $blurred = $name.'-b.jpg';
 
-        // JPEG кладём как есть — он уже сжат заранее (img_terms/compress_
-        // images.py), пересохранение только ухудшило бы качество. Остальные
-        // форматы переводим в JPEG.
-        if ($this->isJpeg($sourcePath)) {
+        // WebP 960px — впятеро легче JPEG (шире фото на сайте не показывается).
+        // Не вышло (GD без WebP, файл и так легче) — JPEG кладём как есть,
+        // остальные форматы переводим в JPEG.
+        $webp = ImageCompressor::webpSupported() ? (new ImageOptimizer())->toWebp($sourcePath, 960) : null;
+        $sharp = $name.($webp !== null ? '.webp' : '.jpg');
+        if ($webp !== null) {
+            $disk->put($sharp, $webp);
+        } elseif ($this->isJpeg($sourcePath)) {
             $disk->put($sharp, file_get_contents($sourcePath));
         } else {
             $disk->put($sharp, $this->encode($image, 90));

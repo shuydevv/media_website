@@ -112,7 +112,7 @@
       <div class="block relative md:hidden z-10 w-64 !mt-24 mx-auto rounded-2xl 
              border-4 border-blue-200">
             <img style="rotate: 3deg"
-            src="img/smile_prepod.jpg"
+            src="img/smile_prepod.webp"
             alt=""
             aria-hidden="true"
             class="rounded-xl"
@@ -131,7 +131,7 @@
              left-1/2 -translate-x-1/2 top-1/2 -translate-y-[60%]
              pointer-events-none select-none drop-shadow-xl border-4 border-blue-200">
             <img style="rotate: 5deg"
-            src="img/smile_prepod.jpg"
+            src="img/smile_prepod.webp"
             alt=""
             aria-hidden="true"
             class="rounded-xl"
@@ -211,13 +211,13 @@
     <div style="background-color: #F8F7FF;" class="bg-white rounded-2xl md:p-6 p-4 mt-4">
         <h3 class="md:text-2xl text-xl md:mb-8 mb-6 font-semibold text-gray-800 text-left">Мои ученики поступают куда хотят, а не куда возьмут!</h3>
         <div class="flex flex-wrap justify-between md:gap-16">
-            <img class="shrink min-w-0 max-w-[100px] md:h-24 h-12 object-contain" src="https://egeturbo.ru/build/images/layout/parents/vuz/ranhigs.png" alt="">
-            <img class="shrink min-w-0 max-w-[100px] md:h-24 h-12 object-contain" src="https://egeturbo.ru/build/images/layout/parents/vuz/spbgu.png" alt="">
-            <img class="shrink min-w-0 max-w-[100px] md:h-24 h-12 object-contain" src="https://egeturbo.ru/build/images/layout/parents/vuz/kfu.png" alt="">
-            <img class="shrink min-w-0 max-w-[100px] md:h-24 h-12 object-contain" src="https://egeturbo.ru/build/images/layout/parents/vuz/mgu.png" alt="">
-            <img class="shrink min-w-0 max-w-[100px] md:h-24 h-12 object-contain" src="https://egeturbo.ru/build/images/layout/parents/vuz/vshe.png" alt="">
-            <img class="shrink min-w-0 max-w-[100px] md:h-24 h-12 object-contain" src="https://egeturbo.ru/build/images/layout/parents/vuz/reu.png" alt="">
-            <img class="shrink min-w-0 max-w-[100px] md:h-24 md:block hidden h-12 object-contain" src="https://egeturbo.ru/build/images/layout/parents/vuz/ufu.png" alt="">
+            <img loading="lazy" decoding="async" class="shrink min-w-0 max-w-[100px] md:h-24 h-12 object-contain" src="https://egeturbo.ru/build/images/layout/parents/vuz/ranhigs.png" alt="">
+            <img loading="lazy" decoding="async" class="shrink min-w-0 max-w-[100px] md:h-24 h-12 object-contain" src="https://egeturbo.ru/build/images/layout/parents/vuz/spbgu.png" alt="">
+            <img loading="lazy" decoding="async" class="shrink min-w-0 max-w-[100px] md:h-24 h-12 object-contain" src="https://egeturbo.ru/build/images/layout/parents/vuz/kfu.png" alt="">
+            <img loading="lazy" decoding="async" class="shrink min-w-0 max-w-[100px] md:h-24 h-12 object-contain" src="https://egeturbo.ru/build/images/layout/parents/vuz/mgu.png" alt="">
+            <img loading="lazy" decoding="async" class="shrink min-w-0 max-w-[100px] md:h-24 h-12 object-contain" src="https://egeturbo.ru/build/images/layout/parents/vuz/vshe.png" alt="">
+            <img loading="lazy" decoding="async" class="shrink min-w-0 max-w-[100px] md:h-24 h-12 object-contain" src="https://egeturbo.ru/build/images/layout/parents/vuz/reu.png" alt="">
+            <img loading="lazy" decoding="async" class="shrink min-w-0 max-w-[100px] md:h-24 md:block hidden h-12 object-contain" src="https://egeturbo.ru/build/images/layout/parents/vuz/ufu.png" alt="">
         </div>
     </div>
   </section>
@@ -239,21 +239,21 @@
       <div class="grid grid-cols-1 md:grid-cols-3 md:gap-6 gap-8">
         <div class="bg-white rounded-2xl md:p-6 p-4">
           <div class="md:-mt-10 -mt-8 md:w-1/2 w-1/3 relative flex items-center justify-center mb-4">
-            <img class="-rotate-2 rounded-2xl" src="{{ asset('img/picture_1.jpg') }}" src="img/picture_1.jpg" alt="">
+            <img loading="lazy" decoding="async" width="465" height="464" class="-rotate-2 rounded-2xl" src="{{ asset('img/picture_1.webp') }}" src="img/picture_1.webp" alt="">
           </div>
           <h3 class="md:text-xl text-lg font-semibold text-gray-800 text-left">Отвечу на любые вопросы</h3>
           <p class="text-gray-600 md:text-base text-sm mt-2 text-left">Что-то осталось непонятно? Отвечаем быстро в телеграме почти 24/7</p>
         </div>
         <div class="bg-white rounded-2xl md:p-6 p-4">
           <div class="md:-mt-10 -mt-8 md:w-1/2 w-1/3 relative flex items-center justify-center mb-5">
-            <img class="rounded-2xl" src="img/picture_2.jpg" alt="">
+            <img loading="lazy" decoding="async" width="465" height="464" class="rounded-2xl" src="img/picture_2.webp" alt="">
           </div>
           <h3 class="md:text-xl text-lg font-semibold text-gray-800 text-left">Быстро проверяю домашки</h3>
           <p class="text-gray-600 md:text-base text-sm text-sm mt-2 text-left">Тестовые задания проверяются мгновенно автоматически, а письменную часть работы обычно я проверяю в течение дня.</p>
         </div>
         <div class="bg-white rounded-2xl md:p-6 p-4">
           <div class="md:-mt-10 -mt-8 md:w-1/2 w-1/3 relative flex items-center justify-center mb-4">
-            <img class="rounded-2xl" src="img/picture_3.jpg" alt="">
+            <img loading="lazy" decoding="async" width="465" height="464" class="rounded-2xl" src="img/picture_3.webp" alt="">
           </div>
           <h3 class="md:text-xl text-lg font-semibold text-gray-800 text-left">Крепкая связь с преподавателем</h3> 
           <p class="text-gray-600 md:text-base text-sm text-sm mt-2 text-left">Близкие неформальные отношения. Можно не стесняться быть собой и не бояться осуждения, если чего-то не знаешь.</p>
@@ -263,7 +263,7 @@
 <div class="bg-white rounded-2xl mt-5 flex flex-col md:flex-row overflow-hidden min-h-[220px]">
   <!-- Картинка -->
   <div class="w-1/2 md:w-1/5 relative h-40 md:h-auto order-2 md:order-1">
-    <img src="img/picture_transparent.png" alt=""
+    <img loading="lazy" decoding="async" width="704" height="813" src="img/picture_transparent.webp" alt=""
          class="absolute bottom-0 md:static w-full h-full object-cover object-top md:object-contain md:rounded-l-2xl">
   </div>
 
@@ -329,7 +329,7 @@
     <div class="max-w-6xl md:mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 md:gap-6 -mx-2 gap-10 text-left">
         <div style="background-color: oklch(98.062% 0.02404 200.191);" class=" md:p-6 p-4 rounded-2xl flex flex-col h-full">
             <div style="background-color: #b2faff; " class=" md:-mt-10 -mt-8 w-1/3 mb-6 rounded-xl relative">
-                <img class="rounded-xl" src="img/free_time_blue.jpg" alt="">
+                <img loading="lazy" decoding="async" width="513" height="512" class="rounded-xl" src="img/free_time_blue.webp" alt="">
             </div>
             <div class="flex items-center justify-between mb-2">
             <h3 style="color: #0dbfeb" class="md:text-xl text-lg font-semibold">Только самое важное для ЕГЭ</h3>
@@ -340,7 +340,7 @@
 
         <div style="background-color: oklch(98.062% 0.02404 200.191);" class="md:p-6 p-4 rounded-2xl flex flex-col h-full">
             <div style="background-color: #b2faff; " class="md:-mt-10 -mt-8 w-1/3 mb-6 rounded-xl relative">
-                <img class="rounded-xl" src="img/orange_juice_blue.jpg" alt="">
+                <img loading="lazy" decoding="async" width="1024" height="1024" class="rounded-xl" src="img/orange_juice_blue.webp" alt="">
             </div>
             <div class="flex items-center justify-between mb-2">
             <h3 style="color: #0dbfeb"  class="md:text-xl text-lg font-semibold text-purple-800">"Сок" — видео-выжимка урока, если нет времени на урок целиком</h3>
@@ -351,7 +351,7 @@
 
         <div style="background-color: oklch(98.062% 0.02404 200.191);" class="md:p-6 p-4 rounded-2xl flex flex-col h-full">
             <div style="background-color: #b2faff; " class="md:-mt-10 -mt-8 w-1/3 mb-6 rounded-xl relative">
-                <img class="rounded-xl" src="img/book_blue.jpg" alt="">
+                <img loading="lazy" decoding="async" width="513" height="512" class="rounded-xl" src="img/book_blue.webp" alt="">
             </div>
             <div class="flex items-center justify-between mb-2">
             <h3 style="color: #0dbfeb"  class="md:text-xl text-lg font-semibold text-purple-800">PDF-конспекты с теорией и шпаргалки</h3>
@@ -368,7 +368,7 @@
   <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center md:gap-16 md:gap-8 gap-6">
     <!-- Фото -->
     <div class="bg-[#1e1e2f] rounded-3xl w-full md:w-1/2 flex justify-center">
-      <img src="img/prepod(1-1)-1 2.jpg" alt="Преподаватель" class="rounded-2xl max-h-[400px] object-contain">
+      <img loading="lazy" decoding="async" width="1041" height="1041" src="img/prepod.webp" alt="Преподаватель" class="rounded-2xl max-h-[400px] object-contain">
     </div>
 
     <!-- Текст -->
@@ -414,13 +414,13 @@
         <!-- Картинка и стрелка (только на десктопе) -->
         <div class="md:block hidden">
           <div class="relative top-8 left-80 ">
-            <img src="img/plane.png" alt="сердце" class="w-32 h-32">
+            <img loading="lazy" decoding="async" width="258" height="258" src="img/plane.webp" alt="сердце" class="w-32 h-32">
           </div>
           <div class="relative">
-            <img src="img/loop.svg" alt="" class="absolute w-64 left-12 -top-8">
+            <img loading="lazy" decoding="async" src="img/loop.svg" alt="" class="absolute w-64 left-12 -top-8">
           </div>
           <div class="relative ">
-            <img src="img/arrow_right2.svg" alt="" class="absolute h-28 -right-40 -top-56">
+            <img loading="lazy" decoding="async" src="img/arrow_right2.svg" alt="" class="absolute h-28 -right-40 -top-56">
           </div>
         </div>
 
@@ -478,7 +478,7 @@
 
     <div class="grid md:grid-cols-3 gap-6">
       <div class="relative rounded-2xl overflow-hidden shadow-lg group cursor-pointer" onclick="openVideo('https://www.youtube.com/embed/VIDEO_ID_1')">
-        <img src="https://img.youtube.com/vi/VIDEO_ID_1/hqdefault.jpg" alt="Видеоотзыв" class="w-full h-auto transition-transform group-hover:scale-105 duration-300" />
+        <img loading="lazy" decoding="async" src="https://img.youtube.com/vi/VIDEO_ID_1/hqdefault.jpg" alt="Видеоотзыв" class="w-full h-auto transition-transform group-hover:scale-105 duration-300" />
         <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
           <svg class="w-16 h-16 text-white" fill="currentColor" viewBox="0 0 24 24">
             <path d="M8 5v14l11-7z" />
@@ -487,7 +487,7 @@
       </div>
 
       <div class="relative rounded-2xl overflow-hidden shadow-lg group cursor-pointer" onclick="openVideo('https://www.youtube.com/embed/VIDEO_ID_2')">
-        <img src="https://img.youtube.com/vi/VIDEO_ID_2/hqdefault.jpg" alt="Видеоотзыв" class="w-full h-auto transition-transform group-hover:scale-105 duration-300" />
+        <img loading="lazy" decoding="async" src="https://img.youtube.com/vi/VIDEO_ID_2/hqdefault.jpg" alt="Видеоотзыв" class="w-full h-auto transition-transform group-hover:scale-105 duration-300" />
         <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
           <svg class="w-16 h-16 text-white" fill="currentColor" viewBox="0 0 24 24">
             <path d="M8 5v14l11-7z" />
@@ -496,7 +496,7 @@
       </div>
 
             <div class="relative rounded-2xl overflow-hidden shadow-lg group cursor-pointer" onclick="openVideo('https://www.youtube.com/embed/VIDEO_ID_2')">
-        <img src="https://img.youtube.com/vi/VIDEO_ID_2/hqdefault.jpg" alt="Видеоотзыв" class="w-full h-auto transition-transform group-hover:scale-105 duration-300" />
+        <img loading="lazy" decoding="async" src="https://img.youtube.com/vi/VIDEO_ID_2/hqdefault.jpg" alt="Видеоотзыв" class="w-full h-auto transition-transform group-hover:scale-105 duration-300" />
         <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
           <svg class="w-16 h-16 text-white" fill="currentColor" viewBox="0 0 24 24">
             <path d="M8 5v14l11-7z" />
@@ -536,7 +536,7 @@
 
           <div class="p-3 space-y-4 border-b-4 border-l-4 border-r-4 border-blue-100 rounded-bl-2xl rounded-br-2xl">
             <div class="flex items-center">
-              <img src="img/avatars/otz-1.png" alt="Отзыв-1" class="w-14 h-14 border-3 border-purple-100 rounded-full object-cover">
+              <img loading="lazy" decoding="async" width="54" height="54" src="img/avatars/otz-1.webp" alt="Отзыв-1" class="w-14 h-14 border-3 border-purple-100 rounded-full object-cover">
               <div class="ml-4">
                 <p class="text-lg font-semibold">Полина</p>
                 <p class="text-sm text-gray-500">Срок подготовки: 12 месяцев</p>
@@ -547,11 +547,11 @@
 
             <div class="space-y-3">
                 <div class="flex items-center gap-2">
-                <img class="w-5 h-5" src="img/soc_icon.svg" alt="">
+                <img loading="lazy" decoding="async" class="w-5 h-5" src="img/soc_icon.svg" alt="">
                 <p class="text-base">ЕГЭ Обществознание: <b>100 баллов</b></p>
                 </div>
                 {{-- <div class="flex items-center gap-2">
-                <img class="w-5 h-5" src="img/hist_icon.svg" alt="">
+                <img loading="lazy" decoding="async" class="w-5 h-5" src="img/hist_icon.svg" alt="">
                 <p class="text-base">ЕГЭ История: <b>94 балла</b></p>
                 </div> --}}
             </div>
@@ -559,7 +559,7 @@
             <figure class="mt-8 max-w-3xl overflow-hidden rounded-2xl py-2 px-4 shadow-sm bg-purple-50">
             <div class="relative">
                 <!-- иконка кавычки -->
-                <img src="img/chat-quote.svg" class="absolute -left-1 top-1 h-8 w-8 text-purple-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <img loading="lazy" decoding="async" src="img/chat-quote.svg" class="absolute -left-1 top-1 h-8 w-8 text-purple-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <blockquote class="pl-10">
                 <p class="md:text-lg text-base italic text-purple-700">
                     «Я пришла на экзамен и поняла, что незнакомых тем тут нет... Некоторые задания были точь-в-точь такими, как давал Александр»
@@ -582,7 +582,7 @@
 
           <div class="p-3 space-y-4 border-b-4 border-l-4 border-r-4 border-blue-100 rounded-bl-2xl rounded-br-2xl">
             <div class="flex items-center">
-              <img src="img/avatars/otz-2.png" alt="Отзыв-2" class="w-14 h-14 border-3 border-purple-100 rounded-full object-cover">
+              <img loading="lazy" decoding="async" width="54" height="54" src="img/avatars/otz-2.webp" alt="Отзыв-2" class="w-14 h-14 border-3 border-purple-100 rounded-full object-cover">
               <div class="ml-4">
                 <p class="text-lg font-semibold">Сергей</p>
                 <p class="text-sm text-gray-500">Срок подготовки: 9 месяцев</p>
@@ -593,11 +593,11 @@
 
             <div class="space-y-3">
                 <div class="flex items-center gap-2">
-                <img class="w-5 h-5" src="img/soc_icon.svg" alt="">
+                <img loading="lazy" decoding="async" class="w-5 h-5" src="img/soc_icon.svg" alt="">
                 <p class="text-base">ЕГЭ Обществознание: <b>98 баллов</b></p>
                 </div>
                 <div class="flex items-center gap-2">
-                <img class="w-5 h-5" src="img/hist_icon.svg" alt="">
+                <img loading="lazy" decoding="async" class="w-5 h-5" src="img/hist_icon.svg" alt="">
                 <p class="text-base">ЕГЭ История: <b>94 балла</b></p>
                 </div>
             </div>
@@ -605,7 +605,7 @@
             <figure class="mt-8 max-w-3xl overflow-hidden rounded-2xl py-2 px-4 shadow-sm bg-purple-50">
             <div class="relative">
                 <!-- иконка кавычки -->
-                <img src="img/chat-quote.svg" class="absolute -left-1 top-1 h-8 w-8 text-purple-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <img loading="lazy" decoding="async" src="img/chat-quote.svg" class="absolute -left-1 top-1 h-8 w-8 text-purple-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <blockquote class="pl-10">
                 <p class="md:text-lg text-base italic text-purple-700">
                     «Сначала моя семья с недоверием отнеслась к Александру. Мол, он слишком молодой. Но за одно занятие с ним я узнал больше, чем за год в школе»
@@ -628,7 +628,7 @@
 
           <div class="p-3 space-y-4 border-b-4 border-l-4 border-r-4 border-blue-100 rounded-bl-2xl rounded-br-2xl">
             <div class="flex items-center">
-              <img src="img/avatars/otz-5.png" alt="Отзыв-3" class="w-14 h-14 border-3 border-purple-100 rounded-full object-cover">
+              <img loading="lazy" decoding="async" width="54" height="54" src="img/avatars/otz-5.webp" alt="Отзыв-3" class="w-14 h-14 border-3 border-purple-100 rounded-full object-cover">
               <div class="ml-4">
                 <p class="text-lg font-semibold">Настя</p>
                 <p class="text-sm text-gray-500">Срок подготовки: 10 месяцев</p>
@@ -639,11 +639,11 @@
 
             <div class="space-y-3">
                 <div class="flex items-center gap-2">
-                <img class="w-5 h-5" src="img/soc_icon.svg" alt="">
+                <img loading="lazy" decoding="async" class="w-5 h-5" src="img/soc_icon.svg" alt="">
                 <p class="text-base">ЕГЭ Обществознание: <b>94 балла</b></p>
                 </div>
                 <div class="flex items-center gap-2">
-                <img class="w-5 h-5" src="img/hist_icon.svg" alt="">
+                <img loading="lazy" decoding="async" class="w-5 h-5" src="img/hist_icon.svg" alt="">
                 <p class="text-base">ЕГЭ История: <b>89 баллов</b></p>
                 </div>
             </div>
@@ -651,7 +651,7 @@
             <figure class="mt-8 max-w-3xl overflow-hidden rounded-2xl py-2 px-4 shadow-sm bg-purple-50">
             <div class="relative">
                 <!-- иконка кавычки -->
-                <img src="img/chat-quote.svg" class="absolute -left-1 top-1 h-8 w-8 text-purple-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <img loading="lazy" decoding="async" src="img/chat-quote.svg" class="absolute -left-1 top-1 h-8 w-8 text-purple-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <blockquote class="pl-10">
                 <p class="md:text-lg text-base italic text-purple-700">
                     «Благодаря Саше я полюбила историю и обществознание и с удовольствием ходила к нему на занятия»
@@ -683,8 +683,8 @@
       <!-- В группе -->
       <div class=" md:w-1/2 w-full space-y-6 order-2 md:order-none">
         <div class="bg-white rounded-3xl md:p-6 p-4">
-          <img class="mb-4" src="img/group_class.jpg" alt="group">
-          <h3 class="md:text-2xl text-xl mb-1 font-semibold "><img class="w-8 inline-block relative bottom-1" src="img/with-friend.svg" alt="В группе"> Занятия в группе</h3>
+          <img loading="lazy" decoding="async" width="1072" height="594" class="mb-4" src="img/group_class.webp" alt="group">
+          <h3 class="md:text-2xl text-xl mb-1 font-semibold "><img loading="lazy" decoding="async" class="w-8 inline-block relative bottom-1" src="img/with-friend.svg" alt="В группе"> Занятия в группе</h3>
 
           <!-- Цена -->
           <div class="text-start">
@@ -694,7 +694,7 @@
           <!-- Скидки и бонусы -->
           <div class="mb-4">
             <div class="rounded-xl bg-purple-50 border border-purple-200 p-3 flex md:items-center items-start gap-3 justify-center">
-                <img class="rounded-full border-4 border-blue-200 p-2" src="img/discount.svg" alt="discount">
+                <img loading="lazy" decoding="async" class="rounded-full border-4 border-blue-200 p-2" src="img/discount.svg" alt="discount">
                 <div>
                     <p class="text-lg font-semibold text-gray-800 md:mb-1 mb-3 leading-tight">250 ₽ <span class="font-normal text-base">за второй предмет!</span></p>
                     <p class="text-xs text-green-600 font-semibold">СКИДКА 50% на второй предмет (история и общество)</p>
@@ -708,8 +708,8 @@
       <!-- Индивидуально -->
       <div class=" md:w-1/2 w-full space-y-6 order-2 md:order-none">
         <div class="bg-white rounded-3xl md:p-6 p-4">
-          <img class="mb-4" src="img/personal_class.jpg" alt="personal">
-          <h3 class="md:text-2xl text-xl mb-1 font-semibold "><img class="w-8 inline-block relative bottom-1" src="img/personal-price.svg" alt="Индивидуально"> Индивидуально</h3>
+          <img loading="lazy" decoding="async" width="1072" height="594" class="mb-4" src="img/personal_class.webp" alt="personal">
+          <h3 class="md:text-2xl text-xl mb-1 font-semibold "><img loading="lazy" decoding="async" class="w-8 inline-block relative bottom-1" src="img/personal-price.svg" alt="Индивидуально"> Индивидуально</h3>
 
           <!-- Цена -->
           <div class="text-start">
@@ -719,7 +719,7 @@
           <!-- Скидки и бонусы -->
           <div class="mb-4">
             <div class="rounded-xl bg-purple-50 border border-purple-200 p-3 flex items-center gap-3 justify-center">
-                <img class="rounded-full border-4 border-blue-200 p-2" src="img/discount.svg" alt="discount">
+                <img loading="lazy" decoding="async" class="rounded-full border-4 border-blue-200 p-2" src="img/discount.svg" alt="discount">
                 <div>
                     <p class="text-lg font-semibold text-gray-800 md:mb-1 mb-3 leading-tight">1800 ₽ <span class="font-normal text-base">за занятие при оплате за сразу месяц!</span></p>
                     <p class="text-xs text-green-600 font-semibold">СКИДКА 10% на абонемент!</p>

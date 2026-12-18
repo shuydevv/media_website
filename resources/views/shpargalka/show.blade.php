@@ -67,7 +67,7 @@
 
                 </div>
                 <div class="md:w-1/2 w-full">
-                    <img class="object-cover rounded h-full" src="{{ asset('storage/' . $material->main_image)}}" alt="" srcset="">
+                    <img class="img-load object-cover rounded h-full" {{ \App\Support\ImageSize::attrs(asset('storage/' . $material->main_image)) }} src="{{ asset('storage/' . $material->main_image)}}" alt="" srcset="">
                 </div>
             </div>
         </div>

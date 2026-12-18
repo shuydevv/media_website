@@ -20,7 +20,7 @@ class UpdateController extends BaseController
     public function __invoke(UpdateRequest $request, Exercise $exercise) {
         $data = $request->validated();
         if( array_key_exists('main_image', $data)) {
-            $data['main_image'] = ImageCompressor::forContent()->storeAs($data['main_image'], 'images');
+            $data['main_image'] = ImageCompressor::forCovers()->storeAs($data['main_image'], 'images');
         }
         $exercise->update($data);
         // $exercise = $this->service->update($data, $exercise);

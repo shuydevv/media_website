@@ -67,7 +67,7 @@
       @endphp
       <x-ui.card class="flex flex-col min-w-0">
         <div class="aspect-[16/9] rounded-xl bg-gray-100 overflow-hidden mb-4">
-          <img src="{{ asset('img/trainers/culture/'.$kind.'.webp') }}" alt="" class="w-full h-full object-cover">
+          <img src="{{ asset('img/trainers/culture/'.$kind.'.webp') }}" alt="" decoding="async" class="img-load w-full h-full object-cover">
         </div>
         <div class="sans-medium text-lg text-zinc-900">{{ $card['title'] }}</div>
         <div class="text-sm text-zinc-500 mt-1">{{ $card['note'] }}</div>
@@ -89,7 +89,7 @@
 
     <x-ui.card class="flex flex-col min-w-0">
       <div class="aspect-[16/9] rounded-xl bg-gray-100 overflow-hidden mb-4">
-        <img src="{{ asset('img/trainers/culture/museum.webp') }}" alt="" class="w-full h-full object-cover">
+        <img src="{{ asset('img/trainers/culture/museum.webp') }}" alt="" decoding="async" class="img-load w-full h-full object-cover">
       </div>
       <div class="sans-medium text-lg text-zinc-900">Мой музей</div>
       <div class="text-sm text-zinc-500 mt-1">Открыто {{ $learnedTotal }} из {{ $total }}. Всё открытое висит здесь по залам</div>

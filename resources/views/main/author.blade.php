@@ -18,7 +18,7 @@
                         <div>- Омский государственный университет, кафедра политологии</div>
                     </div>
                 </div>
-                <div><img class="max-w-sm" src="{{asset('img/shenyastarr.jpg')}}" alt="" srcset=""></div>
+                <div><img class="img-load max-w-sm" {{ \App\Support\ImageSize::attrs('img/shenyastarr.webp') }} src="{{asset('img/shenyastarr.webp')}}" alt="" srcset=""></div>
             </div>
         </div>
 

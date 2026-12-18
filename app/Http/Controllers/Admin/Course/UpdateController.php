@@ -22,7 +22,7 @@ class UpdateController extends Controller
             if ($course->main_image && Storage::disk('public')->exists($course->main_image)) {
                 Storage::disk('public')->delete($course->main_image);
             }
-            $validated['main_image'] = ImageCompressor::forContent()->storeAs($validated['main_image'], 'images');
+            $validated['main_image'] = ImageCompressor::forCovers()->storeAs($validated['main_image'], 'images');
         } else {
             $validated['main_image'] = $course->main_image;
         }
