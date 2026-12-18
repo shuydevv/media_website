@@ -163,15 +163,28 @@ class RoomController extends Controller
         $this->authorizeAdmin($request, $lesson);
         $d = $request->validate([
             'persona' => ['required', 'string', 'max:24'],
-            'action' => ['required', 'in:start,stop,tempo'],
+            'action' => ['required', 'in:start,stop,tempo,forget'],
             'tempo' => ['nullable', 'string', 'max:12'],
+            'id' => ['nullable', 'integer'],
         ]);
 
         return $this->run(fn () => match ($d['action']) {
             'start' => $bots->start($lesson, $d['persona'], $d['tempo'] ?? 'normal'),
             'stop' => $bots->stop($lesson, $d['persona']),
             'tempo' => $bots->setTempo($lesson, $d['persona'], $d['tempo'] ?? 'normal'),
+            // Удалить то, чему ребята научили бота (BotMemory).
+            'forget' => app(\App\Service\LiveChat\Bots\BotMemory::class)->forgetById($d['persona'], (int) ($d['id'] ?? 0), 'admin'),
         });
+    }
+
+    /** Чему ребята научили бота — список для пульта «🤖 Боты». */
+    public function botsLearned(Request $request, Lesson $lesson, \App\Service\LiveChat\Bots\BotMemory $memory)
+    {
+        $this->authorizeAdmin($request, $lesson);
+        $persona = (string) $request->query('persona', '');
+        abort_unless(config('live_chat.bots.personas.'.$persona), 404);
+
+        return response()->json(['items' => $memory->list($persona)]);
     }
 
     private function run(callable $fn)

@@ -3226,9 +3226,14 @@
     function botMenu(anchor) {
       const bots = S.bots || [];
       if (!bots.length) { toast('Ботов пока нет'); return; }
-      popMenu(anchor, bots.map((b) => b.running
-        ? ['⏹ Остановить «' + b.name + '»', () => botAction(b, 'stop'), { danger: true }]
-        : ['▶ Запустить «' + b.name + '»', () => botAction(b, 'start')]));
+      const items = [];
+      bots.forEach((b) => {
+        items.push(b.running
+          ? ['⏹ Остановить «' + b.name + '»', () => botAction(b, 'stop'), { danger: true }]
+          : ['▶ Запустить «' + b.name + '»', () => botAction(b, 'start')]);
+        if (cfg.url.botsLearned) items.push(['🎓 Чему научили ребята', () => botLearned(anchor, b)]);
+      });
+      popMenu(anchor, items);
       const menu = document.querySelector('.lc-menu');
       if (menu) bots.slice().reverse().forEach((b) => menu.prepend(botTempoRow(b)));
     }
@@ -3247,6 +3252,22 @@
       });
       draw();
       return row;
+    }
+    // Чему ребята научили бота (BotMemory): нажал на строку — бот это забыл.
+    async function botLearned(anchor, b) {
+      const res = await api('GET', cfg.url.botsLearned + '?persona=' + encodeURIComponent(b.key)).catch(() => ({ ok: false, json: {} }));
+      if (!res.ok) { toast('Не получилось'); return; }
+      const list = res.json.items || [];
+      if (!list.length) { toast(b.name + ' пока ничему не научили'); return; }
+      popMenu(anchor, list.map((l) => [
+        '✕ ' + l.text + (l.by ? ' · ' + l.by : '') + (l.strength > 1 ? ' · ×' + l.strength : ''),
+        async () => {
+          const r = await api('POST', url('bots'), { persona: b.key, action: 'forget', id: l.id }).catch(() => ({ ok: false, json: {} }));
+          toast(r.ok ? b.name + ' это забыл' : (r.json.message || 'Не получилось'));
+        },
+      ]));
+      const menu = document.querySelector('.lc-menu');
+      if (menu) menu.prepend(el('div', 'lc-pdur-label', '🎓 Нажми — забудет'));
     }
     async function botAction(b, action) {
       const tempo = botTempo(b);

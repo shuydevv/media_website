@@ -584,6 +584,7 @@ Route::middleware(['auth', 'billing.current', 'throttle:120,1'])
         Route::post('/quiet', 'setQuiet')->name('quiet');
         Route::post('/close', 'endLesson')->name('close');
         Route::post('/bots', 'bots')->name('bots');
+        Route::get('/bots/learned', 'botsLearned')->name('bots.learned');
     });
 
 // Гостевая ссылка на эфир урока — без входа на сайт (LiveChat\GuestController).

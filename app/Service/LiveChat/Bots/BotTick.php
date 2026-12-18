@@ -234,7 +234,9 @@ class BotTick
     private function execute(array $item): void
     {
         if ($item['k'] === 'say') {
-            $res = $this->chat->post($this->lesson, $this->bot, $item['text'], $item['r'] ?? null, false, $item['t'] ?? null);
+            // Слова, которым его переучили ребята («спасибо» → «спс (спасибо)»), — и в репликах правил.
+            $text = app(BotMemory::class)->rewrite($this->run->persona, $item['text']);
+            $res = $this->chat->post($this->lesson, $this->bot, $text, $item['r'] ?? null, false, $item['t'] ?? null);
             $this->state['mine'] = array_slice(array_merge($this->state['mine'] ?? [], [(int) $res['message']->id]), -30);
             $this->state['lastSaid'] = $this->now;
             if ($item['c']) {

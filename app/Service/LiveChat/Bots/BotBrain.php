@@ -20,8 +20,13 @@ class BotBrain
     /** Корни мата — такое бот не пишет, даже если ИИ ошибётся. */
     private const BAD = '/(?<!\p{L})(х[уy][йяеёюи]|пизд|бля|еба|ебл|ёба|еб[ауи]|сук[аи]|муда|пидор|залуп|шлюх|гандон)/iu';
 
-    public function __construct(private OpenAIService $ai)
+    public function __construct(private OpenAIService $ai, private BotMemory $memory)
     {
+    }
+
+    public static function isBad(string $s): bool
+    {
+        return (bool) preg_match(self::BAD, $s);
     }
 
     /**
@@ -38,7 +43,7 @@ class BotBrain
         }
         $raw = $this->ai->shortText(
             (string) file_get_contents($path),
-            $this->context($lesson, $target, $botId, $p['name']),
+            $this->context($lesson, $target, $botId, $p['name'], self::move($p['moves'] ?? null), $persona),
             (string) config('live_chat.bots.ai.model'),
             (int) config('live_chat.bots.ai.timeout', 25),
             (int) config('live_chat.bots.ai.max_tokens', 200),
@@ -46,11 +51,20 @@ class BotBrain
             ['bot' => $persona, 'lesson' => $lesson->id],
         );
 
-        return $raw === null ? null : self::clean($raw, $p['name']);
+        if ($raw === null) {
+            return null;
+        }
+        // Чему его сейчас учат — служебные строки ответа (BotMemory).
+        [$raw, $ops] = BotMemory::extract($raw);
+        if ($ops) {
+            $this->memory->apply($persona, $ops, $target);
+        }
+
+        return self::clean($raw, $p['name']);
     }
 
     /** Что видит ИИ: тема, последние сообщения ленты (и ветки, если в ветке), обращение. */
-    public function context(Lesson $lesson, ChatMessage $target, int $botId, string $botName): string
+    public function context(Lesson $lesson, ChatMessage $target, int $botId, string $botName, ?string $move = null, ?string $persona = null): string
     {
         $n = (int) config('live_chat.bots.ai.context', 25);
         $live = fn () => ChatMessage::where('lesson_id', $lesson->id)->whereNull('deleted_at')->whereNull('card')->where('id', '<=', $target->id);
@@ -70,11 +84,65 @@ class BotBrain
                 $out[] = $line($m);
             }
         }
+        // Свои реплики за весь урок — чтобы не повторял одни и те же заготовки
+        // («С чего бы это», «Кто его знает (Секрет)» по пять раз, 08.12.2026).
+        $own = ChatMessage::where('lesson_id', $lesson->id)->where('user_id', $botId)->whereNull('deleted_at')
+            ->where('id', '<', $target->id)->orderByDesc('id')->limit((int) config('live_chat.bots.ai.own_lines', 15))
+            ->pluck('body')->reverse();
+        if ($own->isNotEmpty()) {
+            $out[] = '';
+            $out[] = 'Что ты уже писал за этот урок (НЕ повторяй эти фразы, обороты и концовки — придумай по-новому):';
+            foreach ($own as $b) {
+                $out[] = '- '.$this->short($b, 120);
+            }
+        }
+        if ($persona) {
+            $out[] = '';
+            $out[] = $this->memory->promptBlock($persona);
+        }
+        if ($move) {
+            $out[] = '';
+            $out[] = 'Приём для этого ответа: '.$move;
+        }
         $out[] = '';
         $out[] = 'Тебе ('.$botName.') сейчас написал(а) '.$this->who($target, $botId).': «'.$this->short($target->body, 400).'»';
         $out[] = 'Твой ответ:';
 
         return implode("\n", $out);
+    }
+
+    /**
+     * Случайный приём из файла персонажа: строки «вес|текст», # — комментарий.
+     * Без файла — null (ИИ отвечает как обычно).
+     */
+    public static function move(?string $file): ?string
+    {
+        $path = ! $file ? '' : (is_file($file) ? $file : base_path($file));
+        if ($path === '' || ! is_file($path)) {
+            return null;
+        }
+        $moves = [];
+        $total = 0;
+        foreach (file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $l) {
+            $l = trim($l);
+            if ($l === '' || str_starts_with($l, '#')) {
+                continue;
+            }
+            [$w, $text] = str_contains($l, '|') ? explode('|', $l, 2) : [1, $l];
+            $w = max(1, (int) $w);
+            $moves[] = [$total += $w, trim($text)];
+        }
+        if (! $moves) {
+            return null;
+        }
+        $r = mt_rand(1, $total);
+        foreach ($moves as [$edge, $text]) {
+            if ($r <= $edge) {
+                return $text;
+            }
+        }
+
+        return null;
     }
 
     private function who(ChatMessage $m, int $botId): string
@@ -92,6 +160,24 @@ class BotBrain
         $s = preg_replace('/\s+/u', ' ', trim((string) $s));
 
         return mb_strlen($s) > $max ? mb_substr($s, 0, $max).'…' : $s;
+    }
+
+    /**
+     * Длинную реплику — по концу последнего целого предложения, а не на
+     * полуслове («…Отправил русских в.», 08.12.2026). Нет такого — по слову.
+     */
+    public static function cut(string $l, int $max): string
+    {
+        $part = mb_substr($l, 0, $max);
+        if (preg_match_all('/[.!?…)](?=\s)/u', $part.' ', $m, PREG_OFFSET_CAPTURE)) {
+            $end = end($m[0]);
+            $len = mb_strlen(substr($part.' ', 0, $end[1] + strlen($end[0])));
+            if ($len >= 40) {
+                return rtrim(mb_substr($part, 0, $len));
+            }
+        }
+
+        return rtrim(mb_substr($part, 0, (int) (mb_strrpos($part, ' ') ?: $max)), ' ,').'.';
     }
 
     /**
@@ -118,12 +204,12 @@ class BotBrain
             $l = preg_replace('/^[-•*]\s+/u', '', $l);
             $l = trim($l, " \t\"«»“”");
             $l = str_replace(['—', '–'], '-', $l);
+            $l = preg_replace('/([.!?…])\)\./u', '$1)', $l); // «(Шучу.).»
             if ($l === '' || $l === '-') {
                 continue;
             }
-            if (mb_strlen($l) > 160) {
-                $cut = mb_substr($l, 0, 160);
-                $l = rtrim(mb_substr($cut, 0, (int) (mb_strrpos($cut, ' ') ?: 160)), ' ,').'.';
+            if (mb_strlen($l) > 240) {
+                $l = self::cut($l, 240);
             }
             $lines[] = $l;
             if (count($lines) === 2) {

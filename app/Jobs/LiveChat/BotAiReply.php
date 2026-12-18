@@ -6,6 +6,7 @@ use App\Models\ChatBotRun;
 use App\Models\ChatGuest;
 use App\Models\Lesson;
 use App\Service\LiveChat\Bots\BotBrain;
+use App\Service\LiveChat\Bots\BotMemory;
 use App\Service\LiveChat\ChatRefused;
 use App\Service\LiveChat\LiveChatService;
 use Illuminate\Bus\Queueable;
@@ -72,7 +73,7 @@ class BotAiReply implements ShouldQueue
         }
         $first = array_shift($lines);
         try {
-            $chat->post($lesson, $bot, $first, $this->replyTo, false, $this->threadId);
+            $chat->post($lesson, $bot, app(BotMemory::class)->rewrite($run->persona, $first), $this->replyTo, false, $this->threadId);
         } catch (ChatRefused) {
             return; // чат закрыт, тишина, «не так быстро» — молчит
         }

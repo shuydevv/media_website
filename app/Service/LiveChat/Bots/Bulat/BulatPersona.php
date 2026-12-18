@@ -348,7 +348,9 @@ class BulatPersona implements ChatBotPersona
         // С вопросом — только сами «как дела?», «ты тут?», «ты бот?»: в «спасибо, а
         // почему так?» или «привет, ты решил 5?» главное — вопрос, его — ИИ.
         $intent = ChatReader::intent($body);
-        $simple = ! $a['maybe'] && mb_strlen($body) <= 40
+        // «пиши спс вместо спасибо», «запомни…» — его учат (BotMemory): это только ИИ.
+        $teach = (bool) preg_match('/(запомни|пиши|говори|отвечай|вместо|научись|учись|всегда|теперь ты|забудь|перестань|не пиши|не говори)/u', ChatReader::norm($body));
+        $simple = ! $a['maybe'] && ! $teach && mb_strlen($body) <= 40
             && (! str_contains($body, '?') || in_array($intent, [ChatReader::HOW_ARE_YOU, ChatReader::I_HERE, ChatReader::I_BOT], true))
             && in_array($intent, [
                 ChatReader::GREETING, ChatReader::FAREWELL, ChatReader::HOW_ARE_YOU, ChatReader::LAUGH,

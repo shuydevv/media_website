@@ -102,5 +102,21 @@ class ChatReaderTest extends TestCase
 Наверное.
 Ещё строка.'));
         $this->assertSame(['Это как - ну типо.'], \App\Service\LiveChat\Bots\BotBrain::clean('Это как — ну типо.'));
+        $this->assertSame(['Грех, но красивый. (Шучу.)'], \App\Service\LiveChat\Bots\BotBrain::clean('Грех, но красивый. (Шучу.).'));
+    }
+
+    public function test_long_ai_reply_is_cut_at_sentence_end(): void
+    {
+        $long = str_repeat('Был император жёсткий вроде. ', 8).'Отправил русских в Крым воевать долго и упорно.';
+        [$l] = \App\Service\LiveChat\Bots\BotBrain::clean($long);
+        $this->assertLessThanOrEqual(240, mb_strlen($l));
+        $this->assertStringEndsWith('вроде.', $l);
+    }
+
+    public function test_bot_move_is_picked_from_persona_file(): void
+    {
+        $move = \App\Service\LiveChat\Bots\BotBrain::move(__DIR__.'/../../../../resources/ai/bots/bulat.moves.txt');
+        $this->assertNotEmpty($move);
+        $this->assertStringNotContainsString('|', $move);
     }
 }

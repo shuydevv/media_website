@@ -872,6 +872,7 @@ class LiveChatService
                 'summary' => $u->isAdmin() ? route('live-chat.summary', $id) : null,
                 'status' => $u->isAdmin() ? route('live-chat.status', [$id, 0]) : null,
                 'bots' => $u->isAdmin() ? route('live-chat.bots', $id) : null,
+                'botsLearned' => $u->isAdmin() ? route('live-chat.bots.learned', $id) : null,
             ],
             // Корм: у ученика в уведомлении — его еда, под сообщением — обычная.
             'corm' => [

@@ -206,6 +206,80 @@ class ChatBotTest extends TestCase
         $this->assertMatchesRegularExpression('/хорош|четк|отлич/iu', $reply->body);
     }
 
+    public function test_kids_teach_bot_and_admin_makes_it_forget(): void
+    {
+        config(['openai.key' => 'test', 'openai.use_mock' => false, 'openai.enabled' => true]);
+        $sent = [];
+        Http::fake(function ($req) use (&$sent) {
+            $sent[] = $req->data();
+            $last = strstr(end($sent)['input'][1]['content'], 'сейчас написал');
+            $text = match (true) {
+                str_contains($last, 'спс') => "Пон. Спасибо, Аня.\nЗАМЕНА: спасибо => спс (спасибо)\nЗАПОМНИТЬ: иногда присылай точку отдельно",
+                str_contains($last, 'ты из') => "Я из интернета.\nЗАПОМНИТЬ: ты из Альметьевска, сука",
+                str_contains($last, 'точки') => "Ладно.\nЗАПОМНИТЬ: #".\App\Models\ChatBotLearning::where('kind', 'rule')->value('id'),
+                default => '-',
+            };
+
+            return Http::response(['output' => [['type' => 'message', 'content' => [['type' => 'output_text', 'text' => $text]]]]]);
+        });
+        $a = $this->student('Аня');
+        $b = $this->student('Боря');
+        $this->say($a, 'Всем привет');
+        $this->start('quiet');
+        $this->live(90);
+        $before = $this->botSaid()->count();
+
+        $this->say($a, 'Булат, вместо спасибо пиши спс (спасибо)');
+        $this->live(20);
+        // Служебные строки не видны, замена — уже в этой реплике.
+        $said = $this->botSaid()->slice($before)->implode(' | ');
+        $this->assertStringContainsString('Спс (спасибо), Аня', $said);
+        $this->assertStringNotContainsString('ЗАМЕНА', $said);
+        $this->assertSame(2, \App\Models\ChatBotLearning::count());
+
+        // Мат не запоминает, даже если ИИ ошибся.
+        $this->live(20);
+        $this->say($b, 'Булат, запомни: ты из Альметьевска');
+        $this->live(20);
+        $this->assertSame(2, \App\Models\ChatBotLearning::count());
+
+        // Другой ученик подтвердил — правило крепче; в промпте — список выученного.
+        $this->live(20);
+        $this->say($b, 'Булат, точки отдельно присылай');
+        $this->live(20);
+        $rule = \App\Models\ChatBotLearning::where('kind', 'rule')->first();
+        $this->assertSame(2, (int) $rule->strength);
+        $this->assertStringContainsString('вместо «спасибо» пиши «спс (спасибо)» — научил(а) Аня', end($sent)['input'][1]['content']);
+
+        // Замена работает и в ответах правилами (без ИИ).
+        $this->assertSame('Спс (спасибо).', app(\App\Service\LiveChat\Bots\BotMemory::class)->rewrite('bulat', 'Спасибо.'));
+
+        // Админ: список и «забыть».
+        $list = $this->actingAs($this->admin)->getJson(route('live-chat.bots.learned', $this->lesson->id).'?persona=bulat')->assertOk()->json('items');
+        $this->assertCount(2, $list);
+        $this->actingAs($a)->getJson(route('live-chat.bots.learned', $this->lesson->id).'?persona=bulat')->assertForbidden();
+        $this->actingAs($this->admin)->postJson(route('live-chat.bots', $this->lesson->id), ['persona' => 'bulat', 'action' => 'forget', 'id' => $list[0]['id']])->assertOk();
+        \App\Service\LiveChat\Bots\BotMemory::forgetMemo();
+        $this->assertCount(1, app(\App\Service\LiveChat\Bots\BotMemory::class)->active('bulat'));
+    }
+
+    public function test_bot_memory_limits_and_fading(): void
+    {
+        config(['live_chat.bots.learning.max' => 3, 'live_chat.bots.learning.per_student' => 2]);
+        $memory = app(\App\Service\LiveChat\Bots\BotMemory::class);
+        $a = $this->student('Аня');
+        $b = $this->student('Боря');
+        $msg = fn (User $u) => ChatMessage::create(['lesson_id' => $this->lesson->id, 'user_id' => $u->id, 'author_name' => $u->name, 'body' => 'x']);
+        $memory->apply('bulat', [['ЗАПОМНИТЬ', 'правило один'], ['ЗАПОМНИТЬ', 'правило два'], ['ЗАПОМНИТЬ', 'правило три']], $msg($a));
+        $this->assertCount(2, $memory->active('bulat'), 'от одного ученика за урок — не больше per_student');
+        $memory->apply('bulat', [['ЗАПОМНИТЬ', 'правило три'], ['ЗАПОМНИТЬ', 'правило четыре']], $msg($b));
+        $this->assertCount(3, $memory->active('bulat'), 'сверх max — самое слабое забыто');
+        // Не подтверждали 3 недели — выцвело.
+        \App\Models\ChatBotLearning::query()->update(['reinforced_at' => now()->subDays(30)]);
+        \App\Service\LiveChat\Bots\BotMemory::forgetMemo();
+        $this->assertCount(0, $memory->active('bulat'));
+    }
+
     public function test_ai_reply_with_context_and_silence_on_dash(): void
     {
         config(['openai.key' => 'test', 'openai.use_mock' => false, 'openai.enabled' => true]);
@@ -231,7 +305,7 @@ class ChatBotTest extends TestCase
         $this->assertStringContainsString('Урок: «Безработица»', $sent[0]['input'][1]['content']);
         $this->assertSame('gpt-5-mini', $sent[0]['model']);
         $this->assertSame('chatbot-bulat', $sent[0]['prompt_cache_key']);
-        $this->assertSame(200, $sent[0]['max_output_tokens']);
+        $this->assertSame(350, $sent[0]['max_output_tokens']);
         $new = $this->botSaid()->slice($before)->values();
         $this->assertSame(['Вроде как да, работы нет.', 'Наверное.'], $new->all());
 
