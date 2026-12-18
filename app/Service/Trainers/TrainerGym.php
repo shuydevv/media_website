@@ -28,9 +28,9 @@ class TrainerGym
      * @param array $hub результат TrainerHub::forUser()
      * @param ?string $requested зал из ?hall=
      * @return array{halls: array, active: string, quests: array}
-     *   halls — [key => {key, title, tab, accent, background, background_phone, filter,
+     *   halls — [key => {key, title, tab, short, accent, wall, floor, floor_color, wall_ratio, wall_k,
      *   locked, locked_note, pending, opened, total, speech, lead, stations}];
-     *   station — {title, emoji, tagline, about, image, x, y, mx, my, scale, size, msize, state
+     *   station — {title, emoji, tagline, about, image, size, msize, state
      *   (open|soon|locked), url, pending, situation, badge, note, cta, say};
      *   quests — открытые ученику тренажёры всех залов, срочные первыми;
      *   plan — «План на сегодня» из хаба (null — норма не выбрана).
@@ -71,20 +71,10 @@ class TrainerGym
                     'emoji' => $station['emoji'] ?? null,
                     'about' => $station['about'] ?? null,
                     'image' => !empty($station['image']) ? asset($station['image']) : null,
-                    'x' => (float) $station['x'],
-                    'y' => (float) $station['y'],
-                    // Мини-локация на телефоне — своя расстановка.
-                    'mx' => (float) ($station['mx'] ?? $station['x']),
-                    'my' => (float) ($station['my'] ?? $station['y']),
-                    'scale' => (float) ($station['scale'] ?? 1),
-                    // Размер самой картинки снаряда (табличка не растёт).
-                    'size' => (float) ($station['size'] ?? 1),
+                    // Размер снаряда (табличка не растёт): 1 = 120px на ПК,
+                    // msize — на телефоне, 1 = 76px.
+                    'size' => (float) ($station['size'] ?? 1.2),
                     'msize' => (float) ($station['msize'] ?? $station['size'] ?? 1),
-                    // Без тени на полу (картинка, у которой «пол» уже нарисован
-                    // или тень лишняя) и насколько табличка заходит на снаряд:
-                    // доля высоты картинки, 0 — табличка над снарядом.
-                    'shadow' => (bool) ($station['shadow'] ?? true),
-                    'tag_overlap' => (float) ($station['tag_overlap'] ?? 0),
                     'state' => $class === null ? 'soon' : ($entry ? 'open' : 'locked'),
                     'url' => $entry['url'] ?? null,
                     'pending' => 0,
@@ -106,6 +96,8 @@ class TrainerGym
             $locked = $hasTrainers && !$open;
 
             $talk = $this->speech($open, $locked, $hall);
+            $wallFile = !empty($hall['wall']) ? public_path($hall['wall']) : null;
+            $wall = $wallFile && is_file($wallFile) ? getimagesize($wallFile) : null;
 
             $halls[$key] = [
                 'key' => $key,
@@ -113,11 +105,14 @@ class TrainerGym
                 'tab' => $hall['tab'],
                 'short' => $hall['short'] ?? $hall['tab'],
                 'accent' => $hall['accent'] ?? '#2563EB',
-                'background' => !empty($hall['background']) ? $this->versioned($hall['background']) : null,
-                // Вертикальный фон для телефона: в горизонтальном, обрезанном
-                // до квадрата, предметы на стене выходили крупнее снарядов.
-                'background_phone' => !empty($hall['background_phone']) ? $this->versioned($hall['background_phone']) : null,
-                'filter' => $hall['filter'] ?? null,
+                // Стена и пол зала (см. config/trainers.php). wall_ratio —
+                // пропорции полосы стены, wall_k — где начинается пол, в долях
+                // ширины сцены (отступ первого ряда станций).
+                'wall' => $wall ? $this->versioned($hall['wall']) : null,
+                'floor' => !empty($hall['floor']) ? $this->versioned($hall['floor']) : null,
+                'floor_color' => $hall['floor_color'] ?? '#D9B98A',
+                'wall_ratio' => $wall ? $wall[0].' / '.$wall[1] : '3 / 1',
+                'wall_k' => $wall ? round($wall[1] / $wall[0] * (float) ($hall['wall_line'] ?? 1), 4) : 0.2,
                 'locked' => $locked,
                 'locked_note' => $hall['locked_note'] ?? 'Зал пока закрыт.',
                 'pending' => array_sum(array_column($open, 'pending')),
@@ -125,8 +120,8 @@ class TrainerGym
                 'total' => count($stations),
                 'speech' => $talk['speech'],
                 'lead' => $talk['lead'],
-                // Ближние к зрителю снаряды рисуются поверх дальних.
-                'stations' => collect($stations)->sortBy('y')->values()->all(),
+                // Станции — рядами в порядке из конфига.
+                'stations' => $stations,
             ];
         }
 
