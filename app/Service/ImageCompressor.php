@@ -58,20 +58,22 @@ class ImageCompressor
 
     /**
      * Для картинок заданий (схемы, сканы с мелким текстом) — разрешение не трогаем, только
-     * поднимаем JPEG-качество так, чтобы файл похудел за счёт лишних
+     * кодируем в WebP с высоким качеством: файл худеет за счёт лишних
      * данных кодирования, а не за счёт видимой детализации.
      */
     public static function forContent(): self
     {
-        return new self(maxDimension: null, quality: 85);
+        return new self(maxDimension: null, quality: 90, webp: true);
     }
 
     /** Сжимает и сразу сохраняет на диск, возвращает путь (для замены на месте старого ->store()). */
     public function storeAs(UploadedFile $file, string $directory, string $disk = 'public'): string
     {
-        $ext = $this->writesWebp() ? '.webp' : '.jpg';
+        $bytes = $this->compress($file);
+        // По содержимому, а не по настройке: слишком большая картинка выходит в JPEG.
+        $ext = str_starts_with($bytes, 'RIFF') ? '.webp' : '.jpg';
         $filename = trim($directory, '/') . '/' . Str::random(40) . $ext;
-        Storage::disk($disk)->put($filename, $this->compress($file));
+        Storage::disk($disk)->put($filename, $bytes);
 
         return $filename;
     }
@@ -125,7 +127,8 @@ class ImageCompressor
         imagecopyresampled($resized, $source, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
 
         ob_start();
-        if ($this->writesWebp()) {
+        // Формат WebP не бывает больше 16383px по стороне (длинные скриншоты).
+        if ($this->writesWebp() && max($newWidth, $newHeight) <= 16383) {
             imagewebp($resized, null, $this->quality);
         } else {
             imagejpeg($resized, null, $this->quality);

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Не даёт закоммитить страницу с тяжёлой JPG/PNG из public/img (App\Service\StaticImages).
+# Включить на компьютере один раз: git config core.hooksPath .githooks
+# Срочно обойти: git commit --no-verify
+
+# Картинки и код с ссылками не менялись — проверять нечего.
+git diff --cached --name-only --diff-filter=ACMR \
+  | grep -qE '^(public/(img|js|css)|resources|app|config)/' || exit 0
+
+command -v php >/dev/null 2>&1 || { echo "pre-commit: php не найден, проверка картинок пропущена"; exit 0; }
+php artisan images:static --check

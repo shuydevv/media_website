@@ -390,3 +390,10 @@ cd /var/www/poltav/current && php artisan queue:retry all
    `php artisan images:optimize --dry-run` — посчитать, `php artisan images:optimize` — сделать.
    Оригиналы остаются на диске, повторный запуск безопасен. Откат —
    `php artisan images:optimize --revert`. Новые загрузки сохраняются в WebP сами.
+3. **Новые картинки — сразу в WebP.** Загрузки из админки и профиля сайт переводит сам
+   (кроме своих реакций чата: они бывают анимированными). Картинки оформления в `public/img`:
+   `php artisan images:static` делает WebP рядом с тяжёлыми JPG/PNG (больше 100 КБ) и меняет
+   ссылки в коде; заменили оригинал под тем же именем — `php artisan images:static img/имя.png`.
+   Проверка перед коммитом включается на каждом компьютере один раз:
+   `git config core.hooksPath .githooks`. То же проверяет тест `StaticImagesTest`.
+   Исключения (превью ссылок, картинки бота) — `App\Service\StaticImages::EXCEPT`.

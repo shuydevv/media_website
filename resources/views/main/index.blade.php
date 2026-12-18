@@ -142,21 +142,21 @@
       <div class="grid grid-cols-1 md:grid-cols-3 md:gap-6 gap-8">
         <div class="bg-white rounded-2xl md:p-6 p-4">
           <div class="md:-mt-10 -mt-8 md:w-1/2 w-1/3 relative flex items-center justify-center mb-4">
-            <img class="-rotate-2 rounded-2xl" src="{{ asset('img/picture_1.jpg') }}" src="img/picture_1.jpg" alt="">
+            <img class="-rotate-2 rounded-2xl" src="{{ asset('img/picture_1.webp') }}" src="img/picture_1.webp" alt="">
           </div>
           <h3 class="md:text-xl text-lg font-semibold text-gray-800 text-left">Отвечу на любые вопросы</h3>
           <p class="text-gray-600 md:text-base text-sm mt-2 text-left">Что-то осталось непонятно? Отвечаем быстро в телеграме почти 24/7</p>
         </div>
         <div class="bg-white rounded-2xl md:p-6 p-4">
           <div class="md:-mt-10 -mt-8 md:w-1/2 w-1/3 relative flex items-center justify-center mb-5">
-            <img class="rounded-2xl" src="img/picture_2.jpg" alt="">
+            <img class="rounded-2xl" src="img/picture_2.webp" alt="">
           </div>
           <h3 class="md:text-xl text-lg font-semibold text-gray-800 text-left">Быстро проверяю домашки</h3>
           <p class="text-gray-600 md:text-base text-sm text-sm mt-2 text-left">Тестовые задания проверяются мгновенно автоматически, а письменную часть работы обычно я проверяю в течение дня.</p>
         </div>
         <div class="bg-white rounded-2xl md:p-6 p-4">
           <div class="md:-mt-10 -mt-8 md:w-1/2 w-1/3 relative flex items-center justify-center mb-4">
-            <img class="rounded-2xl" src="img/picture_3.jpg" alt="">
+            <img class="rounded-2xl" src="img/picture_3.webp" alt="">
           </div>
           <h3 class="md:text-xl text-lg font-semibold text-gray-800 text-left">Крепкая связь с преподавателем</h3> 
           <p class="text-gray-600 md:text-base text-sm text-sm mt-2 text-left">Близкие неформальные отношения. Можно не стесняться быть собой и не бояться осуждения, если чего-то не знаешь.</p>
@@ -166,7 +166,7 @@
 <div class="bg-white rounded-2xl mt-5 flex flex-col md:flex-row overflow-hidden min-h-[220px]">
   <!-- Картинка -->
   <div class="w-1/2 md:w-1/5 relative h-40 md:h-auto order-2 md:order-1">
-    <img src="img/picture_transparent.png" alt=""
+    <img src="img/picture_transparent.webp" alt=""
          class="absolute bottom-0 md:static w-full h-full object-cover object-top md:object-contain md:rounded-l-2xl">
   </div>
 
@@ -232,7 +232,7 @@
     <div class="max-w-6xl md:mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 md:gap-6 -mx-2 gap-10 text-left">
         <div style="background-color: oklch(98.062% 0.02404 200.191);" class=" md:p-6 p-4 rounded-2xl flex flex-col h-full">
             <div style="background-color: #b2faff; " class=" md:-mt-10 -mt-8 w-1/3 mb-6 rounded-xl relative">
-                <img class="rounded-xl" src="img/free_time_blue.jpg" alt="">
+                <img class="rounded-xl" src="img/free_time_blue.webp" alt="">
             </div>
             <div class="flex items-center justify-between mb-2">
             <h3 style="color: #0dbfeb" class="md:text-xl text-lg font-semibold">Только самое важное для ЕГЭ</h3>
@@ -243,7 +243,7 @@
 
         <div style="background-color: oklch(98.062% 0.02404 200.191);" class="md:p-6 p-4 rounded-2xl flex flex-col h-full">
             <div style="background-color: #b2faff; " class="md:-mt-10 -mt-8 w-1/3 mb-6 rounded-xl relative">
-                <img class="rounded-xl" src="img/orange_juice_blue.jpg" alt="">
+                <img class="rounded-xl" src="img/orange_juice_blue.webp" alt="">
             </div>
             <div class="flex items-center justify-between mb-2">
             <h3 style="color: #0dbfeb"  class="md:text-xl text-lg font-semibold text-purple-800">"Сок" — видео-выжимка урока, если нет времени смотреть урок целиком</h3>
@@ -254,7 +254,7 @@
 
         <div style="background-color: oklch(98.062% 0.02404 200.191);" class="md:p-6 p-4 rounded-2xl flex flex-col h-full">
             <div style="background-color: #b2faff; " class="md:-mt-10 -mt-8 w-1/3 mb-6 rounded-xl relative">
-                <img class="rounded-xl" src="img/book_blue.jpg" alt="">
+                <img class="rounded-xl" src="img/book_blue.webp" alt="">
             </div>
             <div class="flex items-center justify-between mb-2">
             <h3 style="color: #0dbfeb"  class="md:text-xl text-lg font-semibold text-purple-800">PDF-конспекты с теорией и шпаргалки</h3>
@@ -271,7 +271,7 @@
   <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center md:gap-16 md:gap-8 gap-6">
     <!-- Фото -->
     <div class="bg-[#1e1e2f] rounded-3xl w-full md:w-1/2 flex justify-center">
-      <img src="img/prepod(1-1)-1 2.jpg" alt="Преподаватель" class="rounded-2xl max-h-[400px] object-contain">
+      <img src="img/prepod.webp" alt="Преподаватель" class="rounded-2xl max-h-[400px] object-contain">
     </div>
 
     <!-- Текст -->
@@ -420,7 +420,7 @@
       <!-- В группе -->
       <div class=" md:w-1/2 w-full space-y-6 order-2 md:order-none">
         <div class="bg-white rounded-3xl md:p-6 p-4">
-          <img class="mb-4" src="img/group_class.jpg" alt="group">
+          <img class="mb-4" src="img/group_class.webp" alt="group">
           <h3 class="md:text-2xl text-xl mb-1 font-semibold "><img class="w-8 inline-block relative bottom-1" src="img/with-friend.svg" alt="В группе"> Занятия в группе</h3>
 
           <!-- Цена -->
@@ -445,7 +445,7 @@
       <!-- Индивидуально -->
       <div class=" md:w-1/2 w-full space-y-6 order-2 md:order-none">
         <div class="bg-white rounded-3xl md:p-6 p-4">
-          <img class="mb-4" src="img/personal_class.jpg" alt="personal">
+          <img class="mb-4" src="img/personal_class.webp" alt="personal">
           <h3 class="md:text-2xl text-xl mb-1 font-semibold "><img class="w-8 inline-block relative bottom-1" src="img/personal-price.svg" alt="Индивидуально"> Индивидуально</h3>
 
           <!-- Цена -->
