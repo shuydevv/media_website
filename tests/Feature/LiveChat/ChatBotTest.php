@@ -303,7 +303,7 @@ class ChatBotTest extends TestCase
         // ИИ увидел обращение и тему урока; ответ почищен от имени, две реплики.
         $this->assertNotEmpty($sent);
         $this->assertStringContainsString('Урок: «Безработица»', $sent[0]['input'][1]['content']);
-        $this->assertSame('gpt-5-mini', $sent[0]['model']);
+        $this->assertSame('gpt-5.4-mini', $sent[0]['model']);
         $this->assertSame('chatbot-bulat', $sent[0]['prompt_cache_key']);
         $this->assertSame(350, $sent[0]['max_output_tokens']);
         $new = $this->botSaid()->slice($before)->values();

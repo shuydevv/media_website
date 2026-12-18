@@ -237,7 +237,8 @@ TXT;
         }
         // gpt-5* и o* — с рассуждением; для реплики в чат оно не нужно и медленно.
         if (preg_match('/^(gpt-5|o\d)/', $model)) {
-            $payload['reasoning'] = ['effort' => 'minimal'];
+            // С gpt-5.1 «minimal» не принимают — вместо него «none».
+            $payload['reasoning'] = ['effort' => preg_match('/^gpt-5\.\d/', $model) ? 'none' : 'minimal'];
         }
         try {
             $resp = $this->httpClient()->timeout($timeout)->retry(1, 0, throw: false)

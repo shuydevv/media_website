@@ -92,7 +92,8 @@ return [
         // Запрос идёт в очередь (BotAiReply), а не в опросе ленты.
         'ai' => [
             'enabled' => env('LIVE_CHAT_BOT_AI', true),
-            'model' => env('LIVE_CHAT_BOT_AI_MODEL', 'gpt-5-mini'),
+            // gpt-5-mini OpenAI отключил (замечено 18.12.2026).
+            'model' => env('LIVE_CHAT_BOT_AI_MODEL', 'gpt-5.4-mini'),
             'timeout' => 25,
             // Предел ответа: реплика — 20–100 токенов, плюс немного на рассуждение
             // (у gpt-5* оно входит в этот предел). Защита от «разговорился».

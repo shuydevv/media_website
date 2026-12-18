@@ -105,6 +105,21 @@ class ChatReaderTest extends TestCase
         $this->assertSame(['Грех, но красивый. (Шучу.)'], \App\Service\LiveChat\Bots\BotBrain::clean('Грех, но красивый. (Шучу.).'));
     }
 
+    public function test_no_random_move_on_faith_politics_and_teaching(): void
+    {
+        $calm = fn (string $t) => \App\Service\LiveChat\Bots\BotBrain::calmMove($t);
+        foreach (['булат ты мусульманин?', 'какая религия лучше', 'веришь в бога?', 'зачем Владимир крестил Русь'] as $t) {
+            $this->assertStringContainsString('Вера', (string) $calm($t), $t);
+        }
+        foreach (['кто начал сво', 'булат ты за кого', 'кто такой Путин'] as $t) {
+            $this->assertStringContainsString('Политика', (string) $calm($t), $t);
+        }
+        $this->assertStringContainsString('ЗАМЕНА', (string) $calm('вместо спасибо пиши спс'));
+        foreach (['как дела', 'свобода это что', 'он богатый', 'наверное да', 'расскажи историю'] as $t) {
+            $this->assertNull($calm($t), $t);
+        }
+    }
+
     public function test_long_ai_reply_is_cut_at_sentence_end(): void
     {
         $long = str_repeat('Был император жёсткий вроде. ', 8).'Отправил русских в Крым воевать долго и упорно.';
