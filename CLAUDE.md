@@ -251,7 +251,10 @@ row-lock промокодов на SQLite пропускается. Старые
   только читает). Данные для него собираются в других местах: просмотр уроков —
   `lesson_views` (скрипт плеера Kinescope `student/lessons/partials/watch-tracker.blade.php` →
   `Student\LessonWatchController`), активность по дням — `user_activity_days`
-  (middleware `TrackStudentActivity`), время/неверные проверки/подсказки по заданию —
+  (middleware `TrackStudentActivity`: минута считается, если был запрос, отметка плеера или
+  `partials/activity-ping` — вкладка на экране и ученик что-то делает; `session.heartbeat` не в счёт;
+  до 18.12.2026 — завышающие `active_slots`), открытие урока и «плеер без учёта» — `lesson_views.kind`
+  `page`/`untracked`, время/неверные проверки/подсказки по заданию —
   `submissions.task_meta` (`Student\SubmissionController`), момент сдачи —
   `submissions.submitted_at`, кто проверял — `reviewed_by`/`reviewed_at` в `per_task_results`,
   тема задания — `tasks.topic_id`, цель ученика — `course_user.target_score`/`entry_score`,

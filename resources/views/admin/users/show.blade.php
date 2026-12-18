@@ -179,7 +179,7 @@
             @foreach($activity['days'] as $day)
                 @php
                     $tip = $day['date']->format('d.m').': '.match (true) {
-                        $day['minutes'] !== null => 'около '.$day['minutes'].' мин на платформе',
+                        $day['minutes'] !== null => 'около '.$day['minutes'].' мин на платформе'.($day['exact'] ? '' : ' (старый подсчёт, завышено)'),
                         $day['level'] > 0 => 'решал задания (время не считалось)',
                         default => 'не заходил',
                     };
@@ -195,6 +195,9 @@
             <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded {{ $levelClasses[2] }}"></span>20–60 мин</span>
             <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded {{ $levelClasses[3] }}"></span>больше часа</span>
         </div>
+        @if($activity['hasInexact'])
+            <p class="mt-2 text-xs text-zinc-500">Часть дней посчитана по-старому, с завышением: в счёт шли и забытые открытые вкладки. Какие — видно при наведении на день.</p>
+        @endif
         @unless($activity['hasTracked'])
             <p class="mt-2 text-xs text-zinc-500">Точное время на платформе начало считаться недавно — пока календарь построен по дням, когда ученик решал домашки и задания из банка.</p>
         @endunless
@@ -389,6 +392,9 @@
                 $lessonBadges = [
                     'watched' => ['Посмотрел', 'green'],
                     'partial' => ['Частично', 'orange'],
+                    'opened' => ['Открывал, не смотрел', 'orange'],
+                    'untracked' => ['Открывал, просмотр не удалось посчитать', 'gray'],
+                    'no_views' => ['Просмотров нет', 'red'],
                     'missed' => ['Не открывал', 'red'],
                     'no_data' => ['Нет данных', 'gray'],
                     'no_video' => ['Без видео', 'gray'],
@@ -424,6 +430,9 @@
                                         @endif
                                         @if($l['shortMinutes'] !== null)
                                             <div>«сок»: {{ $l['shortPercent'] !== null ? $l['shortPercent'].'%' : $l['shortMinutes'].' мин' }}</div>
+                                        @endif
+                                        @if($l['untracked'] && $l['state'] !== 'untracked')
+                                            <div>часть просмотра могла не посчитаться</div>
                                         @endif
                                         @if($l['hasNotes'] && $l['state'] !== 'no_data')
                                             <div>конспект: {{ $l['notesOpened'] ? 'открывал' : 'не открывал' }}</div>

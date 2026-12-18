@@ -9,12 +9,12 @@ use Illuminate\Database\Eloquent\Model;
  */
 class UserActivityDay extends Model
 {
-    /** Длина одного отрезка активности в минутах (active_slots считается в них). */
+    /** Длина отрезка active_slots в минутах — старый подсчёт, до active_minutes. */
     public const SLOT_MINUTES = 5;
 
     public $timestamps = false;
 
-    protected $fillable = ['user_id', 'date', 'active_slots', 'first_seen_at', 'last_seen_at'];
+    protected $fillable = ['user_id', 'date', 'active_slots', 'active_minutes', 'first_seen_at', 'last_seen_at'];
 
     protected $casts = [
         'date' => 'date',
@@ -22,8 +22,14 @@ class UserActivityDay extends Model
         'last_seen_at' => 'datetime',
     ];
 
+    /** false — день посчитан по-старому, с завышением. */
+    public function isExact(): bool
+    {
+        return $this->active_minutes !== null;
+    }
+
     public function minutes(): int
     {
-        return (int) $this->active_slots * self::SLOT_MINUTES;
+        return $this->active_minutes ?? (int) $this->active_slots * self::SLOT_MINUTES;
     }
 }

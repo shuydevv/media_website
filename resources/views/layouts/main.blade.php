@@ -293,6 +293,9 @@
                 .catch(function () {});
         }, 10 * 60 * 1000);
         </script>
+        @if(auth()->user()->isStudent() && ! auth()->user()->is_demo && ! session()->has('impersonator_id'))
+            @include('partials.activity-ping')
+        @endif
         @endauth
     </body>
 </html>

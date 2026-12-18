@@ -12,11 +12,12 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Пишет историю активности ученика по дням (user_activity_days) для отчёта
- * в /admin/users/{id}. В БД ходит не на каждый запрос, а максимум раз в
- * UserActivityDay::SLOT_MINUTES минут на ученика — Cache::add() пропускает
- * только первый запрос отрезка, остальные отсекаются без записи. Поэтому
- * active_slots — это число "активных пятиминуток" за день, а не число
- * запросов.
+ * в /admin/users/{id}. Минута засчитывается, если в неё был запрос: переход
+ * или действие на сайте, отметка плеера (видео играет) либо отметка
+ * partials/activity-ping (вкладка на экране, ученик что-то делает). Фоновая
+ * проверка сессии не считается — её шлёт и забытая вкладка.
+ * В БД ходит не чаще раза в минуту на ученика: остальные запросы той же
+ * минуты отсекает Cache::add().
  */
 class TrackStudentActivity
 {
@@ -33,13 +34,16 @@ class TrackStudentActivity
             return $response;
         }
 
+        if ($request->routeIs('session.heartbeat')) {
+            return $response;
+        }
+
         $now = now();
-        $slot = intdiv($now->hour * 60 + $now->minute, UserActivityDay::SLOT_MINUTES);
-        $key = "activity:{$user->id}:{$now->toDateString()}:{$slot}";
+        $key = "activity:{$user->id}:{$now->format('Y-m-d-H-i')}";
 
         // Аналитика не должна ронять запрос ученика — ни кэш, ни БД.
         try {
-            if (! Cache::add($key, 1, UserActivityDay::SLOT_MINUTES * 60)) {
+            if (! Cache::add($key, 1, 120)) {
                 return $response;
             }
 
@@ -47,12 +51,17 @@ class TrackStudentActivity
                 [[
                     'user_id' => $user->id,
                     'date' => $now->toDateString(),
-                    'active_slots' => 1,
+                    'active_slots' => 0,
+                    'active_minutes' => 1,
                     'first_seen_at' => $now,
                     'last_seen_at' => $now,
                 ]],
                 ['user_id', 'date'],
-                ['active_slots' => DB::raw('active_slots + 1'), 'last_seen_at' => $now]
+                [
+                    // День выкладки начат по-старому — продолжаем с его минут.
+                    'active_minutes' => DB::raw('COALESCE(active_minutes, active_slots * '.UserActivityDay::SLOT_MINUTES.') + 1'),
+                    'last_seen_at' => $now,
+                ]
             );
         } catch (\Throwable $e) {
             report($e);

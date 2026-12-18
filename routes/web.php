@@ -488,6 +488,8 @@ Route::middleware(['auth'])->prefix('student')->name('student.')->group(function
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/session/heartbeat', fn () => response()->json(['ok' => true]))->name('session.heartbeat');
+    // Отметка «ученик за экраном» (partials/activity-ping) — считает её TrackStudentActivity.
+    Route::get('/session/active', fn () => response()->noContent())->name('session.active');
 });
 
 // Экран просрочки оплаты — вне billing.current, иначе будет петля редиректов
@@ -522,6 +524,9 @@ Route::middleware(['auth', 'billing.current'])
         Route::post('/lessons/{lesson}/watch', [\App\Http\Controllers\Student\LessonWatchController::class, 'watch'])
             ->middleware('throttle:60,1')
             ->name('lessons.watch');
+        Route::post('/lessons/{lesson}/untracked', [\App\Http\Controllers\Student\LessonWatchController::class, 'untracked'])
+            ->middleware('throttle:60,1')
+            ->name('lessons.untracked');
         Route::get('/lessons/{lesson}/notes', [\App\Http\Controllers\Student\LessonWatchController::class, 'notes'])
             ->name('lessons.notes');
     });

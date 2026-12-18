@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\ChatMessage;
 use App\Models\Lesson;
+use App\Models\LessonView;
 use App\Models\Submission;
+use App\Models\User;
 use App\Service\LiveChat\ChatState;
 use App\Service\LiveChat\LiveChatService;
 
@@ -17,6 +19,7 @@ class LessonController extends Controller
         $course = $lesson->courseSession->course ?? null;
         abort_unless($course, 404);
         $this->authorize('view', $course);
+        $this->markOpened($lesson);
 
         $homework = $lesson->homework ?? null;
         $mySubmission = null;
@@ -65,6 +68,21 @@ class LessonController extends Controller
             'chatLive' => $chatLive,
             'chatReplay' => $chatReplay,
         ]);
+    }
+
+    /** Факт открытия урока — для отчёта по ученику. Аналитика не должна ронять страницу. */
+    private function markOpened(Lesson $lesson): void
+    {
+        $user = auth()->user();
+        if (! $user || (int) $user->role !== User::ROLE_READER || session()->has('impersonator_id')) {
+            return;
+        }
+
+        try {
+            LessonView::mark($user->id, $lesson->id, LessonView::KIND_PAGE);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /**

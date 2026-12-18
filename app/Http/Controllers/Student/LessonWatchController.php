@@ -63,6 +63,21 @@ class LessonWatchController extends Controller
     }
 
     /**
+     * Видео показано без учёта просмотра: скрипт плеера не загрузился
+     * (watch-tracker, fallback). Без этой отметки отчёт врал бы «не открывал».
+     */
+    public function untracked(Request $request, Lesson $lesson)
+    {
+        $this->authorizeLesson($lesson);
+
+        if (! $this->isImpersonating($request)) {
+            $this->touch($request, $lesson, LessonView::KIND_UNTRACKED);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    /**
      * Корм за эфир: +1 за каждые N минут (config live_chat.watch_corm_minutes),
      * пока эфир идёт — состояние чата open/break (LiveChatService::state), у
      * любого урока, не только с нашим чатом. После эфира тот же плеер
@@ -116,15 +131,7 @@ class LessonWatchController extends Controller
 
     private function touch(Request $request, Lesson $lesson, string $kind): LessonView
     {
-        $view = LessonView::firstOrCreate(
-            ['user_id' => $request->user()->id, 'lesson_id' => $lesson->id, 'kind' => $kind],
-            ['first_watched_at' => now()]
-        );
-
-        $view->last_watched_at = now();
-        $view->save();
-
-        return $view;
+        return LessonView::mark($request->user()->id, $lesson->id, $kind);
     }
 
     // Тот же гейт, что и у страницы урока (LessonController::show()).

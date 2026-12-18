@@ -18,6 +18,12 @@ class LessonView extends Model
 
     public const KIND_NOTES = 'notes';
 
+    /** Открыл страницу урока — только факт, секунды 0. */
+    public const KIND_PAGE = 'page';
+
+    /** Плеер загрузился без учёта (скрипт Kinescope недоступен): сколько смотрел — неизвестно. */
+    public const KIND_UNTRACKED = 'untracked';
+
     public const VIDEO_KINDS = [self::KIND_RECORDING, self::KIND_SHORT, self::KIND_LIVE];
 
     protected $fillable = [
@@ -31,6 +37,20 @@ class LessonView extends Model
         'first_watched_at' => 'datetime',
         'last_watched_at' => 'datetime',
     ];
+
+    /** Отметить «было сейчас»: создаёт строку ученик × урок × вид или обновляет время. */
+    public static function mark(int $userId, int $lessonId, string $kind): self
+    {
+        $view = self::firstOrCreate(
+            ['user_id' => $userId, 'lesson_id' => $lessonId, 'kind' => $kind],
+            ['first_watched_at' => now()]
+        );
+
+        $view->last_watched_at = now();
+        $view->save();
+
+        return $view;
+    }
 
     public function lesson()
     {

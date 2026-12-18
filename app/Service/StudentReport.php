@@ -344,8 +344,13 @@ class StudentReport
         $trackingSince = LessonView::min('created_at');
         $trackingSince = $trackingSince ? Carbon::parse($trackingSince) : null;
 
+        // Открытие страницы пишется позже, чем просмотр: для уроков до первой
+        // такой записи честно только «просмотров нет», а не «не открывал».
+        $pagesSince = LessonView::where('kind', LessonView::KIND_PAGE)->min('created_at');
+        $pagesSince = $pagesSince ? Carbon::parse($pagesSince) : null;
+
         $rows = $lessons
-            ->map(function (Lesson $lesson) use ($views, $enrolledAt, $trackingSince, $chat) {
+            ->map(function (Lesson $lesson) use ($views, $enrolledAt, $trackingSince, $pagesSince, $chat) {
                 $start = $lesson->courseSession?->start_date_time;
                 $byKind = $views->get($lesson->id, collect())->keyBy('kind');
 
@@ -353,8 +358,8 @@ class StudentReport
                     return null;
                 }
                 // Урок до зачисления показываем, только если ученик его всё же открыл
-                // (смотрел видео или был в чате трансляции).
-                if ($enrolledAt && $start->lt($enrolledAt) && $byKind->isEmpty() && empty($chat[$lesson->id])) {
+                // (смотрел видео или был в чате трансляции; просто зайти на страницу — мало).
+                if ($enrolledAt && $start->lt($enrolledAt) && $byKind->except([LessonView::KIND_PAGE])->isEmpty() && empty($chat[$lesson->id])) {
                     return null;
                 }
 
@@ -369,6 +374,7 @@ class StudentReport
                     : null;
 
                 $best = max($recording?->percent() ?? 0, $livePercent ?? 0);
+                $untracked = $byKind->has(LessonView::KIND_UNTRACKED);
                 $hasVideo = filled($lesson->recording_link) || filled($lesson->meet_link);
 
                 if ($best >= self::WATCHED_PERCENT) {
@@ -377,8 +383,14 @@ class StudentReport
                     $state = 'partial';
                 } elseif (! $hasVideo) {
                     $state = 'no_video';
+                } elseif ($untracked) {
+                    $state = 'untracked';
                 } elseif (! $trackingSince || $start->lt($trackingSince)) {
                     $state = 'no_data';
+                } elseif ($byKind->isNotEmpty()) {
+                    $state = 'opened';
+                } elseif (! $pagesSince || $start->lt($pagesSince)) {
+                    $state = 'no_views';
                 } else {
                     $state = 'missed';
                 }
@@ -387,6 +399,7 @@ class StudentReport
                     'lesson' => $lesson,
                     'date' => $start,
                     'state' => $state,
+                    'untracked' => $untracked,
                     'recordingPercent' => $recording?->percent(),
                     'recordingMinutes' => $recording ? (int) round($recording->watched_seconds / 60) : null,
                     'liveMinutes' => $live ? $liveMinutes : null,
@@ -403,13 +416,15 @@ class StudentReport
             ->sortByDesc(fn ($r) => $r['date']->timestamp)
             ->values();
 
-        $tracked = $rows->whereIn('state', ['watched', 'partial', 'missed']);
+        // 'untracked' в счёт не идёт: сколько он посмотрел, неизвестно.
+        $tracked = $rows->whereIn('state', ['watched', 'partial', 'opened', 'no_views', 'missed']);
 
         return [
             'rows' => $rows,
             'tracked' => $tracked->count(),
             'watched' => $tracked->where('state', 'watched')->count(),
-            'missed' => $tracked->where('state', 'missed')->values(),
+            'missed' => $tracked->whereIn('state', ['opened', 'no_views', 'missed'])->values(),
+            'untracked' => $rows->where('state', 'untracked')->count(),
         ];
     }
 
@@ -481,6 +496,7 @@ class StudentReport
             $days[] = [
                 'date' => $date,
                 'minutes' => $row?->minutes(),
+                'exact' => $row === null || $row->isExact(),
                 'level' => match (true) {
                     $row === null => $workDays->has($key) ? 1 : 0,
                     $row->minutes() >= 60 => 3,
@@ -514,6 +530,7 @@ class StudentReport
             'activeDays7' => $activeDays(7),
             'activeDays14' => $activeDays(14),
             'minutes7' => (int) collect($days)->slice(-7)->sum(fn ($d) => (int) $d['minutes']),
+            'hasInexact' => collect($days)->contains('exact', false),
             'hasTracked' => $tracked->isNotEmpty(),
         ];
     }
@@ -606,7 +623,13 @@ class StudentReport
                 $lines[] = [
                     'tone' => $missed === 0 ? 'good' : ($missed * 2 >= $lessons['tracked'] ? 'bad' : 'warn'),
                     'text' => $prefix.'посмотрел уроков '.$lessons['watched'].' из '.$lessons['tracked']
-                        .($missed > 0 ? ', не открывал: '.$missed : '').'.',
+                        .($missed > 0 ? ', без просмотра: '.$missed : '').'.',
+                ];
+            }
+            if ($lessons['untracked'] > 0) {
+                $lines[] = [
+                    'tone' => 'warn',
+                    'text' => $prefix.'открывал, но просмотр не удалось посчитать: '.$lessons['untracked'].'.',
                 ];
             }
         }

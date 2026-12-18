@@ -13,6 +13,7 @@
   frames.forEach((frame) => window.lcNoNativeFullscreen(frame));
 
   const WATCH_URL = @json(route('student.lessons.watch', $lesson));
+  const UNTRACKED_URL = @json(route('student.lessons.untracked', $lesson));
   const CSRF = @json(csrf_token());
   const EXTERNAL_ID = @json((string) auth()->id());
   const BEAT_MS = 30000;
@@ -23,6 +24,19 @@
 
   const embedUrl = (frame) => 'https://kinescope.io/embed/' + frame.dataset.kinescopeId;
 
+  // Видео идёт без учёта — сообщаем, чтобы в отчёте не стояло «не открывал».
+  let untrackedSent = false;
+  function reportUntracked() {
+    if (untrackedSent) return;
+    untrackedSent = true;
+    const body = new FormData();
+    body.append('_token', CSRF);
+    fetch(UNTRACKED_URL, {
+      method: 'POST', body: body, credentials: 'same-origin', keepalive: true,
+      headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    }).catch(() => {});
+  }
+
   // API не загрузился (блокировщик, сеть) — показываем видео как раньше,
   // просто без учёта просмотра. Важнее, чтобы урок открылся.
   let decided = false;
@@ -30,6 +44,7 @@
     if (decided) return;
     decided = true;
     frames.forEach((frame) => { if (!frame.getAttribute('src')) frame.src = embedUrl(frame); });
+    reportUntracked();
   }
   const fallbackTimer = setTimeout(fallback, 5000);
 
@@ -158,6 +173,7 @@
         .catch(() => {
           const el = document.getElementById(frame.id);
           if (el && !el.getAttribute('src')) el.src = embedUrl(frame);
+          reportUntracked();
         });
     });
   };
