@@ -111,8 +111,8 @@
      целиком, по ширине сцены), под ней — пол (картинка пола, ниже — его
      цвет). Станции стоят рядами только на полу: отступ сверху = высота
      стены до плинтуса (--wall-k — доля ширины), поэтому на стену они не
-     залезают при любом числе рядов; больше рядов — длиннее пол, стена та
-     же. isolation — слои станций не перекрывают меню сайта; подсказки
+     залезают при любом числе рядов. Высота — по рядам: один ряд — пола
+     немного, больше рядов — пол длиннее, стена та же. isolation — слои станций не перекрывают меню сайта; подсказки
      выходят за край сцены, фон режет .gym-clip. */
   .gym-scene { position: relative; isolation: isolate; display: flex; flex-direction: column; border-radius: 28px; background: rgb(var(--d-surface-2, 29 46 58)); box-shadow: 0 12px 36px rgba(15,30,41,.16); }
   .gym-clip { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; display: flex; flex-direction: column; }
@@ -160,9 +160,6 @@
   /* ===== ПК: вкладки и зал слева, тренер и «План на сегодня» справа ===== */
   .gym-desk { display: none; }
   .gym-main { flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
-  /* Минимальная высота зала — как у прежней сцены (7:5); больше рядов —
-     зал растёт вниз. */
-  .gym-desk .gym-scene { aspect-ratio: 7 / 5; }
   .gym-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding-top: 14px; }
   .gym-aside { flex: 1 1 280px; max-width: 340px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 
@@ -171,9 +168,7 @@
   .gym-mobile .gym-coach-pic, .gym-mobile .gym-coach-pic img { width: 56px; height: 56px; }
   /* Телефон: те же стена и пол, три станции в ряд, снаряды мельче,
      подсказок нет — тап по открытой станции сразу ведёт в тренажёр. */
-  /* Минимальная высота — стена + пол целиком (1536×590 + 1536×1024),
-     почти прежние 10:11; ниже картинки пола — только его цвет. */
-  .gym-mini { border-radius: 20px; aspect-ratio: 1536 / 1614; }
+  .gym-mini { border-radius: 20px; }
   .gym-mini .gym-floor { padding: calc(100% * var(--wall-k, .2) + 6px) 6px 5%; gap: 8px 1%; }
   .gym-mini .gym-station { width: 32%; }
   .gym-mini .gym-object { width: calc(76px * var(--mz, 1)); height: calc(76px * var(--mz, 1)); }
