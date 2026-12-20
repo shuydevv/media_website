@@ -312,7 +312,8 @@
     if (path === 'send') {
       const mu = mutedNow(V.id);
       if (mu) return json({ error: 'muted', message: 'Вы не можете писать в этом чате' }, 422);
-      const text = String(data.text || '').trim();
+      const stk = data.sticker ? (SC.stickers || []).find((s) => s.code === data.sticker) : null;
+      const text = stk ? 'Стикер «' + stk.label + '»' : String(data.text || '').trim();
       if (!text) return json({ error: 'empty', message: 'Пустое сообщение' }, 422);
       if (STATE.s === 'closed') return json({ error: 'closed', message: 'Чат закрыт' }, 422);
       let slow = { slow: false, wait: 0 };
@@ -332,7 +333,8 @@
       }
       if (thread && (!msgs.get(thread) || msgs.get(thread).del)) return json({ error: 'thread', message: 'Сообщение, на которое вы отвечаете, удалено' }, 422);
       const quote = data.reply_to && msgs.get(data.reply_to) && msgs.get(data.reply_to).th === thread ? data.reply_to : null;
-      m = add(V.id, text, { thread, reply: thread ? quote : null, q: !V.team && !!data.question });
+      m = add(V.id, text, { thread, reply: thread ? quote : null, q: !V.team && !stk && !!data.question });
+      if (stk) m.card = { type: 'sticker', code: stk.code };
       return json({ msg: present(m), slow });
     }
     if (path === 'name') {

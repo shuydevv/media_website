@@ -91,6 +91,16 @@
     };
     const reactions = new Map(cfg.reactions.map((r) => [r.id, r]));
 
+    // Стикеры с героями сайта: сообщение с карточкой {type: 'sticker', code}.
+    const stickers = new Map((cfg.stickers || []).map((s) => [s.code, s]));
+    const isSticker = (m) => !!(m && m.card && m.card.type === 'sticker');
+    function stickerImg(s, cls) {
+      const img = el('img', cls);
+      img.src = s.img;
+      img.alt = 'Стикер «' + s.label + '»';
+      img.draggable = false;
+      return img;
+    }
     // «Тикток» — ролики за корм (live-chat-clips.js).
     const clips = window.LiveChatClips({
       root, cfg, S, isReplay, el, btn, api, url, toast, popRoot, popMenu, closeMenus, rectOf, ptX, ptY, poll: (n) => poll(n),
@@ -385,6 +395,14 @@
     send.setAttribute('aria-label', 'Отправить');
     send.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z" fill="currentColor"/></svg>';
     if (!S.me.team) row.append(clip);
+    else if (stickers.size) {
+      // У команды скрепки нет — стикеры своей кнопкой на её месте.
+      const stk = btn('lc-clip', '', (e) => stickerPicker(e.currentTarget));
+      stk.setAttribute('aria-label', 'Стикеры');
+      stk.title = 'Стикеры';
+      stk.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13V8a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h5l7-7h-3a4 4 0 0 0-4 4v3M9 9.5v.01M15 9.5v.01M8.5 13a4 4 0 0 0 3 1.5"/></svg>';
+      row.append(stk);
+    }
     row.append(input, send);
     composer.append(replyBar, qTag, notice, row);
 
@@ -589,7 +607,7 @@
     function chatPeople() {
       const out = new Map(); // имя → {uid, n, av, team, last}
       const add = (m) => {
-        if (!m || m.del || m.card || !m.n) return;
+        if (!m || m.del || (m.card && !isSticker(m)) || !m.n) return;
         const x = out.get(m.n);
         if (!x || x.last < m.id) out.set(m.n, { uid: m.uid, n: m.n, av: m.av || null, team: !!m.team, last: m.id });
       };
@@ -709,7 +727,11 @@
         n.dataset.solo = '1';
         main.append(clips.card(m.card));
       }
-      else main.append(textWithMentions(m.text));
+      else if (isSticker(m) && stickers.has(m.card.code)) {
+        n.classList.add('is-sticker');
+        main.append(stickerImg(stickers.get(m.card.code), 'lc-sticker'));
+      }
+      else main.append(textWithMentions(m.text)); // стикера больше нет в наборе — подпись
       if (mentionsMe(m)) n.classList.add('is-to-me');
       main.append(renderChips(m, n));
       if (ctx !== 'thread' && m.tc && m.tc.c && !S.open.has(m.id)) main.append(threadLine(m, n));
@@ -869,7 +891,7 @@
       const go = (e, x, y) => {
         if (e.target.closest(skip) || !canReact() || !firstMain() || S.rewardMode) return false;
         const m = n._m;
-        if (!m || m.del || m.card) return false;
+        if (!m || m.del || (m.card && !isSticker(m))) return false;
         const sel = window.getSelection ? window.getSelection() : null;
         if (sel) sel.removeAllRanges(); // двойной клик выделил слово — убираем
         const at = { isConnected: true, getBoundingClientRect: () => ({ left: x, top: y, right: x, bottom: y, width: 0, height: 0 }) };
@@ -1267,7 +1289,7 @@
     }
     // Своё сообщение можно удалить всегда, изменить — первые 2 мин.
     function canDelete(m) {
-      return !!(cfg.url.delete && !isReplay && m && !m.del && !m.card && !S.me.demo && !S.me.guest
+      return !!(cfg.url.delete && !isReplay && m && !m.del && (!m.card || isSticker(m)) && !S.me.demo && !S.me.guest
         && (S.me.admin || m.uid === S.me.id));
     }
     function ownItems(m) {
@@ -1380,8 +1402,53 @@
         ['❓ Вопрос преподавателю', () => setQuestion(true), { disabled: inThread, hint: inThread ? 'не в ответе' : '' }],
         emotionItem(),
         clips.clipItem(),
-        ['🎨 Стикеры', () => {}, { disabled: true, hint: 'скоро' }],
+        stickerItem(),
       ], true);
+    }
+    function stickerItem() {
+      const label = '🎨 Стикеры';
+      const off = (hint) => [label, () => {}, { disabled: true, hint }];
+      if (!stickers.size) return off('скоро');
+      if (S.quietForced && !S.target) return off('сейчас тишина');
+      return [label, () => setTimeout(() => stickerPicker(clip), 0)];
+    }
+    function stickerPicker(anchor) {
+      const pop = el('div', 'lc-stk-grid');
+      pop.append(el('div', 'lc-pop-title', 'Стикеры'));
+      const grid = el('div', 'lc-stk-cells');
+      stickers.forEach((s) => {
+        const b = btn('lc-stk-cell', '', () => { closeMenus(); sendSticker(s); });
+        b.title = s.label;
+        b.append(stickerImg(s, ''));
+        grid.append(b);
+      });
+      pop.append(grid);
+      showPop(anchor, pop);
+      // Поле теряет фокус (на телефоне ещё и уезжает клавиатура) — строка ввода
+      // сдвигается, панель встаёт над ней заново.
+      const place = () => {
+        if (!pop.isConnected) return;
+        const r = rectOf(anchor);
+        fitPop(pop, r.top - pop.offsetHeight - 8, r.left);
+      };
+      place();
+      [60, 300, 600].forEach((ms) => setTimeout(place, ms));
+    }
+    // Уходит сразу, набранный текст остаётся в поле.
+    async function sendSticker(s) {
+      if (sending || !canWriteNow()) return;
+      if (Date.now() < S.slowUntil) { toast('Не так быстро'); return; }
+      const target = S.target;
+      let pend = null;
+      if (!target) {
+        pend = pendingNode('');
+        pend.querySelector('.lc-text').replaceWith(stickerImg(s, 'lc-sticker'));
+        feed.append(pend);
+        updateEmpty();
+        scrollBottom(false);
+      }
+      const ok = await deliver({ sticker: s.code, thread: target ? target.root.id : null, reply_to: target && target.quote ? target.quote.id : null }, pend);
+      if (ok && target) clearTarget();
     }
     function setQuestion(on) {
       // во время «Тишины» вопрос не выключается (после отправки — тоже)
@@ -1443,7 +1510,7 @@
       if (canWriteNow()) item('Ответить', () => replyTo(m));
       if (canEdit(m) && !S.me.admin) item('Изменить', () => startEdit(m));
       if (!m.th && m.tc && m.tc.c) item(S.open.has(m.id) ? 'Свернуть ответы' : 'Показать ответы', () => toggleThread(m.id));
-      item('Копировать', () => { navigator.clipboard && navigator.clipboard.writeText(m.text); toast('Скопировано'); });
+      if (!isSticker(m)) item('Копировать', () => { navigator.clipboard && navigator.clipboard.writeText(m.text); toast('Скопировано'); });
       if (S.me.team && m.q) item(m.ans ? 'Снять «есть ответ»' : '✓ Есть ответ', () => answer(m));
       if (canReward(m)) item(m.fd ? 'Забрать корм' : '🐟 Корм за ответ (+1)', () => toggleReward(m));
       if (S.me.admin) adminItems(m).forEach(([l, f, o]) => item(l, f, o));
@@ -2020,7 +2087,7 @@
       if (pend) {
         pend.remove();
         updateEmpty();
-        if (!input.value.trim()) { input.value = payload.text; autosize(); }
+        if (payload.text && !input.value.trim()) { input.value = payload.text; autosize(); }
       }
       if (res.json.error === 'slow') {
         startSlow(res.json.wait);
@@ -2063,7 +2130,7 @@
         btn('lc-link lc-link--muted', 'Удалить', () => {
           n.remove();
           updateEmpty();
-          if (!input.value.trim()) { input.value = payload.text; autosize(); saveDraft(); }
+          if (payload.text && !input.value.trim()) { input.value = payload.text; autosize(); saveDraft(); }
         }),
       );
       const stick = following();

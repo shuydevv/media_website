@@ -62,6 +62,7 @@ class SandboxController extends Controller
             'max' => config('live_chat.message_max'),
             'nameMax' => config('live_chat.name_max'),
             'emotions' => app(\App\Service\LiveChat\LiveChatRoom::class)->emotionCatalog(),
+            'stickers' => LiveChatService::stickerCatalog(),
             'emotionMax' => config('live_chat.emotion_max'),
             'emotionLevel' => config('live_chat.emotion_level'),
             'emojiNameLevel' => config('live_chat.emoji_name_level'),
@@ -99,6 +100,7 @@ class SandboxController extends Controller
                 'corm' => $corm,
                 'clips' => $this->clips(),
                 'cfg' => [
+                    'stickers' => LiveChatService::stickerCatalog(),
                     'clips' => config('live_chat.clips'),
                     'emotionSeconds' => config('live_chat.emotion_seconds'), 'emotionCooldown' => config('live_chat.emotion_cooldown'),
                     'emotionMax' => config('live_chat.emotion_max'), 'emotionLevel' => config('live_chat.emotion_level'),

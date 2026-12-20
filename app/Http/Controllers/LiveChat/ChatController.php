@@ -25,14 +25,15 @@ class ChatController extends Controller
     {
         $this->authorizeLesson($lesson);
         $data = $request->validate([
-            'text' => ['required', 'string', 'max:2000'],
+            'text' => ['required_without:sticker', 'nullable', 'string', 'max:2000'],
+            'sticker' => ['nullable', 'string', 'max:40'],
             'reply_to' => ['nullable', 'integer'],
             'thread' => ['nullable', 'integer'],
             'question' => ['nullable', 'boolean'],
         ]);
 
         try {
-            $res = $this->chat->post($lesson, $request->user(), $data['text'], $data['reply_to'] ?? null, (bool) ($data['question'] ?? false), $data['thread'] ?? null);
+            $res = $this->chat->post($lesson, $request->user(), $data['text'] ?? '', $data['reply_to'] ?? null, (bool) ($data['question'] ?? false), $data['thread'] ?? null, $data['sticker'] ?? null);
         } catch (ChatRefused $e) {
             return $e->toResponse();
         }
@@ -96,8 +97,9 @@ class ChatController extends Controller
     public function destroy(Request $request, Lesson $lesson, ChatMessage $message)
     {
         $this->authorizeLesson($lesson, $message);
-        // Админ — любое сообщение; автор — своё (итоги урока — только админ).
-        $own = (int) $message->user_id === $request->user()->id && ! $message->card && ! $request->user()->is_demo;
+        // Админ — любое сообщение; автор — своё, стикер тоже (итоги урока и ролик — только админ).
+        $plain = ! $message->card || ($message->card['type'] ?? null) === 'sticker';
+        $own = (int) $message->user_id === $request->user()->id && $plain && ! $request->user()->is_demo;
         abort_unless($request->user()->isAdmin() || $own, 403);
         $this->chat->delete($lesson, $message, $request->user());
         app(\App\Service\LiveChat\Clips\ChatClips::class)->messageDeleted($lesson, $message);

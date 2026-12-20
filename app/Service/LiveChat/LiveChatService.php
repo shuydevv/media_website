@@ -236,8 +236,17 @@ class LiveChatService
     /**
      * @throws ChatRefused
      */
-    public function post(Lesson $lesson, User $u, string $text, ?int $replyTo, bool $question, ?int $threadId = null): array
+    public function post(Lesson $lesson, User $u, string $text, ?int $replyTo, bool $question, ?int $threadId = null, ?string $sticker = null): array
     {
+        // Стикер — сообщение с карточкой; в body подпись: её показывают цитаты и
+        // бегущая строка, по ней же медленный режим видит повторы.
+        if ($sticker !== null) {
+            if (! isset($this->cfg['stickers'][$sticker])) {
+                throw new ChatRefused('sticker', 'Такого стикера нет');
+            }
+            $text = 'Стикер «'.$this->cfg['stickers'][$sticker].'»';
+            $question = false;
+        }
         $text = trim(preg_replace("/\r\n?/", "\n", $text));
         $text = preg_replace("/\n{3,}/", "\n\n", $text);
         if ($text === '') {
@@ -288,7 +297,7 @@ class LiveChatService
                 : 'Сейчас тишина — можно только задать вопрос преподавателю');
         }
 
-        $msg = $this->change($chat, function ($v) use ($lesson, $u, $team, $text, $reply, $root, $question) {
+        $msg = $this->change($chat, function ($v) use ($lesson, $u, $team, $text, $reply, $root, $question, $sticker) {
             // У исходного сообщения меняется счётчик ответов — оно тоже «изменилось».
             // Команда ответила в ветке вопроса — у вопроса сама ставится «есть ответ».
             if ($root) {
@@ -305,6 +314,7 @@ class LiveChatService
                 'author_name' => $team ? $this->teamName($u) : $this->studentName($u),
                 'author_badge' => $team ? $this->teamBadge($u) : (self::isGuest($u) ? ($u->chat_badge ?: 'Гость') : null),
                 'body' => $text,
+                'card' => $sticker !== null ? ['type' => 'sticker', 'code' => $sticker] : null,
                 'reply_to_id' => $reply?->id,
                 'thread_id' => $root?->id,
                 'is_question' => $question && ! $team && ! $root,
@@ -313,6 +323,20 @@ class LiveChatService
         });
 
         return ['message' => $msg, 'slow' => $slow];
+    }
+
+    /** Набор стикеров для браузера: code, label, img. */
+    public static function stickerCatalog(): array
+    {
+        $out = [];
+        foreach (config('live_chat.stickers') as $code => $label) {
+            $file = 'img/stickers/'.$code.'.webp';
+            if (is_file(public_path($file))) {
+                $out[] = ['code' => $code, 'label' => $label, 'img' => asset($file).'?v='.filemtime(public_path($file))];
+            }
+        }
+
+        return $out;
     }
 
     /** @throws ChatRefused */
@@ -847,6 +871,7 @@ class LiveChatService
             'nameMax' => $this->cfg['name_max'],
             'editSec' => $this->cfg['edit_seconds'],
             'emotions' => app(LiveChatRoom::class)->emotionCatalog(),
+            'stickers' => self::stickerCatalog(),
             'emotionMax' => $this->cfg['emotion_max'],
             'emotionLevel' => $this->cfg['emotion_level'],
             'emojiNameLevel' => $this->cfg['emoji_name_level'],

@@ -70,14 +70,15 @@ class GuestController extends Controller
     {
         [$lesson, $user] = $this->actor($request, $token);
         $data = $request->validate([
-            'text' => ['required', 'string', 'max:2000'],
+            'text' => ['required_without:sticker', 'nullable', 'string', 'max:2000'],
+            'sticker' => ['nullable', 'string', 'max:40'],
             'reply_to' => ['nullable', 'integer'],
             'thread' => ['nullable', 'integer'],
             'question' => ['nullable', 'boolean'],
         ]);
 
         try {
-            $res = $this->chat->post($lesson, $user, $data['text'], $data['reply_to'] ?? null, (bool) ($data['question'] ?? false), $data['thread'] ?? null);
+            $res = $this->chat->post($lesson, $user, $data['text'] ?? '', $data['reply_to'] ?? null, (bool) ($data['question'] ?? false), $data['thread'] ?? null, $data['sticker'] ?? null);
         } catch (ChatRefused $e) {
             return $e->toResponse();
         }

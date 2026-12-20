@@ -42,7 +42,8 @@ class BotBrain
             return null;
         }
         $raw = $this->ai->shortText(
-            (string) file_get_contents($path),
+            // {exam} — экзамен курса урока: ученикам ОГЭ бот не говорит про ЕГЭ.
+            str_replace('{exam}', \App\Support\Exam::label(\App\Support\Exam::ofCourse($lesson->courseSession?->course)), (string) file_get_contents($path)),
             $this->context($lesson, $target, $botId, $p['name'], self::calmMove((string) $target->body) ?? self::move($p['moves'] ?? null), $persona),
             (string) config('live_chat.bots.ai.model'),
             (int) config('live_chat.bots.ai.timeout', 25),

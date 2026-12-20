@@ -81,6 +81,27 @@ class LiveChatFlowTest extends TestCase
         $this->assertSame('Аня К.', ChatMessage::orderBy('id')->first()->author_name);
     }
 
+    public function test_sticker_is_sent_shown_and_deleted_by_author(): void
+    {
+        $post = fn (array $d) => $this->actingAs($this->student)->postJson(route('live-chat.send', $this->lesson), $d);
+        $m = $post(['sticker' => 'pon', 'question' => true])->assertOk()->json('msg');
+        $this->assertSame(['type' => 'sticker', 'code' => 'pon'], $m['card']);
+        $this->assertSame('Стикер «Пон»', $m['text']);
+        $this->assertFalse($m['q']);
+        $this->assertSame('pon', $this->feed($this->admin)['msgs'][0]['card']['code']);
+
+        $post(['sticker' => 'nope'])->assertStatus(422);
+        $post([])->assertStatus(422);
+
+        $this->actingAs($this->student)->patchJson(route('live-chat.edit', [$this->lesson, $m['id']]), ['text' => 'х'])->assertStatus(422);
+        $this->actingAs($this->student)->deleteJson(route('live-chat.delete', [$this->lesson, $m['id']]))->assertOk();
+    }
+
+    public function test_every_sticker_has_a_picture(): void
+    {
+        $this->assertCount(count(config('live_chat.stickers')), LiveChatService::stickerCatalog());
+    }
+
     public function test_reply_question_answer_and_reaction_toggle(): void
     {
         $q = $this->send($this->student, 'Почему 4?', ['question' => true])->json('msg');
