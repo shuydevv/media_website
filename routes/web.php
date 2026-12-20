@@ -605,7 +605,7 @@ Route::middleware(['auth', 'billing.current', 'throttle:120,1'])
     ->controller(\App\Http\Controllers\LiveChat\ClipController::class)
     ->group(function () {
         Route::get('/', 'index');
-        Route::post('/', 'store');
+        Route::post('/', 'store')->name('.store'); // имена разные, иначе падает route:cache
         Route::post('/toggle', 'toggle')->name('.toggle');
         Route::post('/{round}/support', 'support')->whereNumber('round')->name('.support');
         Route::post('/{round}/topup', 'topUp')->whereNumber('round')->name('.topup');
