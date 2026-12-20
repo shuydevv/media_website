@@ -134,6 +134,16 @@ Route::group(['namespace' => 'App\Http\Controllers\Admin', 'prefix' => 'admin',
             Route::patch('/{reaction}', 'UpdateController')->name('admin.chat-reactions.update');
         });
 
+        // Ролики «Тикток» для чата трансляций: файл приходит кусками (upload).
+        Route::group(['namespace' => 'ChatClip', 'prefix' => 'chat-clips'], function () {
+            Route::get('/', 'IndexController')->name('admin.chat-clips.index');
+            Route::post('/upload', 'UploadController')->name('admin.chat-clips.upload');
+            Route::patch('/category', 'RenameCategoryController')->name('admin.chat-clips.category'); // раньше /{clip}
+            Route::patch('/{clip}', 'UpdateController')->name('admin.chat-clips.update');
+            Route::post('/{clip}/retry', 'RetryController')->name('admin.chat-clips.retry');
+            Route::delete('/{clip}', 'DestroyController')->name('admin.chat-clips.destroy');
+        });
+
         Route::group(['namespace' => 'Lesson', 'prefix' => 'lessons'], function () {
             Route::get('/', 'IndexController')->name('admin.lessons.index');
             Route::get('/create', 'CreateController')->name('admin.lessons.create');
@@ -585,6 +595,21 @@ Route::middleware(['auth', 'billing.current', 'throttle:120,1'])
         Route::post('/close', 'endLesson')->name('close');
         Route::post('/bots', 'bots')->name('bots');
         Route::get('/bots/learned', 'botsLearned')->name('bots.learned');
+    });
+
+// «Тикток»: ученики скидываются кормом на ролик, у админа — управление показом.
+Route::middleware(['auth', 'billing.current', 'throttle:120,1'])
+    ->prefix('live-chat/{lesson}/clips')
+    ->whereNumber('lesson')
+    ->name('live-chat.clips')
+    ->controller(\App\Http\Controllers\LiveChat\ClipController::class)
+    ->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::post('/toggle', 'toggle')->name('.toggle');
+        Route::post('/{round}/support', 'support')->whereNumber('round')->name('.support');
+        Route::post('/{round}/topup', 'topUp')->whereNumber('round')->name('.topup');
+        Route::delete('/{round}', 'stop')->whereNumber('round')->name('.stop');
     });
 
 // Гостевая ссылка на эфир урока — без входа на сайт (LiveChat\GuestController).

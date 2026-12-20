@@ -91,6 +91,11 @@
     };
     const reactions = new Map(cfg.reactions.map((r) => [r.id, r]));
 
+    // «Тикток» — ролики за корм (live-chat-clips.js).
+    const clips = window.LiveChatClips({
+      root, cfg, S, isReplay, el, btn, api, url, toast, popRoot, popMenu, closeMenus, rectOf, ptX, ptY, poll: (n) => poll(n),
+    });
+
     // ── Разметка ───────────────────────────────────────────────────
     root.classList.add('lc', 'lc--' + cfg.mode);
     root.innerHTML = '';
@@ -183,6 +188,7 @@
         sizes.append(b);
       });
       menu.append(sizes);
+      if (clips.enabled) menu.append(el('div', 'lc-set-label', 'Тиктоки на эфире'), clips.settingsRow());
       // Приглушение видео — только ночью (тёмная тема) и только рядом с
       // плеером урока; значение хранит тема сайта (partials/theme-head).
       if (window.ptTheme && document.documentElement.classList.contains('theme-dark')
@@ -305,6 +311,14 @@
       consoleBar.append(botBtn);
     }
 
+    // «Тикток» (только админ): включить, докинуть корм, убрать, запретить на уроке.
+    let clipBtn = null;
+    if (S.me.admin && !isReplay && cfg.url.clipToggle) {
+      clipBtn = btn('lc-cbtn', '🎬 Тикток', (e) => clips.adminMenu(e.currentTarget));
+      clipBtn.title = 'Ролики за корм: включить, докинуть, убрать с экрана';
+      consoleBar.append(clipBtn);
+    }
+
     const pinBar = el('div', 'lc-pin');
     // Над лентой: опрос «Пон / Не пон» или эмоции учеников (опрос важнее).
     const strip = el('div', 'lc-strip');
@@ -360,7 +374,7 @@
     const row = el('div', 'lc-row');
     const clip = btn('lc-clip', '', (e) => clipMenu(e.currentTarget));
     clip.setAttribute('aria-label', 'Прикрепить');
-    clip.title = 'Вопрос, эмоция, стикер';
+    clip.title = 'Вопрос, эмоция, тикток, стикер';
     clip.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5 12.5 20a5.5 5.5 0 0 1-7.8-7.8l8.9-8.9a3.7 3.7 0 0 1 5.2 5.2l-8.9 8.9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2"/></svg>';
     const input = document.createElement('textarea');
     input.className = 'lc-input';
@@ -412,6 +426,7 @@
     }
     let unreadFolded = 0;
     function setFolded(on) {
+      if (on) { closeFloat(); closeMenus(); } // выбор реакций и меню живут поверх страницы — без чата повисли бы
       root.classList.toggle('is-folded', on);
       const hostEl = root.closest('.lc-host');
       if (hostEl) hostEl.classList.toggle('is-folded', on);
@@ -499,7 +514,7 @@
     }
     function url(name, m) {
       const u = cfg.url[name];
-      return m === undefined ? u : u.replace(/\/(messages|mutes|emotions|statuses)\/0(?=\/|$)/, '/$1/' + m);
+      return m === undefined ? u : u.replace(/\/(messages|mutes|emotions|statuses|clips)\/0(?=\/|$)/, '/$1/' + m);
     }
     async function api(method, u, data) {
       const res = await fetch(u, {
@@ -689,6 +704,11 @@
         main.append(q);
       }
       if (m.card && m.card.type === 'summary') main.append(summaryCard(m.card));
+      else if (clips.isClip(m)) {
+        n.classList.add('is-clip'); // у кого тиктоки выключены — скрыты (CSS .no-clips)
+        n.dataset.solo = '1';
+        main.append(clips.card(m.card));
+      }
       else main.append(textWithMentions(m.text));
       if (mentionsMe(m)) n.classList.add('is-to-me');
       main.append(renderChips(m, n));
@@ -924,7 +944,7 @@
         if (x.outerHTML === y.outerHTML) return;
         const xa = Array.from(x.children), ya = Array.from(y.children);
         if (x.classList.contains('lc-main') && xa.length === ya.length) {
-          ya.forEach((yy, j) => { if (xa[j].outerHTML !== yy.outerHTML) xa[j].replaceWith(yy); });
+          ya.forEach((yy, j) => { if (xa[j]._set && yy._card) xa[j]._set(yy._card()); else if (xa[j].outerHTML !== yy.outerHTML) xa[j].replaceWith(yy); });
         } else {
           x.replaceWith(y);
         }
@@ -943,7 +963,7 @@
           && Math.abs(Number(x.dataset.ts) - Number(prev.dataset.ts)) < 120
           && !prev.classList.contains('is-open-root');
         x.classList.toggle('is-cont', !!cont);
-        prev = x;
+        prev = x.classList.contains('is-clip') ? null : x; // карточка ролика может быть скрыта
       });
     }
 
@@ -961,14 +981,18 @@
       clearTimeout(floatTimer);
       floatTimer = null;
       document.removeEventListener('mousemove', floatCorridor);
+      document.removeEventListener('mouseover', floatCorridor);
       if (floatPicker) { floatPicker.remove(); floatPicker = null; setTimeout(release, 0); }
     }
     function floatCorridor(e) {
       if (!floatPicker || !floatPicker._heart) return;
-      const a = floatPicker._heart.getBoundingClientRect();
+      // Место сердечка — на момент открытия: без наведения на сообщение оно скрыто,
+      // его размер — ноль, и «коридор» растягивался от угла экрана.
+      const a = floatPicker._heart;
       const b = floatPicker.getBoundingClientRect();
       const pad = 12;
-      const inside = e.clientX >= Math.min(a.left, b.left) - pad && e.clientX <= Math.max(a.right, b.right) + pad
+      // над плеером (iframe) движения мыши не видно — считаем, что ушла
+      const inside = e.target.tagName !== 'IFRAME' && e.clientX >= Math.min(a.left, b.left) - pad && e.clientX <= Math.max(a.right, b.right) + pad
         && e.clientY >= Math.min(a.top, b.top) - pad && e.clientY <= Math.max(a.bottom, b.bottom) + pad;
       if (inside) { clearTimeout(floatTimer); floatTimer = null; }
       else if (!floatTimer) floatTimer = setTimeout(closeFloat, 350);
@@ -981,8 +1005,9 @@
         closeFloat();
         floatPicker = picker(n, closeFloat, false);
         floatPicker.dataset.id = n._m.id;
-        floatPicker._heart = heart;
+        floatPicker._heart = heart.getBoundingClientRect();
         document.addEventListener('mousemove', floatCorridor);
+        document.addEventListener('mouseover', floatCorridor);
         floatPicker.classList.add('is-float');
         popRoot().append(floatPicker);
         const r = heart.getBoundingClientRect();
@@ -1354,6 +1379,7 @@
       popMenu(anchor, [
         ['❓ Вопрос преподавателю', () => setQuestion(true), { disabled: inThread, hint: inThread ? 'не в ответе' : '' }],
         emotionItem(),
+        clips.clipItem(),
         ['🎨 Стикеры', () => {}, { disabled: true, hint: 'скоро' }],
       ], true);
     }
@@ -2595,6 +2621,7 @@
       if (S.open.has(m.id)) syncThread(m.id);
       regroup(feed);
       // строка свёрнутого чата — всегда последнее сообщение ленты
+      if (clips.skip(m)) return;
       if (isNew && m.id >= Number(tickerText.dataset.last || 0)) {
         tickerText.dataset.last = m.id;
         if (silent) tickerText.textContent = m.n + ': ' + m.text; else { tick(m); floatMsg(m); }
@@ -2787,6 +2814,7 @@
       if (data.room) { S.room = data.room; applyRoom(); }
       if ('emo' in data) S.emo = data.emo || [];
       if ('poll' in data) S.poll = data.poll;
+      if (data.clips) clips.apply(data.clips); else if (data.me) clips.updateCards();
       if ('emo' in data || 'poll' in data) { renderStrip(); renderConsole(); }
       S.v = data.v;
       if (stateChanged) { applyState(); rerenderAll(); }
@@ -2832,6 +2860,7 @@
         S.replayShift = data.shift || 0;
         replayMsgs = data.msgs;
         replayRoom = { emos: data.emos || [], polls: data.polls || [], res: data.pollResultSec || 15 };
+        clips.setRecords(data.clips);
         renderReplay(true);
       } catch (e) {
         empty.textContent = 'Не удалось загрузить чат';
@@ -2884,7 +2913,7 @@
         const m = replayView(visible[i], limit);
         S.msgs.set(m.id, m);
         feed.append(renderMsg(m, 'feed'));
-        if (fresh) floatMsg(m);
+        if (fresh && !clips.skip(m)) floatMsg(m);
       }
       shown = visible.length;
       // свёрнутый чат — в строке последнее прозвучавшее сообщение, как на эфире
@@ -2895,6 +2924,7 @@
       updateEmpty();
       if (stick && S.view === 'chat') scrollBottom(false);
       replayStrip();
+      clips.replayTick();
     }
     function seekVideo(t) {
       if (S.player && S.player.seekTo) {
@@ -3391,6 +3421,7 @@
       const active = S.poll && S.poll.active && left(S.poll.ends);
       pollBtn.textContent = active ? '⏹ Закрыть · ' + mmss(left(S.poll.ends)) : POLL_IDLE;
       pollBtn.classList.toggle('is-on', !!active);
+      if (clipBtn) clipBtn.classList.toggle('is-on', clips.active());
     }
 
     // Перерыв — плашкой с отсчётом; тишина — ученикам можно только вопросы.

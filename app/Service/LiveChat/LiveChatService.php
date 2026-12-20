@@ -204,6 +204,7 @@ class LiveChatService
             'emotion' => ! $team && ! $guest && $level >= $this->cfg['emotion_level'],
             'emotionAt' => $emotionAt && $emotionAt->isFuture() ? $emotionAt->timestamp : null,
             'emojiName' => $level >= $this->cfg['emoji_name_level'],
+            'corm' => $team || $guest ? 0 : (int) $u->fish_corm_balance, // хватит ли на ролик
             'muted' => $mute ? ['until' => $mute->until?->timestamp, 'lesson' => $mute->lesson_id !== null] : null,
             'write' => ChatState::canWrite($state) && ! $mute && ! $u->is_demo,
         ];
@@ -746,16 +747,19 @@ class LiveChatService
         $givers = $fd->isEmpty() ? collect() : User::whereIn('id', $fd->pluck('given_by')->unique())->get(['id', 'avatar'])->keyBy('id');
         // Итоги урока: личная строка — своя у каждого ученика.
         $personal = null;
-        if (! self::isTeam($viewer) && ! self::isGuest($viewer) && $live->whereNotNull('card')->isNotEmpty()) {
+        if (! self::isTeam($viewer) && ! self::isGuest($viewer) && $live->contains(fn ($m) => ! empty($m->card['me']))) {
             $personal = app(LiveChatSummary::class)->personal((int) $live->first()->lesson_id, $viewer);
         }
+
+        // «Тикток»: карточка сбора — по его текущему состоянию.
+        $clips = app(Clips\ChatClips::class)->cards($live->filter(fn ($m) => ($m->card['type'] ?? null) === 'clip')->pluck('id')->all(), $viewer);
 
         // Статусы учеников (плашка у имени) — действующие на этом уроке.
         $st = $live->isEmpty() ? [] : app(LiveChatStatuses::class)->forUsers((int) $live->first()->lesson_id, $live->pluck('user_id')->unique()->values()->all());
 
         $isAdmin = $viewer->isAdmin();
 
-        return $msgs->map(function (ChatMessage $m) use ($users, $replies, $rx, $tr, $ra, $tc, $isAdmin, $fd, $givers, $personal, $st) {
+        return $msgs->map(function (ChatMessage $m) use ($users, $replies, $rx, $tr, $ra, $tc, $isAdmin, $fd, $givers, $personal, $st, $clips) {
             if ($m->deleted_at) {
                 return ['id' => $m->id, 'v' => (int) $m->version, 'del' => true];
             }
@@ -795,7 +799,11 @@ class LiveChatService
             if ($r = $fd->get($m->id)) {
                 $out['fd'] = ['c' => (int) $r->corm, 'by' => $r->giver_name, 'uid' => (int) $r->given_by, 'av' => $givers->get($r->given_by)?->avatar_url];
             }
-            if ($m->card) {
+            if (($m->card['type'] ?? null) === 'clip') {
+                if (isset($clips[$m->id])) {
+                    $out['card'] = $clips[$m->id];
+                }
+            } elseif ($m->card) {
                 $out['card'] = $m->card;
                 if (! empty($m->card['me']) && $personal) {
                     $out['card']['mine'] = $personal;
@@ -842,6 +850,7 @@ class LiveChatService
             'emotionMax' => $this->cfg['emotion_max'],
             'emotionLevel' => $this->cfg['emotion_level'],
             'emojiNameLevel' => $this->cfg['emoji_name_level'],
+            'clips' => ['goal' => $this->cfg['clips']['goal'], 'per' => $this->cfg['clips']['per_student'], 'show' => $this->cfg['clips']['show_seconds']],
             'url' => [
                 'feed' => route('live-chat.feed', $id).'?k='.$k,
                 'older' => route('live-chat.older', $id).'?k='.$k,
@@ -867,6 +876,11 @@ class LiveChatService
                 'pollClose' => route('live-chat.poll.close', $id),
                 'break' => route('live-chat.break', $id),
                 'quiet' => route('live-chat.quiet', $id),
+                'clips' => self::isGuest($u) ? null : route('live-chat.clips', $id),
+                'clipSupport' => self::isGuest($u) ? null : route('live-chat.clips.support', [$id, 0]),
+                'clipTopUp' => $u->isAdmin() ? route('live-chat.clips.topup', [$id, 0]) : null,
+                'clipStop' => $u->isAdmin() ? route('live-chat.clips.stop', [$id, 0]) : null,
+                'clipToggle' => $u->isAdmin() ? route('live-chat.clips.toggle', $id) : null,
                 'close' => $u->isAdmin() ? route('live-chat.close', $id) : null,
                 'reward' => self::isTeam($u) ? route('live-chat.reward', [$id, 0]) : null,
                 'summary' => $u->isAdmin() ? route('live-chat.summary', $id) : null,

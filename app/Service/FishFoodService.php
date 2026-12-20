@@ -163,6 +163,26 @@ class FishFoodService
         });
     }
 
+    /** Взнос на ролик в чате трансляции (ChatClips). false — корма не хватает, ничего не списано. */
+    public function spendOnClip(User $user, int $corm): bool
+    {
+        return $this->withLockedUser($user, function (User $locked) use ($corm) {
+            if ((int) $locked->fish_corm_balance < $corm) {
+                return false;
+            }
+            $locked->fish_corm_balance = (int) $locked->fish_corm_balance - $corm;
+            $locked->save();
+
+            return true;
+        });
+    }
+
+    /** Сбор на ролик не удался — вернуть взнос. Один раз — по chat_clip_pledges.refunded_at. */
+    public function refundClip(User $user, int $corm): void
+    {
+        $this->awardChatAnswer($user, $corm);
+    }
+
     /**
      * Корм за верный ответ в чате трансляции (LiveChatRewards). One-shot
      * гарантирует уникальный chat_rewards.message_id; забрали награду —

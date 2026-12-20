@@ -32,6 +32,7 @@
             ['Уроки', route('admin.lessons.index'), 'admin.lessons.*'],
             ['Пульт эфира', route('live-chat.console'), 'live-chat.console*'],
             ['Реакции чата', route('admin.chat-reactions.index'), 'admin.chat-reactions.*'],
+            ['Тиктоки чата', route('admin.chat-clips.index'), 'admin.chat-clips.*'],
             ['Домашки', route('admin.homeworks.index'), 'admin.homeworks.*'],
             ['Банк заданий', route('admin.tasks.index'), 'admin.tasks.*'],
             ['Термины', route('admin.terms.photos.index'), 'admin.terms.*'],

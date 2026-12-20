@@ -138,7 +138,8 @@
     if (V.admin && !u.team && u.real) out.real = u.real;
     if (rewards.has(m.id)) out.fd = rewards.get(m.id);
     if (!u.team && statuses.has(m.uid)) out.st = statuses.get(m.uid);
-    if (m.card) {
+    if (m.card && m.card.type === 'clip') out.card = clipCard(m.card.round);
+    else if (m.card) {
       out.card = Object.assign({}, m.card);
       if (m.card.me && !V.team) out.card.mine = personal();
       delete out.card.me;
@@ -223,7 +224,7 @@
     const lvl = levelOf(V.id);
     const at = lastEmo.get(V.id);
     return { id: V.id, name: users.get(V.id).n, badge: V.b, team: V.team, admin: V.admin, demo: false, guest: false,
-      level: lvl, emotion: !V.team && lvl >= SC.emotionLevel, emojiName: V.team || lvl >= SC.emojiNameLevel,
+      corm: V.team ? 0 : corm, level: lvl, emotion: !V.team && lvl >= SC.emotionLevel, emojiName: V.team || lvl >= SC.emojiNameLevel,
       emotionAt: at && at + SC.emotionCooldown > now() ? at + SC.emotionCooldown : null,
       muted: mu ? { until: mu.until, lesson: mu.lesson } : null, write: !mu };
   }
@@ -253,6 +254,7 @@
       room: { breakUntil: room.breakUntil > now() ? room.breakUntil : null, quietUntil: quietNow() ? room.quietUntil : null },
       emo: activeEmo().map(emoOut),
       poll: lastOut && (lastOut.active || lastOut.hideAt > now()) ? lastOut : null,
+      clips: clipSnapshot(),
     };
   }
 
@@ -280,6 +282,7 @@
 
   function handle(method, path, q, data) {
     let m;
+    if (path === 'feed') clipTick();
     if (path === 'feed') return json(feed(Number(q.get('v') || 0)));
     if (path === 'older') {
       const before = Number(q.get('before'));
@@ -453,8 +456,142 @@
       return json({ ok: true });
     }
     if (path === 'stats') return json(stats());
+    if (path === 'clips') {
+      if (method === 'GET') return json({ cats: clipCats().map((t) => { const l = C.clips.filter((c) => c.cat === t); return { t, n: l.length, posters: l.map((c) => c.poster).slice(0, 3) }; }) });
+      const err = startClip(V.id, data.cat, V.admin ? 'show' : 'ask');
+      return err ? json(err, 422) : json({ ok: true });
+    }
+    if (path === 'clips/toggle') {
+      if (!V.admin) return json({ error: 'forbidden' }, 403);
+      clipsOff = !!data.off;
+      if (clipsOff) stopClip(clipNow());
+      ver++;
+      return json({ ok: true });
+    }
+    mm = path.match(/^clips\/(\d+)(?:\/(support|topup))?$/);
+    if (mm) {
+      const r = clipRounds.find((i) => i.id === Number(mm[1]));
+      if (mm[2] !== 'support' && !V.admin) return json({ error: 'forbidden' }, 403);
+      const err = mm[2] === 'support' ? pledge(r, V.id) : mm[2] === 'topup' ? pledge(r, V.id, r && r.goal - clipSum(r)) : stopClip(r);
+      return err ? json(err, 422) : json({ ok: true });
+    }
     return json({ error: 'unknown' }, 404);
   }
+
+  // ── «Тикток» — те же правила, что на сервере (Clips\ChatClips); паузы между
+  // роликами короче, чтобы не ждать 10 минут при проверке ──
+  const CC = Object.assign({}, SC.clips, { cooldown: 60, fail_cooldown: 10 });
+  let corm = C.corm || 0;
+  let clipsOff = false;
+  let clipId = 1;
+  const clipRounds = []; // {id, clip, uid, goal, s, until, paused, start, end, sup: [{uid, n, c, team}], msg}
+  const clipCats = () => Array.from(new Set((C.clips || []).map((c) => c.cat)));
+  // случайный из категории: сначала ещё не показанные, потом любой, кроме последнего
+  function clipPick(cat) {
+    const all = (C.clips || []).filter((c) => c.cat === cat);
+    const shown = clipRounds.filter((r) => r.s === 'shown').map((r) => r.clip.id);
+    const fresh = all.filter((c) => shown.indexOf(c.id) === -1);
+    const rest = fresh.length ? fresh : all.filter((c) => c.id !== shown[shown.length - 1]);
+    return pick(rest.length ? rest : all);
+  }
+  const clipSum = (r) => r.sup.reduce((a, p) => a + p.c, 0);
+  const clipShowing = (r) => r.s === 'shown' && r.end > now();
+  const clipNow = () => clipRounds.find((r) => r.s === 'collecting' || clipShowing(r)) || null;
+  const clipBlocked = () => quietNow() || pollActive(polls[polls.length - 1]);
+  function clipOut(r) {
+    const show = clipShowing(r);
+    return { id: r.id, mid: r.msg, s: r.s === 'shown' && !show ? 'done' : r.s, cat: r.clip.cat, clip: r.clip, goal: r.goal, c: clipSum(r),
+      names: Array.from(new Set(r.sup.map((p) => p.n))), back: r.back, paused: !!r.paused,
+      left: r.s === 'collecting' ? Math.max(0, r.until - (r.paused || now())) : 0, pos: show ? now() - r.start : null, dur: CC.show_seconds };
+  }
+  function clipCard(id) {
+    const r = clipRounds.find((i) => i.id === id);
+    return Object.assign({ type: 'clip', mine: r.sup.filter((p) => p.uid === V.id && !p.team).reduce((a, p) => a + p.c, 0) }, clipOut(r));
+  }
+  function clipWait() {
+    const last = clipRounds[clipRounds.length - 1];
+    return last && last.end && !clipNow() ? Math.max(0, last.end + (last.s === 'shown' ? CC.cooldown : CC.fail_cooldown) - now()) : 0;
+  }
+  function clipSnapshot() {
+    const r = clipNow();
+    return { off: clipsOff, wait: clipWait(), round: r ? clipOut(r) : null };
+  }
+  function clipTouch(r) { const m = msgs.get(r.msg); if (m && !m.del) touch(m); else ver++; }
+  function clipEnd(r, s) {
+    r.s = s; r.end = now(); r.paused = null;
+    clipRefund(r);
+    clipTouch(r);
+  }
+  function clipRefund(r) {
+    r.back = r.sup.some((p) => !p.team);
+    corm += r.sup.filter((p) => p.uid === V.id && !p.team).reduce((a, p) => a + p.c, 0);
+  }
+  function clipTick() {
+    const r = clipRounds.find((i) => i.s === 'collecting');
+    if (!r) return;
+    if (STATE.s === 'closed') clipEnd(r, 'failed');
+    else if (clipBlocked()) { if (!r.paused) { r.paused = now(); clipTouch(r); } }
+    else if (r.paused) { r.until += now() - r.paused; r.paused = null; clipTouch(r); }
+    else if (r.until <= now()) clipEnd(r, 'failed');
+  }
+  function clipStart(r) { r.s = 'shown'; r.paused = null; r.start = now() + CC.lead_seconds; r.end = r.start + CC.show_seconds; }
+  function pledge(r, uid, team) {
+    if (!r || r.s !== 'collecting') return { error: 'gone', message: 'Сбор уже закончился' };
+    if (!team) {
+      if (clipBlocked()) return { error: 'paused', message: 'Сбор на паузе' };
+      if (r.sup.filter((p) => p.uid === uid).length >= CC.per_student) return { error: 'limit', message: 'От одного ученика — не больше ' + CC.per_student + ' корма' };
+      if (uid === V.id) { if (corm < 1) return { error: 'corm', message: 'Не хватает корма' }; corm--; }
+    }
+    r.sup.push({ uid, n: users.get(uid).n, c: team || 1, team: !!team });
+    if (clipSum(r) >= r.goal) clipStart(r);
+    clipTouch(r);
+    return null;
+  }
+  function stopClip(r) {
+    if (r && r.s === 'collecting') clipEnd(r, 'cancelled');
+    else if (r && clipShowing(r)) {
+      if (now() < r.start + CC.refund_show_seconds) clipRefund(r);
+      r.end = now();
+      clipTouch(r);
+    } else return { error: 'gone', message: 'Уже закончилось' };
+    return null;
+  }
+  // kind: ask — сбор, show — сразу на экран, fail — сбор, который не наберут
+  function startClip(uid, cat, kind) {
+    const clip = clipPick(cat);
+    if (!clip) return { error: 'clip', message: 'В этой категории пока нет роликов' };
+    if (clipNow()) return { error: 'busy', message: 'Уже собираем или показываем другой ролик' };
+    if (kind !== 'show' && uid === V.id) {
+      if (clipsOff) return { error: 'off', message: 'На этом уроке ролики выключены' };
+      if (clipBlocked()) return { error: 'paused', message: quietNow() ? 'Недоступно во время тишины' : 'Сначала закончится опрос' };
+      if (clipWait()) return { error: 'cooldown', message: 'Следующий ролик — чуть позже' };
+      if (corm < 1) return { error: 'corm', message: 'Не хватает корма' };
+    }
+    const r = { id: clipId++, clip, uid, goal: kind === 'show' ? 0 : CC.goal, s: 'collecting', sup: [],
+      until: now() + (kind === 'fail' ? 45 : CC.collect_seconds), paused: null, start: null, end: null, back: false };
+    const m = add(uid, (kind === 'show' ? 'Включаю: ' : 'Предлагаю включить: ') + clip.cat, { clip: true });
+    if (!m) return { error: 'muted', message: 'Вы не можете писать в этом чате' };
+    r.msg = m.id;
+    m.card = { type: 'clip', round: r.id };
+    clipRounds.push(r);
+    if (kind === 'show') { clipStart(r); touch(m); return null; }
+    pledge(r, uid);
+    const want = kind === 'fail' ? 6 : CC.goal;
+    for (let i = 0; i < want - 1; i++) {
+      later(rnd(3, kind === 'fail' ? 25 : 45), () => { const w = pick(free().filter((o) => o !== uid)); if (w && r.s === 'collecting') pledge(r, w); });
+    }
+    // кто-то попал на паузу (тишина, опрос) или вы забрали чужое место — добираем
+    const more = setInterval(() => {
+      if (r.s !== 'collecting') { clearInterval(more); return; }
+      if (kind !== 'fail' && now() > r.until - CC.collect_seconds + 50) { const w = pick(free()); if (w) pledge(r, w); }
+    }, 4000);
+    return null;
+  }
+  window.lcSandboxClip = (kind) => {
+    stopClip(clipNow());
+    const cat = pick(clipCats());
+    if (cat) startClip(kind === 'show' ? TEACHER_BOT : pick(free()), cat, kind);
+  };
 
   // ── Эмоции, опросы, итоги — те же правила, что на сервере (LiveChatRoom) ──
   function proposeEmotion(uid, code) {
@@ -657,6 +794,7 @@
     [92, 105, null, { emo: 'slow' }], [128, 103, null, { emo: 'brain' }], [205, 101, null, { emo: 'based' }],
     [268, 105, null, { emo: 'vibe_up' }], [334, 107, null, { emo: 'break' }], [372, 110, null, { emo: 'lol' }],
     // «преподаватель» (когда вы смотрите как ученик)
+    [68, 108, null, { clip: 'ask' }],
     [150, T, null, { act: 'poll' }], [240, T, null, { act: 'quiet' }], [325, T, null, { act: 'break' }],
   ].sort((a, b) => a[0] - b[0]);
   const ambient = [
@@ -679,6 +817,7 @@
       const [, who, text, o] = script[step++];
       const opts = o || {};
       if (who === T && viewerIsTeacher) continue; // преподаватель здесь — вы
+      if (opts.clip) { if (!clipNow() && C.clips && C.clips.length) startClip(who, pick(clipCats()), opts.clip); continue; }
       if (opts.emo) { proposeEmotion(who, opts.emo); continue; }
       if (opts.act === 'poll') { startPoll(); continue; }
       if (opts.act === 'quiet') { room.quietUntil = now() + 60; ver++; add(T, 'Минуту тишины — решаем задание. Вопросы можно', {}); continue; }

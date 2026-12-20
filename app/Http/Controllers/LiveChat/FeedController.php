@@ -27,6 +27,12 @@ class FeedController extends Controller
         if ($request->query('p')) {
             app(LiveChatRoom::class)->touch($lesson, $user);
         }
+        // Сбор корма на ролик: срок, пауза — до ленты, чтобы она отдала уже новое.
+        try {
+            app(\App\Service\LiveChat\Clips\ChatClips::class)->tick($lesson);
+        } catch (\Throwable $e) {
+            report($e);
+        }
         // Ход ботов чата, если запущены (отдельного процесса нет — см. ChatBots).
         // Сбой бота не должен ломать ленту зрителю.
         try {

@@ -53,6 +53,7 @@ class LiveChatRoom
             ],
             'emo' => $this->activeEmotions($lesson, $viewer),
             'poll' => $this->currentPoll($lesson, $viewer),
+            'clips' => app(Clips\ChatClips::class)->snapshot($lesson, $chat),
         ];
     }
 
@@ -159,7 +160,8 @@ class LiveChatRoom
                 ];
             })->values()->all();
 
-        return ['emos' => $emos, 'polls' => $polls, 'pollResultSec' => (int) $this->cfg['poll_result_seconds']];
+        return ['emos' => $emos, 'polls' => $polls, 'pollResultSec' => (int) $this->cfg['poll_result_seconds'],
+            'clips' => app(Clips\ChatClips::class)->replay($lesson, $clock)];
     }
 
     // ── Эмоции ────────────────────────────────────────────────────────

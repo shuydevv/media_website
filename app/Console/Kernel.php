@@ -38,6 +38,8 @@ class Kernel extends ConsoleKernel
         // Без withoutOverlapping: его мьютекс в файловом кэше, а команда как
         // раз страхует от сбоев кэша; от двойной досылки — свой claim в БД.
         $schedule->command('telegram:resend-unforwarded')->everyMinute();
+        // Корм за незакрытый сбор на ролик, если чат уже никто не открывает.
+        $schedule->command('live-chat:settle-clips')->everyMinute();
         $schedule->command('avito:check')->dailyAt('10:00');
     }
 }

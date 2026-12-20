@@ -100,6 +100,7 @@ class ChatController extends Controller
         $own = (int) $message->user_id === $request->user()->id && ! $message->card && ! $request->user()->is_demo;
         abort_unless($request->user()->isAdmin() || $own, 403);
         $this->chat->delete($lesson, $message, $request->user());
+        app(\App\Service\LiveChat\Clips\ChatClips::class)->messageDeleted($lesson, $message);
 
         return response()->json(['ok' => true]);
     }

@@ -6,6 +6,7 @@
     <link rel="stylesheet" href="{{ asset('css/live-chat.css') }}?v={{ filemtime(public_path('css/live-chat.css')) }}">
   @endpush
   @push('page-scripts')
+    <script src="{{ asset('js/live-chat-clips.js') }}?v={{ filemtime(public_path('js/live-chat-clips.js')) }}" defer></script>
     <script src="{{ asset('js/live-chat.js') }}?v={{ filemtime(public_path('js/live-chat.js')) }}" defer></script>
   @endpush
 @endonce

@@ -1133,3 +1133,67 @@ html.lc-landscape .lc-layout .lc-rav .lc-av--xs { flex-basis: 14px; width: 14px;
 .lc-fmsg.is-team { background: rgb(var(--d-blue-100, 219 234 254) / .7); }
 html.lc-landscape .lc-fmsg { font-size: 12px; padding: 5px 9px; }
 .lc-floats > .lc-gift.is-docked { position: relative; inset: auto; order: -1; max-width: 100%; pointer-events: auto; }
+
+/* ── «Тикток»: ролики за корм (live-chat-clips.js) ── */
+.lc.no-clips .lc-msg.is-clip { display: none; }
+.lc-tt { display: flex; gap: 10px; max-width: 320px; margin-top: 4px; padding: 8px; border-radius: 14px; background: rgb(var(--d-surface, 255 255 255)); box-shadow: inset 0 0 0 1px rgb(var(--d-blue-200, 191 219 254)); color: rgb(var(--d-gray-900, 24 24 27)); }
+.lc-tt [hidden] { display: none !important; }
+.lc-tt-poster { flex: 0 0 48px; height: 85px; border-radius: 8px; overflow: hidden; background: rgb(var(--d-gray-200, 228 228 231)); }
+.lc-tt-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Идёт сбор — постер во всю высоту карточки; ширина — по пропорциям ролика, но не шире
+   110px: у горизонтального видна середина, иначе тексту не хватит места */
+.lc-tt[data-s="collecting"] .lc-tt-poster, .lc-tt[data-s="soon"] .lc-tt-poster { flex-basis: clamp(56px, calc(121px * var(--r, .5625)), 110px); height: auto; min-height: 121px; align-self: stretch; position: relative; }
+.lc-tt[data-s="collecting"] .lc-tt-poster img, .lc-tt[data-s="soon"] .lc-tt-poster img { position: absolute; inset: 0; }
+.lc-tt-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; justify-content: center; }
+.lc-tt-title { font-size: 14px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
+.lc-tt-bar { height: 6px; border-radius: 99px; overflow: hidden; background: rgb(var(--d-blue-100, 219 234 254)); }
+.lc-tt-bar i { display: block; height: 100%; border-radius: 99px; background: var(--lc-blue); transition: width .35s ease; }
+.lc-tt-line, .lc-tt-mine { font-size: 12px; line-height: 1.35; color: var(--lc-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.lc-tt-act { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; }
+.lc-tt .lc-btn, .lc-cliplib .lc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 32px; padding: 4px 10px; font-size: 13px; }
+.lc-tt .lc-btn:disabled, .lc-cliplib .lc-btn:disabled { opacity: .5; cursor: default; }
+.lc-tt-price { font-variant-numeric: tabular-nums; opacity: .9; }
+.lc-tt-corm { width: 16px; height: 16px; object-fit: contain; }
+.lc-cliplib-lead .lc-tt-corm { display: inline-block; vertical-align: -3px; }
+
+.lc-set-check { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px; font-size: 14px; color: rgb(var(--d-gray-900, 24 24 27)); cursor: pointer; }
+/* Переключатель как на iPhone — обычный checkbox с классом lc-switch */
+.lc input.lc-switch, .lc-menu input.lc-switch { -webkit-appearance: none; appearance: none; flex: 0 0 auto; position: relative; width: 44px; height: 26px; margin: 0; padding: 0; border: 0; border-radius: 99px; background: rgb(var(--d-gray-300, 212 212 216)); box-shadow: none; cursor: pointer; transition: background-color .2s ease; }
+.lc input.lc-switch:checked, .lc-menu input.lc-switch:checked { background: var(--lc-blue); }
+.lc-switch::before { content: ''; position: absolute; left: 2px; top: 2px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); transition: transform .2s ease; } /* theme:keep — бегунок белый в обеих темах */
+.lc-switch:checked::before { transform: translateX(18px); }
+.lc-switch:focus-visible { outline: 2px solid var(--lc-blue); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .lc-switch, .lc-switch::before { transition: none; } }
+
+/* Библиотека */
+.lc-modal-box.lc-cliplib { width: min(520px, 100%); }
+.lc-cliplib-lead { font-size: 13px; line-height: 1.4; color: rgb(var(--d-gray-600, 82 82 91)); }
+.lc-cliplib-why { padding: 7px 10px; border-radius: 10px; font-size: 13px; background: rgb(var(--d-blue-50, 239 246 255)); color: rgb(var(--d-blue-900, 30 58 138)); font-variant-numeric: tabular-nums; }
+.lc-cliplib [hidden] { display: none; }
+.lc-cliplib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+.lc-cliplib-item { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.lc-cliplib-pic { display: flex; gap: 2px; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: rgb(var(--d-gray-200, 228 228 231)); }
+.lc-cliplib-pic img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; }
+.lc-cliplib-name { flex: 1; font-size: 14px; font-weight: 500; line-height: 1.3; color: rgb(var(--d-gray-900, 24 24 27)); overflow-wrap: anywhere; }
+.lc-cliplib-n { margin-top: -5px; font-size: 12px; color: var(--lc-muted); }
+
+/* Ролик на экране: поверх видео слева; на вертикальном телефоне — в углу чата */
+.lc-clipbox { position: absolute; left: 14px; bottom: 64px; z-index: 6; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; height: calc(52% * var(--k, 1)); aspect-ratio: var(--r, .5625); border-radius: 12px; overflow: hidden; background: #000; box-shadow: 0 4px 24px rgba(0, 0, 0, .14); animation: lc-clip-in .25s ease-out; } /* theme:keep — подложка видео */
+.lc-clipbox.is-drag { cursor: grabbing; box-shadow: 0 8px 36px rgba(0, 0, 0, .2); }
+.lc-clipbox.is-out { opacity: 0; transition: opacity .25s ease; pointer-events: none; }
+.lc-clipbox video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lc-clipbox button { font: inherit; border: 0; cursor: pointer; color: #fff; background: rgba(0, 0, 0, .5); }
+.lc-clipbox [hidden] { display: none !important; }
+.lc-clipbox-x { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 50%; font-size: 12px !important; }
+.lc-clipbox-x::after { content: ''; position: absolute; inset: -8px; }
+.lc-clipbox-tap { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; padding: 0 0 0 3px; border-radius: 50%; }
+.lc-clipbox-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(255, 255, 255, .3); }
+.lc-clipbox-bar i { display: block; height: 100%; background: #fff; transform-origin: 0 50%; transition: transform .25s linear; }
+.lc-layout:fullscreen .lc-clipbox, html.lc-landscape .lc-layout .lc-clipbox { left: 16px; top: 50%; bottom: auto; margin-top: calc(min(56vh, 480px) * var(--k, 1) / -2); height: calc(min(56vh, 480px) * var(--k, 1)); }
+html.lc-landscape .lc-layout .lc-clipbox { left: 10px; top: 54px; height: calc((100% - 100px) * var(--k, 1)); margin-top: 0; }
+@media (max-width: 767px) { .lc-host { position: relative; } }
+.lc-clipbox.is-chat { left: auto; right: 8px; top: 52px; bottom: auto; width: calc(104px / var(--k, 1)); height: auto; z-index: 6; }
+/* полоска «Перерыв · вернёмся через…» — не закрывать отсчёт */
+.lc-host:has(.lc-banner.is-room:not([hidden])) .lc-clipbox.is-chat { top: 92px; }
+@keyframes lc-clip-in { from { opacity: 0; transform: scale(.92); } }
+@media (prefers-reduced-motion: reduce) { .lc-clipbox { animation: none; } }

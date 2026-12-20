@@ -34,6 +34,10 @@
     <button type="button" data-speed="2">×2</button>
     <button type="button" data-speed="4">×4</button>
     <a href="{{ request()->fullUrl() }}" class="ml-2">Начать заново</a>
+    <span class="ml-2">Тикток:</span>
+    <button type="button" onclick="window.lcSandboxClip && window.lcSandboxClip('show')">показать сейчас</button>
+    <button type="button" onclick="window.lcSandboxClip && window.lcSandboxClip('ask')">ученик предлагает</button>
+    <button type="button" onclick="window.lcSandboxClip && window.lcSandboxClip('fail')">не наберут</button>
     @if ($asStudent)
     {{-- Как ученик видит награды: уведомления рисует live-chat.js (gift). --}}
     <span class="ml-2">Показать:</span>
