@@ -259,6 +259,19 @@ class ChatClipsTest extends TestCase
         }
     }
 
+    public function test_import_adds_prepared_clips_once(): void
+    {
+        Storage::fake('public');
+        $this->artisan('live-chat:import-clips')->assertSuccessful();
+        $this->artisan('live-chat:import-clips')->assertSuccessful();
+        $clips = ChatClip::where('id', '!=', $this->clip->id)->get();
+        $this->assertCount(42, $clips);
+        $this->assertCount(6, $clips->groupBy('category'));
+        foreach ($clips as $c) {
+            Storage::disk('public')->assertExists([$c->file_path, $c->poster_path]);
+        }
+    }
+
     public function test_admin_renames_category(): void
     {
         $this->actingAs($this->student('Аня', 0))->patch(route('admin.chat-clips.category'), ['from' => 'Ковры', 'to' => 'Чистка ковров']);
