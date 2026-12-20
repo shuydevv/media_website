@@ -1166,7 +1166,8 @@ html.lc-landscape .lc-fmsg { font-size: 12px; padding: 5px 9px; }
 @media (prefers-reduced-motion: reduce) { .lc-switch, .lc-switch::before { transition: none; } }
 
 /* Библиотека */
-.lc-modal-box.lc-cliplib { width: min(520px, 100%); }
+/* Высота — по окну, в котором открыто (полный экран, повёрнутый телефон), а не по 100vh страницы */
+.lc-modal-box.lc-cliplib { width: min(520px, 100%); max-height: 100%; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .lc-cliplib-lead { font-size: 13px; line-height: 1.4; color: rgb(var(--d-gray-600, 82 82 91)); }
 .lc-cliplib-why { padding: 7px 10px; border-radius: 10px; font-size: 13px; background: rgb(var(--d-blue-50, 239 246 255)); color: rgb(var(--d-blue-900, 30 58 138)); font-variant-numeric: tabular-nums; }
 .lc-cliplib [hidden] { display: none; }
@@ -1175,7 +1176,9 @@ html.lc-landscape .lc-fmsg { font-size: 12px; padding: 5px 9px; }
 .lc-cliplib-pic { display: flex; gap: 2px; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: rgb(var(--d-gray-200, 228 228 231)); }
 .lc-cliplib-pic img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; }
 .lc-cliplib-name { flex: 1; font-size: 14px; font-weight: 500; line-height: 1.3; color: rgb(var(--d-gray-900, 24 24 27)); overflow-wrap: anywhere; }
-.lc-cliplib-n { margin-top: -5px; font-size: 12px; color: var(--lc-muted); }
+/* Полный экран (телефон): плитки уже и ниже — окно выбора целиком влезает в экран */
+html.lc-fs .lc-cliplib-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+html.lc-fs .lc-cliplib-pic { aspect-ratio: 1; }
 
 /* Ролик на экране: поверх видео слева; на вертикальном телефоне — в углу чата */
 .lc-clipbox { position: absolute; left: 14px; bottom: 64px; z-index: 6; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; height: calc(52% * var(--k, 1)); aspect-ratio: var(--r, .5625); border-radius: 12px; overflow: hidden; background: #000; box-shadow: 0 4px 24px rgba(0, 0, 0, .14); animation: lc-clip-in .25s ease-out; } /* theme:keep — подложка видео */

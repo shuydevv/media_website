@@ -403,7 +403,6 @@ window.LiveChatClips = function (x) {
     const grid = el('div', 'lc-cliplib-grid');
     const buttons = [];
 
-    const plural = (n) => n + (n % 10 === 1 && n % 100 !== 11 ? ' ролик' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? ' ролика' : ' роликов');
     cats.forEach((c) => {
       const t = el('div', 'lc-cliplib-item');
       const pic = el('div', 'lc-cliplib-pic');
@@ -417,7 +416,7 @@ window.LiveChatClips = function (x) {
       };
       const b = S.me.admin ? btn('lc-btn lc-btn--sm', 'Включить', go) : priceBtn('lc-btn lc-btn--sm', 'Отправить', go);
       buttons.push(b);
-      t.append(pic, el('div', 'lc-cliplib-name', c.t), el('div', 'lc-cliplib-n', plural(c.n)), b);
+      t.append(pic, el('div', 'lc-cliplib-name', c.t), b);
       grid.append(t);
     });
     if (!cats.length) grid.append(el('div', 'lc-empty', 'Роликов пока нет'));
