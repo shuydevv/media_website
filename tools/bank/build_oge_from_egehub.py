@@ -263,6 +263,8 @@ def main():
     OUT_JSON.write_text(json.dumps({
         'source': 'ege-hub.ru, ОГЭ обществознание, выгрузка 02.12.2026',
         'exam': 'oge',
+        # Станция «Задания ОГЭ» (TaskSubject::OGE).
+        'subject': 'oge',
         'max_by_number': {str(n): m for n, m in MAX.items()},
         'tasks': rows,
     }, ensure_ascii=False, indent=1), encoding='utf-8')

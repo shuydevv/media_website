@@ -1,6 +1,7 @@
 {
  "source": "ege-hub.ru, ОГЭ обществознание, выгрузка 02.12.2026",
  "exam": "oge",
+ "subject": "oge",
  "max_by_number": {
   "1": 2,
   "2": 1,
