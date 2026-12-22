@@ -1181,21 +1181,25 @@ html.lc-fs .lc-cliplib-grid { grid-template-columns: repeat(auto-fill, minmax(96
 html.lc-fs .lc-cliplib-pic { aspect-ratio: 1; }
 
 /* Ролик на экране: поверх видео слева; на вертикальном телефоне — в углу чата */
-.lc-clipbox { position: absolute; left: 14px; bottom: 64px; z-index: 6; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; height: calc(52% * var(--k, 1)); aspect-ratio: var(--r, .5625); border-radius: 12px; overflow: hidden; background: #000; box-shadow: 0 4px 24px rgba(0, 0, 0, .14); animation: lc-clip-in .25s ease-out; } /* theme:keep — подложка видео */
+.lc-clipbox { position: absolute; left: 14px; bottom: 64px; z-index: 6; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; height: calc(52% * var(--k, 1) * var(--s, 1)); aspect-ratio: var(--r, .5625); border-radius: 12px; overflow: hidden; background: #000; box-shadow: 0 4px 24px rgba(0, 0, 0, .14); animation: lc-clip-in .25s ease-out; } /* theme:keep — подложка видео */
 .lc-clipbox.is-drag { cursor: grabbing; box-shadow: 0 8px 36px rgba(0, 0, 0, .2); }
 .lc-clipbox.is-out { opacity: 0; transition: opacity .25s ease; pointer-events: none; }
 .lc-clipbox video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .lc-clipbox button { font: inherit; border: 0; cursor: pointer; color: #fff; background: rgba(0, 0, 0, .5); }
 .lc-clipbox [hidden] { display: none !important; }
+.lc-clipbox-rs { position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; cursor: nwse-resize; opacity: 0; transition: opacity .15s ease; } /* уголок: потянуть мышью — размер */
+.lc-clipbox-rs::before { content: ''; position: absolute; right: 5px; bottom: 9px; width: 9px; height: 9px; border-right: 2px solid #fff; border-bottom: 2px solid #fff; border-radius: 0 0 3px 0; filter: drop-shadow(0 0 2px rgba(0, 0, 0, .6)); }
+.lc-clipbox:hover .lc-clipbox-rs, .lc-clipbox.is-size .lc-clipbox-rs { opacity: 1; }
+@media (hover: none) { .lc-clipbox-rs { display: none; } } /* на телефоне — двумя пальцами */
 .lc-clipbox-x { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 50%; font-size: 12px !important; }
 .lc-clipbox-x::after { content: ''; position: absolute; inset: -8px; }
 .lc-clipbox-tap { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; padding: 0 0 0 3px; border-radius: 50%; }
 .lc-clipbox-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(255, 255, 255, .3); }
 .lc-clipbox-bar i { display: block; height: 100%; background: #fff; transform-origin: 0 50%; transition: transform .25s linear; }
-.lc-layout:fullscreen .lc-clipbox, html.lc-landscape .lc-layout .lc-clipbox { left: 16px; top: 50%; bottom: auto; margin-top: calc(min(56vh, 480px) * var(--k, 1) / -2); height: calc(min(56vh, 480px) * var(--k, 1)); }
-html.lc-landscape .lc-layout .lc-clipbox { left: 10px; top: 54px; height: calc((100% - 100px) * var(--k, 1)); margin-top: 0; }
+.lc-layout:fullscreen .lc-clipbox, html.lc-landscape .lc-layout .lc-clipbox { left: 16px; top: 50%; bottom: auto; margin-top: calc(min(56vh, 480px) * var(--k, 1) * var(--s, 1) / -2); height: calc(min(56vh, 480px) * var(--k, 1) * var(--s, 1)); }
+html.lc-landscape .lc-layout .lc-clipbox { left: 10px; top: 54px; height: calc((100% - 100px) * var(--k, 1) * var(--s, 1)); margin-top: 0; }
 @media (max-width: 767px) { .lc-host { position: relative; } }
-.lc-clipbox.is-chat { left: auto; right: 8px; top: 52px; bottom: auto; width: calc(104px / var(--k, 1)); height: auto; z-index: 6; }
+.lc-clipbox.is-chat { left: auto; right: 8px; top: 52px; bottom: auto; width: calc(104px / var(--k, 1) * var(--s, 1)); height: auto; z-index: 6; }
 /* полоска «Перерыв · вернёмся через…» — не закрывать отсчёт */
 .lc-host:has(.lc-banner.is-room:not([hidden])) .lc-clipbox.is-chat { top: 92px; }
 @keyframes lc-clip-in { from { opacity: 0; transform: scale(.92); } }

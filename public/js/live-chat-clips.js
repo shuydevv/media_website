@@ -206,9 +206,24 @@ window.LiveChatClips = function (x) {
     const css = { left: Math.round(a.dx + spot[0] * a.w) + 'px', top: Math.round(a.dy + spot[1] * a.h) + 'px', right: 'auto', bottom: 'auto', margin: '0' };
     Object.keys(css).forEach((k) => { if (node.style[k] !== css[k]) node.style[k] = css[k]; });
   }
+  // Размер — множитель --s к обычному, тоже для каждого вида отдельно.
+  let sizes = {};
+  try { sizes = JSON.parse(localStorage.getItem('lc-clip-size')) || {}; } catch (e) { /* нет — нет */ }
+  const S_MIN = 0.5, S_MAX = 4;
+  const scaleNow = () => parseFloat(node.style.getPropertyValue('--s')) || 1;
+  // Ставит размер; больше свободного места ролик не вырастет.
+  function applyScale(s) {
+    s = Math.max(S_MIN, Math.min(S_MAX, Number(s) || 1));
+    const v = String(Math.round(s * 1000) / 1000);
+    if (node.style.getPropertyValue('--s') !== v) node.style.setProperty('--s', v);
+    const a = x.rectOf(box);
+    const fit = Math.min((a.width - PAD * 2) / node.offsetWidth, (a.height - PAD * 2) / node.offsetHeight);
+    if (fit < 1) node.style.setProperty('--s', String(Math.max(S_MIN, Math.round(s * fit * 1000 - 1) / 1000)));
+  }
   function settle(html) {
     if (drag) return;
     mode = node.parentNode === host ? 'phone' : html.contains('lc-landscape') ? 'land' : html.contains('lc-fs') ? 'full' : 'page';
+    applyScale(sizes[mode] || 1);
     const s = spots[mode];
     if (Array.isArray(s) && s.length === 2 && s.every((n) => n >= 0 && n <= 1)) moveTo(s);
     else if (node.style.left) ['left', 'top', 'right', 'bottom', 'margin'].forEach((k) => { node.style[k] = ''; });
@@ -216,31 +231,72 @@ window.LiveChatClips = function (x) {
   // Сменился вид или размер окна — сразу на своё место, не дожидаясь очередного
   // такта. Слушаем window: класс полного экрана live-chat.js ставит раньше, на document.
   ['resize', 'fullscreenchange', 'webkitfullscreenchange'].forEach((t) => window.addEventListener(t, () => { if (node) place(); }));
-  function draggable(n) {
+  // Двигать — одним пальцем или мышью; размер — двумя пальцами (второй можно
+  // поставить и рядом с роликом) или мышью за правый нижний уголок.
+  function draggable(n, corner) {
     const unit = (v) => Math.max(0, Math.min(1, v));
-    n.addEventListener('pointerdown', (e) => {
-      if (drag || (e.button && e.pointerType === 'mouse') || e.target.closest('button')) return;
+    const pts = new Map(); // нажатые пальцы: id → [x, y]
+    const off = new AbortController();
+    n._off = () => off.abort();
+    const at = (e) => [x.ptX(e), x.ptY(e)];
+    const gap = () => { const [p, q] = [...pts.values()]; return Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; };
+    // Ставит ролик левым верхним углом в (l, t) от угла области, не выходя за неё.
+    const put = (l, t) => { const a = area(); drag.spot = [unit(l / a.w), unit(t / a.h)]; moveTo(drag.spot); };
+    const grab = (e) => { pts.set(e.pointerId, at(e)); try { n.setPointerCapture(e.pointerId); } catch (err) { /* палец уже убрали */ } };
+    function pinch() {
       const a = area();
-      drag = { id: e.pointerId, x: x.ptX(e), y: x.ptY(e), l: n.offsetLeft - a.dx, t: n.offsetTop - a.dy, spot: null };
-      try { n.setPointerCapture(e.pointerId); } catch (err) { /* палец уже убрали */ }
-    });
-    n.addEventListener('pointermove', (e) => {
-      if (!drag || e.pointerId !== drag.id || n !== node) return;
-      const dx = x.ptX(e) - drag.x, dy = x.ptY(e) - drag.y;
-      if (!drag.spot && Math.hypot(dx, dy) < 5) return; // просто нажатие
-      const a = area();
-      drag.spot = [unit((drag.l + dx) / a.w), unit((drag.t + dy) / a.h)];
+      drag = { kind: 'pinch', d: gap(), s: scaleNow(), cx: n.offsetLeft - a.dx + n.offsetWidth / 2, cy: n.offsetTop - a.dy + n.offsetHeight / 2, spot: null };
       n.classList.add('is-drag');
-      moveTo(drag.spot);
+    }
+    n.addEventListener('pointerdown', (e) => {
+      if ((e.button && e.pointerType === 'mouse') || e.target.closest('button')) return;
+      if (drag && drag.kind !== 'move') return;
+      grab(e);
+      const [px, py] = at(e);
+      const a = area();
+      if (corner.contains(e.target) && pts.size === 1) {
+        drag = { kind: 'size', x: px, y: py, w: n.offsetWidth, h: n.offsetHeight, s: scaleNow(), l: n.offsetLeft - a.dx, t: n.offsetTop - a.dy, spot: null };
+        n.classList.add('is-size');
+      } else if (pts.size === 2) pinch();
+      else if (pts.size === 1) drag = { kind: 'move', x: px, y: py, l: n.offsetLeft - a.dx, t: n.offsetTop - a.dy, spot: null };
+    });
+    // Второй палец мимо маленького ролика — тоже щипок.
+    window.addEventListener('pointerdown', (e) => {
+      if (n !== node || e.pointerType !== 'touch' || !drag || drag.kind !== 'move' || pts.size !== 1 || n.contains(e.target)) return;
+      grab(e);
+      pinch();
+    }, { capture: true, signal: off.signal });
+    n.addEventListener('pointermove', (e) => {
+      if (!drag || !pts.has(e.pointerId) || n !== node) return;
+      pts.set(e.pointerId, at(e));
+      const [px, py] = at(e);
+      if (drag.kind === 'move') {
+        const dx = px - drag.x, dy = py - drag.y;
+        if (!drag.spot && Math.hypot(dx, dy) < 5) return; // просто нажатие
+        n.classList.add('is-drag');
+        put(drag.l + dx, drag.t + dy);
+      } else if (drag.kind === 'size') {
+        const f = Math.max((drag.w + px - drag.x) / drag.w, (drag.h + py - drag.y) / drag.h);
+        applyScale(drag.s * f);
+        put(drag.l, drag.t); // левый верхний угол стоит на месте
+      } else if (pts.size === 2) {
+        applyScale(drag.s * gap() / drag.d);
+        put(drag.cx - n.offsetWidth / 2, drag.cy - n.offsetHeight / 2); // растёт от середины
+      }
     });
     const end = (e) => {
-      if (!drag || e.pointerId !== drag.id) return;
+      if (!pts.delete(e.pointerId) || !drag) return;
+      if (drag.kind === 'move' && pts.size) return; // палец, который не двигал
       if (drag.spot) {
         spots[mode] = drag.spot.map((v) => Math.round(v * 1000) / 1000);
         try { localStorage.setItem('lc-clip-pos', JSON.stringify(spots)); } catch (err) { /* приватный режим */ }
+        if (drag.kind !== 'move') {
+          sizes[mode] = scaleNow();
+          try { localStorage.setItem('lc-clip-size', JSON.stringify(sizes)); } catch (err) { /* приватный режим */ }
+        }
       }
-      drag = null;
-      n.classList.remove('is-drag');
+      drag = null; // после щипка оставшийся палец ролик не тащит
+      n.classList.remove('is-drag', 'is-size');
     };
     n.addEventListener('pointerup', end);
     n.addEventListener('pointercancel', end);
@@ -280,9 +336,11 @@ window.LiveChatClips = function (x) {
     tapBtn = btn('lc-clipbox-tap', '▶', () => play());
     tapBtn.setAttribute('aria-label', 'Включить ролик');
     tapBtn.hidden = true;
-    node.append(video, tapBtn, bar, close);
-    node.title = 'Можно двигать';
-    draggable(node);
+    const corner = el('div', 'lc-clipbox-rs');
+    corner.title = 'Потяните, чтобы изменить размер';
+    node.append(video, tapBtn, bar, corner, close);
+    node.title = 'Можно двигать и менять размер';
+    draggable(node, corner);
     place();
     const mine = video;
     preload(clip, 0);
@@ -296,6 +354,7 @@ window.LiveChatClips = function (x) {
   function unmount() {
     if (!node) return;
     const n = node;
+    if (n._off) n._off();
     drag = null;
     video.pause();
     node = null;
