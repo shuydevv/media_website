@@ -35,10 +35,12 @@
   .gym [hidden] { display: none !important; }
 
   .gym-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  @if($library)
   .gym-library { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 12px 16px; border-radius: 16px; background: rgb(var(--d-surface, 255 255 255)); box-shadow: 0 4px 18px rgba(37,99,235,.10); color: inherit; text-decoration: none; font-size: 16px; }
   .gym-library b { font-weight: 600; }
   .gym-library i { flex: 1; font-style: normal; font-size: 14px; color: var(--gym-muted); }
   .gym-library:hover { background: rgb(var(--d-indigo-50, 234 243 251)); }
+  @endif
   .gym-title { margin: 0; font-size: 26px; font-weight: 600; line-height: 1.15; }
   .gym-chips { display: flex; gap: 8px; flex-wrap: wrap; }
   .gym-chip { display: inline-flex; align-items: center; gap: 8px; background: rgb(var(--d-surface, 255 255 255)); border-radius: 999px; padding: 6px 14px 6px 8px; font-size: 14px; box-shadow: 0 2px 10px rgba(37,99,235,.08); }

@@ -959,7 +959,7 @@
 
     var head = el('div', { class: 'egr-result' });
     var tag = s.kind === 'mistakes' ? el('div', { class: 'egr-tag', text: 'Повтор ошибок' })
-      : boot.book ? el('div', { class: 'egr-tag', text: 'Финал: ' + boot.book.title }) : null;
+      : boot.book ? el('div', { class: 'egr-tag', text: boot.book.tag }) : null;
     if (tag) head.appendChild(tag);
     if (hud.root) hud.root.style.display = 'none';
     var sharkImg = el('img', { src: boot.mascot + '-' + (good ? 'happy' : 'sad') + '.webp', alt: '' });
@@ -985,8 +985,7 @@
       for (var f = 0; f < s.corm; f++) plus.appendChild(el('img', { src: boot.foodIcon, alt: f === 0 ? 'корма' : '' }));
       head.appendChild(plus);
     }
-    if (boot.book) s.corm_note = s.passed ? 'Финал сдан — корешок книги золотой'
-      : 'Для золотого корешка нужно ' + boot.book.pass + '% баллов. Финал можно пройти ещё раз';
+    if (boot.book) s.corm_note = s.passed ? boot.book.passed : boot.book.failed;
     var note = s.corm_note ? el('div', { class: 'egr-corm-note', text: s.corm_note }) : null;
     if (note) head.appendChild(note);
     stage.appendChild(head);
@@ -1037,8 +1036,8 @@
     var startFields = (boot.numbers || []).map(function (n) { return ['numbers[]', n]; })
       .concat((boot.blocks || []).map(function (b) { return ['blocks[]', b]; }));
     if (boot.book) {
-      if (!s.passed) actions.appendChild(form(boot.book.finalUrl, [], 'Пройти ещё раз'));
-      actions.appendChild(el('a', { class: 'eg-btn' + (s.passed ? '' : ' eg-btn-ghost'), href: boot.book.url, text: 'К книге' }));
+      if (!s.passed) actions.appendChild(form(boot.book.finalUrl, [], boot.book.again));
+      actions.appendChild(el('a', { class: 'eg-btn' + (s.passed ? '' : ' eg-btn-ghost'), href: boot.book.url, text: boot.book.back }));
     } else {
       if (s.kind === 'regular' && s.mistakes.length) actions.appendChild(form(boot.mistakesUrl, [], T.retry_mistakes));
       actions.appendChild(form(boot.startUrl, startFields, T.new_round, s.kind === 'regular' && s.mistakes.length ? 'eg-btn-ghost' : ''));

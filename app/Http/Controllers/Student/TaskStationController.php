@@ -110,11 +110,16 @@ class TaskStationController extends Controller
                 'indexUrl' => $this->to('index'),
                 'hallUrl' => route('student.trainers.index', ['hall' => TaskSubject::get($this->subject, 'hall')]),
                 'kind' => $taskRound->kind,
+                // Тексты финала книги — только в раунде книги: в скрипте
+                // обычного раунда о библиотеке ни слова (её может не быть, FEATURE_LIBRARY).
                 'book' => $book ? [
-                    'title' => $book->title,
                     'url' => route('student.library.book', $book),
                     'finalUrl' => route('student.library.final', $book),
-                    'pass' => (int) config('library.final.pass'),
+                    'tag' => 'Финал: '.$book->title,
+                    'passed' => 'Финал сдан — корешок книги золотой',
+                    'failed' => 'Для золотого корешка нужно '.(int) config('library.final.pass').'% баллов. Финал можно пройти ещё раз',
+                    'again' => 'Пройти ещё раз',
+                    'back' => 'К книге',
                 ] : null,
                 'numbers' => $taskRound->numbers,
                 'blocks' => $taskRound->blocks,

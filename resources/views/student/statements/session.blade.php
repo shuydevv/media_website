@@ -109,7 +109,7 @@
   var position = boot.position;
   var total = boot.total;
 
-  // Карточка, персонаж, разбор и клавиши — общие с библиотекой.
+  {{-- Карточка, персонаж, разбор и клавиши — общие с библиотекой (public/js/statement-card.js). --}}
   var S = window.PTStatementCard, gs = S.gs, el = S.el, setKeys = S.setKeys;
 
   /* ---------- прогресс ---------- */
