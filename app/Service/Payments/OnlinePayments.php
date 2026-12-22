@@ -1,0 +1,375 @@
+<?php
+
+namespace App\Service\Payments;
+
+use App\Jobs\Payments\AnnounceOnlinePayment;
+use App\Models\Course;
+use App\Models\CourseUser;
+use App\Models\OnlinePayment;
+use App\Models\User;
+use App\Service\BillingService;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+
+/**
+ * Онлайн-оплата обучения через ЮKassa — для ученика (кабинет) и родителя
+ * (страница по ссылке, без входа).
+ *
+ * Что оплачивается («предложение», offers()): тариф ученика (цена, которую
+ * ввёл админ; несколько курсов — пакет, одна оплата продлевает все) или
+ * курс без тарифа — по цене курса со скидкой промокода (как раньше считал
+ * BillingService::priceForEnrollment()). Сумма всегда пересчитывается на
+ * сервере — из формы приходит только ключ предложения.
+ *
+ * Путь платежа: start() → ЮKassa (страница оплаты) → возврат на
+ * /pay/return/<uuid> и webhook → refresh()/handleNotification() → apply().
+ * Статус всегда берётся запросом в API, а не из webhook-а (его тело можно
+ * подделать). apply() продлевает доступ один раз: блокировка строки
+ * online_payments + applied_at.
+ */
+class OnlinePayments
+{
+    /** Курсы, которые можно продлить: замороженный — только если он в тарифе. */
+    private const PAYABLE_STATUSES = ['active', 'suspended'];
+
+    public function __construct(
+        private YooKassaClient $api,
+        private BillingService $billing,
+    ) {
+    }
+
+    public static function enabled(): bool
+    {
+        return (bool) config('yookassa.enabled');
+    }
+
+    /**
+     * Что ученику (или его родителю) можно оплатить сейчас.
+     *
+     * @return Collection<int, array{key: string, tariff_id: ?int, amountCents: int, isPackage: bool,
+     *     rows: Collection<int, array{course: Course, pivot: CourseUser, dueAt: ?Carbon, newDueAt: Carbon, pastDue: bool}>}>
+     */
+    public function offers(User $user): Collection
+    {
+        $pivots = CourseUser::query()
+            ->where('user_id', $user->id)
+            ->whereIn('status', self::PAYABLE_STATUSES)
+            ->with(['course', 'tariff', 'promoCode'])
+            ->get()
+            ->filter(fn (CourseUser $p) => $p->course !== null);
+
+        $offers = collect();
+
+        foreach ($pivots->whereNotNull('tariff_id')->groupBy('tariff_id') as $tariffId => $group) {
+            $tariff = $group->first()->tariff;
+            if (! $tariff || $tariff->amount_cents < 100) {
+                continue;
+            }
+            $offers->push($this->offer('t'.$tariffId, (int) $tariffId, $tariff->amount_cents, $group));
+        }
+
+        foreach ($pivots->whereNull('tariff_id') as $pivot) {
+            // Без тарифа: замороженный курс и бессрочный доступ (без регулярной
+            // оплаты и без даты окончания) — оплачивать нечего.
+            if ($pivot->status !== 'active') {
+                continue;
+            }
+            if ($pivot->billing_interval_days === null && $pivot->expires_at === null) {
+                continue;
+            }
+            $amount = $this->billing->priceForEnrollment($user, $pivot->course);
+            if ($amount < 100) {
+                continue;
+            }
+            $offers->push($this->offer('c'.$pivot->course_id, null, $amount, collect([$pivot])));
+        }
+
+        // Сначала то, что уже просрочено или ближе к сроку.
+        return $offers
+            ->sortBy(fn ($o) => $o['rows']->min(fn ($r) => $r['dueAt']?->timestamp ?? PHP_INT_MAX))
+            ->values();
+    }
+
+    private function offer(string $key, ?int $tariffId, int $amountCents, Collection $pivots): array
+    {
+        $rows = $pivots
+            ->sortBy(fn (CourseUser $p) => $p->course->title)
+            ->values()
+            ->map(function (CourseUser $p) {
+                $dueAt = $p->billing_interval_days !== null ? $p->next_payment_due_at : $p->expires_at;
+
+                return [
+                    'course' => $p->course,
+                    'pivot' => $p,
+                    'dueAt' => $dueAt,
+                    'newDueAt' => $this->billing->nextDueAfterPayment($p, now(), $p->billing_interval_days ?? 30),
+                    'pastDue' => $dueAt !== null && $dueAt->lte(now()),
+                ];
+            });
+
+        return [
+            'key' => $key,
+            'tariff_id' => $tariffId,
+            'amountCents' => $amountCents,
+            'isPackage' => $rows->count() > 1,
+            'rows' => $rows,
+        ];
+    }
+
+    /**
+     * Создаёт платёж в ЮKassa и возвращает его с confirmation_url — туда
+     * отправляем плательщика.
+     *
+     * @throws \DomainException понятное плательщику сообщение
+     */
+    public function start(User $user, string $offerKey, string $payer): OnlinePayment
+    {
+        if (! self::enabled()) {
+            throw new \DomainException('Онлайн-оплата пока не подключена.');
+        }
+
+        $offer = $this->offers($user)->firstWhere('key', $offerKey);
+        if (! $offer) {
+            throw new \DomainException('Эта оплата больше недоступна — обновите страницу.');
+        }
+
+        $courseIds = $offer['rows']->map(fn ($r) => $r['course']->id)->values()->all();
+
+        // Двойное нажатие: тот же счёт, созданный только что и ещё не
+        // оплаченный, — отдаём его, а не заводим второй платёж.
+        $recent = OnlinePayment::where('user_id', $user->id)
+            ->where('status', OnlinePayment::STATUS_PENDING)
+            ->where('amount_cents', $offer['amountCents'])
+            ->where('payer', $payer)
+            ->where('created_at', '>=', now()->subMinutes(10))
+            ->whereNotNull('confirmation_url')
+            ->latest('id')
+            ->get()
+            ->first(fn (OnlinePayment $p) => $p->course_ids == $courseIds);
+        if ($recent) {
+            return $recent;
+        }
+
+        $payment = OnlinePayment::create([
+            'uuid' => (string) Str::uuid(),
+            'user_id' => $user->id,
+            'tariff_id' => $offer['tariff_id'],
+            'course_ids' => $courseIds,
+            'amount_cents' => $offer['amountCents'],
+            'currency' => 'RUB',
+            'payer' => $payer,
+            'provider' => 'yookassa',
+            'idempotence_key' => (string) Str::uuid(),
+            'status' => OnlinePayment::STATUS_NEW,
+        ]);
+
+        try {
+            $object = $this->api->createPayment($this->paymentBody($payment, $user, $offer), $payment->idempotence_key);
+        } catch (YooKassaException $e) {
+            Log::warning('ЮKassa: платёж не создан', ['online_payment' => $payment->id, 'error' => $e->getMessage()]);
+            $payment->update(['status' => OnlinePayment::STATUS_ERROR, 'cancel_reason' => 'create_failed']);
+
+            throw new \DomainException('Не получилось открыть оплату. Попробуйте ещё раз через минуту.');
+        }
+
+        $payment->update([
+            'provider_payment_id' => $object['id'] ?? null,
+            'status' => OnlinePayment::STATUS_PENDING,
+            'confirmation_url' => $object['confirmation']['confirmation_url'] ?? null,
+            'is_test' => (bool) ($object['test'] ?? false),
+        ]);
+
+        if (! $payment->confirmation_url) {
+            $payment->update(['status' => OnlinePayment::STATUS_ERROR, 'cancel_reason' => 'no_confirmation_url']);
+
+            throw new \DomainException('Не получилось открыть оплату. Попробуйте ещё раз через минуту.');
+        }
+
+        return $payment;
+    }
+
+    private function paymentBody(OnlinePayment $payment, User $user, array $offer): array
+    {
+        $titles = $offer['rows']->map(fn ($r) => $r['course']->title)->implode(', ');
+        $description = Str::limit('Обучение: '.$titles.' — '.self::studentName($user), 125, '…');
+        $amount = ['value' => number_format($payment->amount_cents / 100, 2, '.', ''), 'currency' => 'RUB'];
+
+        $body = [
+            'amount' => $amount,
+            'capture' => true,
+            'confirmation' => [
+                'type' => 'redirect',
+                'return_url' => route('pay.return', $payment->uuid),
+            ],
+            'description' => $description,
+            'metadata' => [
+                'online_payment_id' => (string) $payment->id,
+                'user_id' => (string) $user->id,
+            ],
+        ];
+
+        // Чеки от ЮKassa (54-ФЗ) — только для ИП/ООО; самозанятому выключено
+        // (config/yookassa.php), чек выбивается в «Мой налог» вручную.
+        if (config('yookassa.receipt.enabled') && filled($user->email)) {
+            $body['receipt'] = [
+                'customer' => ['email' => $user->email],
+                'items' => [[
+                    'description' => Str::limit('Обучение: '.$titles, 125, '…'),
+                    'quantity' => '1.00',
+                    'amount' => $amount,
+                    'vat_code' => (int) config('yookassa.receipt.vat_code', 1),
+                    'payment_mode' => 'full_prepayment',
+                    'payment_subject' => 'service',
+                ]],
+            ];
+        }
+
+        return $body;
+    }
+
+    /**
+     * Перепроверяет платёж в API (возврат со страницы оплаты, опрос по
+     * расписанию). Ошибка связи — не беда: проверим в следующий раз.
+     */
+    public function refresh(OnlinePayment $payment): OnlinePayment
+    {
+        if (! $payment->provider_payment_id || $payment->applied_at || $payment->isFinal()) {
+            return $payment;
+        }
+
+        try {
+            $object = $this->api->getPayment($payment->provider_payment_id);
+        } catch (YooKassaException $e) {
+            Log::info('ЮKassa: проверка платежа не удалась', ['online_payment' => $payment->id, 'error' => $e->getMessage()]);
+
+            return $payment;
+        }
+
+        return $this->applyObject($payment, $object);
+    }
+
+    /**
+     * Webhook: тело говорит только «посмотри платёж такой-то» — сам статус
+     * запрашиваем в API.
+     */
+    public function handleNotification(array $body): void
+    {
+        $id = $body['object']['id'] ?? null;
+        $event = (string) ($body['event'] ?? '');
+        if (! is_string($id) || ! str_starts_with($event, 'payment.')) {
+            return;
+        }
+
+        $payment = OnlinePayment::where('provider_payment_id', $id)->first();
+        if (! $payment) {
+            Log::warning('ЮKassa: уведомление о незнакомом платеже', ['id' => $id, 'event' => $event]);
+
+            return;
+        }
+
+        // Ошибка API здесь пробрасывается: ответ не 200 — ЮKassa повторит
+        // уведомление, а опрос по расписанию всё равно подхватит.
+        $this->applyObject($payment, $this->api->getPayment($id));
+    }
+
+    private function applyObject(OnlinePayment $payment, array $object): OnlinePayment
+    {
+        $status = (string) ($object['status'] ?? '');
+        $payment->checked_at = now();
+
+        if (($object['id'] ?? null) !== $payment->provider_payment_id) {
+            Log::error('ЮKassa: ответ не о том платеже', ['online_payment' => $payment->id]);
+            $payment->save();
+
+            return $payment;
+        }
+
+        if ($status === 'succeeded' && ! empty($object['paid'])) {
+            $value = (string) ($object['amount']['value'] ?? '');
+            $cents = (int) round(((float) $value) * 100);
+            if ($cents !== $payment->amount_cents || ($object['amount']['currency'] ?? '') !== $payment->currency) {
+                // Сумма не наша — доступ не продлеваем, разбирается админ.
+                Log::error('ЮKassa: сумма оплаты не совпала', ['online_payment' => $payment->id, 'amount' => $object['amount'] ?? null]);
+                $payment->status = OnlinePayment::STATUS_ERROR;
+                $payment->cancel_reason = 'amount_mismatch';
+                $payment->save();
+
+                return $payment;
+            }
+
+            $paidAt = isset($object['captured_at']) ? Carbon::parse($object['captured_at'])->setTimezone(config('app.timezone')) : now();
+
+            return $this->apply($payment, $paidAt);
+        }
+
+        if ($status === 'canceled') {
+            $payment->status = OnlinePayment::STATUS_CANCELED;
+            $payment->cancel_reason = Str::limit((string) ($object['cancellation_details']['reason'] ?? ''), 60, '');
+        }
+
+        $payment->save();
+
+        return $payment;
+    }
+
+    /** Продлевает доступ ровно один раз. */
+    public function apply(OnlinePayment $payment, Carbon $paidAt): OnlinePayment
+    {
+        $applied = DB::transaction(function () use ($payment, $paidAt) {
+            /** @var OnlinePayment $locked */
+            $locked = OnlinePayment::whereKey($payment->id)->lockForUpdate()->first();
+            if ($locked->applied_at) {
+                return false;
+            }
+
+            $user = $locked->user;
+            $courses = Course::whereIn('id', $locked->course_ids)->get()->keyBy('id');
+            $payerLabel = $locked->payer === OnlinePayment::PAYER_PARENT ? 'родитель' : 'ученик';
+
+            $paymentIds = [];
+            $first = null;
+            foreach ($locked->course_ids as $courseId) {
+                $course = $courses->get($courseId);
+                if (! $course) {
+                    continue;
+                }
+                // Пакет: вся сумма — на первый курс, остальные за 0 ₽ (как
+                // пакетная оплата в CRM), чтобы суммы в отчётах не двоились.
+                $amount = $first === null ? $locked->amount_cents : 0;
+                $record = $this->billing->recordPayment($user, $course, $amount, 'yookassa', [
+                    'paid_at' => $paidAt,
+                    'note' => $first === null
+                        ? 'ЮKassa, платил '.$payerLabel.($locked->is_test ? ' (тест)' : '')
+                        : 'ЮKassa: пакет — оплата записана на «'.$first->title.'»',
+                ]);
+                $first ??= $course;
+                $paymentIds[] = $record->id;
+            }
+
+            $locked->forceFill([
+                'status' => OnlinePayment::STATUS_SUCCEEDED,
+                'paid_at' => $paidAt,
+                'applied_at' => now(),
+                'checked_at' => now(),
+                'payment_ids' => $paymentIds,
+            ])->save();
+
+            return true;
+        });
+
+        $payment->refresh();
+        if ($applied) {
+            AnnounceOnlinePayment::dispatch($payment->id)->onQueue(config('telegram_funnel.queue'));
+        }
+
+        return $payment;
+    }
+
+    public static function studentName(User $user): string
+    {
+        return trim(($user->first_name ?? '').' '.($user->last_name ?? '')) ?: ($user->name ?: 'ученик #'.$user->id);
+    }
+}

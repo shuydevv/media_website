@@ -65,3 +65,10 @@ Route::post('/kinescope/webhook/{secret}', \App\Http\Controllers\LiveChat\Kinesc
 Route::post('/inbound-lead', [\App\Http\Controllers\InboundLeadController::class, 'store'])
     ->middleware('throttle:10,1')
     ->name('inbound-lead.store');
+
+// HTTP-уведомления ЮKassa (App\Http\Controllers\Payments\YooKassaWebhookController):
+// подписи нет — проверка IP + статус всегда перезапрашивается в API.
+Route::post('/yookassa/webhook', \App\Http\Controllers\Payments\YooKassaWebhookController::class)
+    ->middleware('feature:payments')
+    ->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class.':api')
+    ->name('yookassa.webhook');

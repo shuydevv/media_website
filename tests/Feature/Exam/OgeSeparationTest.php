@@ -68,11 +68,96 @@ class OgeSeparationTest extends TestCase
         $this->assertFalse($access->allows($this->studentOf($this->oge)));
     }
 
-    public function test_gym_sends_oge_only_student_to_dashboard(): void
+    public function test_oge_student_trains_in_the_oge_hall_only(): void
     {
-        $this->actingAs($this->studentOf($this->oge))
-            ->get(route('student.trainers.index'))
-            ->assertRedirect(route('student.dashboard'));
+        $this->importOgeStatements();
+        $oge = $this->studentOf($this->oge);
+
+        $halls = $this->actingAs($oge)->get(route('student.trainers.index'))->assertOk()->viewData('halls');
+        $this->assertSame(['oge_social'], array_keys($halls));
+        $this->assertFalse($halls['oge_social']['locked']);
+        $this->get(route('student.statements.index'))->assertForbidden();
+
+        $ege = $this->studentOf($this->ege);
+        $this->actingAs($ege)->get(route('student.oge-statements.index'))->assertForbidden();
+        $halls = $this->get(route('student.trainers.index'))->assertOk()->viewData('halls');
+        $this->assertArrayNotHasKey('oge_social', $halls);
+    }
+
+    public function test_oge_statement_round(): void
+    {
+        $this->importOgeStatements();
+        $student = $this->studentOf($this->oge);
+
+        $this->actingAs($student)->post(route('student.oge-statements.start'), ['blocks' => ['law']])->assertRedirect();
+        $session = \App\Models\StatementSession::where('user_id', $student->id)->firstOrFail();
+        $this->assertSame('oge', $session->subject);
+        $html = $this->get(route('student.oge-statements.session', $session))->assertOk()->getContent();
+        $this->assertStringNotContainsString('ЕГЭ', strip_tags($html));
+
+        foreach ($session->items as $position => $item) {
+            $true = \App\Models\Statement::find($item['id'])->is_true;
+            $last = $this->postJson(route('student.oge-statements.session.answer', $session),
+                ['position' => $position, 'answer' => $true ? 'true' : 'false'])->assertOk()->json();
+        }
+        $this->assertTrue($last['finished']);
+        $this->assertSame(3, $last['summary']['corm']);
+    }
+
+    public function test_student_of_both_exams_sees_only_ege_trainers(): void
+    {
+        $this->importOgeStatements();
+        $both = $this->studentOf($this->ege);
+        $course = Course::create(['title' => 'ОГЭ 2', 'description' => 'Тест', 'price_cents' => 1, 'category_id' => $this->oge->id]);
+        app(EnrollmentService::class)->enrollUser($both, $course, ['source' => 'manual']);
+        $both = $both->fresh();
+
+        $this->assertSame([Exam::EGE], Exam::trainerExams($both));
+        $halls = $this->actingAs($both)->get(route('student.trainers.index'))->assertOk()->viewData('halls');
+        $this->assertArrayNotHasKey('oge_social', $halls);
+        $this->assertArrayHasKey('social', $halls);
+        $this->get(route('student.oge-statements.index'))->assertForbidden();
+        $this->get(route('student.oge-tasks.index'))->assertForbidden();
+        $this->get(route('student.statements.index'))->assertOk();
+
+        $classes = array_map(fn ($t) => get_class($t['trainer']), app(\App\Service\Trainers\TrainerHub::class)->forUser($both)['trainers']);
+        $this->assertNotContains(\App\Service\Trainers\OgeStatementsTrainerCard::class, $classes);
+        $this->assertNotContains(\App\Service\Trainers\OgeTasksTrainerCard::class, $classes);
+    }
+
+    public function test_oge_task_station_uses_oge_bank_only(): void
+    {
+        $make = function (Category $c, string $subject) {
+            $task = Task::create(['category_id' => $c->id, 'number' => '5', 'type' => 'test',
+                'question_text' => 'Вопрос', 'answer' => '1', 'options' => ['а', 'б']]);
+            $task->forceFill(['status' => 'active', 'block' => 'society', 'subject' => $subject])->save();
+
+            return $task;
+        };
+        $egeTask = $make($this->ege, 'social');
+        $ogeTask = $make($this->oge, 'oge');
+        $this->assertSame([$ogeTask->id], Task::forTrainer('oge')->pluck('id')->all());
+        $this->assertSame([$egeTask->id], Task::forTrainer()->pluck('id')->all());
+
+        $this->assertSame([2, 3, 4, 5, 6, 9, 10, 11, 13, 14, 15, 16], \App\Service\Bank\TaskSubject::part1('oge'));
+        $this->assertSame('1, 7, 8, 12, 17–20', \App\Service\Bank\TaskSubject::numbersLabel(\App\Service\Bank\TaskSubject::part2('oge')));
+
+        $student = $this->studentOf($this->oge);
+        $this->actingAs($student)->post(route('student.oge-tasks.start'), ['numbers' => [5]])->assertRedirect();
+        $round = \App\Models\TaskRound::where('user_id', $student->id)->firstOrFail();
+        $this->assertSame('oge', $round->subject);
+        $html = $this->get(route('student.oge-tasks.round', $round))->assertOk()->getContent();
+        $this->assertStringNotContainsString('ЕГЭ', strip_tags($html));
+
+        $this->actingAs($this->studentOf($this->ege))->get(route('student.oge-tasks.index'))->assertForbidden();
+    }
+
+    /** Маленькая база: файл целиком проверяет сам импорт (--dry-run). */
+    private function importOgeStatements(): void
+    {
+        $rows = array_map(fn ($i) => ['id' => "oge-t-{$i}", 'block' => 'law', 'text' => "Право {$i}.",
+            'is_true' => $i % 2 === 0, 'explanation' => 'Пояснение.', 'status' => 'active'], range(1, 16));
+        app(\App\Service\Statements\StatementImporter::class)->apply(['statements' => $rows], 'oge');
     }
 
     public function test_task_trainer_bank_has_no_oge_tasks(): void
@@ -91,6 +176,20 @@ class OgeSeparationTest extends TestCase
         $ids = Task::forTrainer()->pluck('id')->all();
         $this->assertContains($egeTask->id, $ids);
         $this->assertNotContains($ogeTask->id, $ids);
+    }
+
+    public function test_task_practice_shows_only_own_exam(): void
+    {
+        $make = fn (Category $c, string $q) => Task::create(['category_id' => $c->id, 'number' => '5', 'type' => 'test',
+            'question_text' => $q, 'answer' => '1']);
+        $egeTask = $make($this->ege, 'Вопрос первый');
+        $ogeTask = $make($this->oge, 'Вопрос второй');
+
+        $this->actingAs($this->studentOf($this->oge))->get(route('student.tasks.index'))->assertOk()
+            ->assertViewHas('tasks', fn ($t) => $t->pluck('id')->all() === [$ogeTask->id])
+            ->assertViewHas('categories', fn ($c) => $c->pluck('id')->all() === [$this->oge->id]);
+        $this->get(route('student.tasks.show', $egeTask))->assertNotFound();
+        $this->get(route('student.tasks.show', $ogeTask))->assertOk();
     }
 
     public function test_mock_time_depends_on_exam(): void
@@ -135,7 +234,7 @@ class OgeSeparationTest extends TestCase
         $file = json_decode(file_get_contents(base_path('docs/bank_oge/tasks.json')), true);
         $sample = collect($file['tasks'])->where('status', 'active')->groupBy('number')
             ->flatMap(fn ($rows) => $rows->take(2))->values()->all();
-        $data = ['exam' => 'oge', 'max_by_number' => $file['max_by_number'], 'tasks' => $sample];
+        $data = ['exam' => 'oge', 'subject' => 'oge', 'max_by_number' => $file['max_by_number'], 'tasks' => $sample];
 
         $this->assertSame([], \App\Service\Bank\BankImporter::validate($data));
         $importer->apply($data, $this->oge);
@@ -153,9 +252,12 @@ class OgeSeparationTest extends TestCase
 
     public function test_oge_student_pages_do_not_mention_ege(): void
     {
+        $this->importOgeStatements();
         $student = $this->studentOf($this->oge);
+        config(['yookassa.enabled' => true]); // страница оплаты есть, только когда ЮKassa включена
 
-        foreach (['student.dashboard', 'student.homeworks.index', 'student.mocks.index', 'student.billing.show'] as $route) {
+        foreach (['student.dashboard', 'student.homeworks.index', 'student.mocks.index', 'student.billing.show', 'student.pay.show',
+            'student.trainers.index', 'student.oge-statements.index', 'student.oge-tasks.index', 'student.profile.show'] as $route) {
             $html = $this->actingAs($student)->get(route($route))->assertOk()->getContent();
             $this->assertStringNotContainsString('ЕГЭ', strip_tags($html), "«ЕГЭ» на странице {$route} ученика ОГЭ");
         }

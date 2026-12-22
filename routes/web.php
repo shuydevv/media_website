@@ -282,6 +282,14 @@ Route::group(['namespace' => 'App\Http\Controllers\Admin', 'prefix' => 'admin',
             Route::patch('/{user}/courses/{course}/goal', 'GoalController')->name('admin.user.goal.update');
             Route::post('/{user}/feedback', 'Feedback\StoreController')->name('admin.user.feedback.store');
             Route::delete('/{user}/feedback/{feedback}', 'Feedback\DestroyController')->name('admin.user.feedback.destroy');
+
+            // Ссылка для родителя и цена обучения ученика (онлайн-оплата ЮKassa).
+            // Пока разделы выключены (config/features.php, YOOKASSA_ENABLED) — 404.
+            Route::post('/{user}/parent-link', 'ParentLinkController@store')->middleware('feature:parent_page')->name('admin.user.parent-link.store');
+            Route::delete('/{user}/parent-link', 'ParentLinkController@destroy')->middleware('feature:parent_page')->name('admin.user.parent-link.destroy');
+            Route::post('/{user}/tariffs', 'TariffController@store')->middleware('feature:payments')->name('admin.user.tariffs.store');
+            Route::patch('/{user}/tariffs/{tariff}', 'TariffController@update')->middleware('feature:payments')->name('admin.user.tariffs.update');
+            Route::delete('/{user}/tariffs/{tariff}', 'TariffController@destroy')->middleware('feature:payments')->name('admin.user.tariffs.destroy');
         });
 
         // Без 'namespace' => 'User' — контроллер лежит в Admin\Billing, передан полным классом
@@ -295,6 +303,14 @@ Route::group(['namespace' => 'App\Http\Controllers\Admin', 'prefix' => 'admin',
 
         Route::put('/users/{user}/courses/{course}/autopay', [\App\Http\Controllers\Admin\Billing\AutopayController::class, 'update'])
             ->name('admin.billing.autopay.update');
+
+        // Онлайн-оплаты ЮKassa: список и отметка «чек выбит» (самозанятый — «Мой налог» вручную).
+        Route::get('/payments/online', [\App\Http\Controllers\Admin\Payments\OnlinePaymentsController::class, 'index'])
+            ->middleware('feature:payments')->name('admin.payments.online');
+        Route::post('/payments/online/{payment}/receipt', [\App\Http\Controllers\Admin\Payments\OnlinePaymentsController::class, 'receipt'])
+            ->middleware('feature:payments')->name('admin.payments.online.receipt');
+        Route::post('/payments/online/{payment}/check', [\App\Http\Controllers\Admin\Payments\OnlinePaymentsController::class, 'check'])
+            ->middleware('feature:payments')->name('admin.payments.online.check');
 
         // Тренажёр терминов: фото к терминам (см. App\Service\Terms\TermPhotoStore).
         Route::group(['namespace' => 'Terms', 'prefix' => 'terms'], function () {
@@ -508,6 +524,15 @@ Route::middleware(['auth'])->group(function () {
         ->name('billing.overdue');
     Route::post('/billing/overdue/{course}/promise', [\App\Http\Controllers\Billing\OverdueController::class, 'promise'])
         ->name('billing.promise');
+
+    // Онлайн-оплата (ЮKassa) из кабинета — тоже вне billing.current.
+    Route::get('/student/pay', [\App\Http\Controllers\Payments\PayController::class, 'show'])
+        ->middleware('feature:payments')
+        ->name('student.pay.show');
+    Route::post('/student/pay/{offer}', [\App\Http\Controllers\Payments\PayController::class, 'start'])
+        ->where('offer', '[tc][0-9]+')
+        ->middleware(['feature:payments', 'throttle:10,1'])
+        ->name('student.pay.start');
 
     Route::get('/student/billing', [\App\Http\Controllers\Student\BillingSettingsController::class, 'show'])
         ->name('student.billing.show');
@@ -785,12 +810,13 @@ Route::middleware(['auth', 'culture.access'])
 
 // Тренажёр «Верные суждения» — две станции одного тренажёра: зал
 // обществоведов (/student/statements, доступ как у терминов) и зал
-// историков (/student/history-statements, доступ как у дат). Предмет —
+// историков (/student/history-statements, доступ как у дат); третья — ОГЭ
+// (/student/oge-statements, курс обществознания ОГЭ). Предмет —
 // defaults 'subject' (App\Service\Statements\StatementSubject), доступ —
 // statements.access по нему же.
 use App\Http\Controllers\Student\StatementTrainerController;
 
-foreach (['social' => 'statements', 'history' => 'history-statements'] as $statementSubject => $statementSlug) {
+foreach (['social' => 'statements', 'history' => 'history-statements', 'oge' => 'oge-statements'] as $statementSubject => $statementSlug) {
     Route::middleware(['auth', 'statements.access'])
         ->prefix('student/'.$statementSlug)
         ->name('student.'.$statementSlug.'.')
@@ -814,37 +840,62 @@ foreach (['social' => 'statements', 'history' => 'history-statements'] as $state
         });
 }
 
-// Станция «Задания» (зал обществоведов): первая часть раундами, вторая —
+// Станция «Задания» — три: /student/ege (обществознание),
+// /student/history-ege (история, с 18.12.2026; доступ как у дат) и
+// /student/oge-tasks (ОГЭ, с 22.12.2026; доступ — OgeAccess). Предмет —
+// defaults 'subject' (App\Service\Bank\TaskSubject). Первая часть раундами, вторая —
 // подходами с самопроверкой или отправкой куратору. Доступ — курс
 // обществознания (tasks.access → App\Service\Terms\TermAccess).
 use App\Http\Controllers\Student\TaskStationController;
 
-Route::middleware(['auth', 'tasks.access'])
-    ->prefix('student/ege')
-    ->name('student.ege.')
-    ->group(function () {
-        Route::get('/', [TaskStationController::class, 'index'])->name('index');
-        Route::post('/rounds', [TaskStationController::class, 'start'])->name('start');
-        Route::get('/rounds/{taskRound}', [TaskStationController::class, 'round'])->name('round');
-        Route::post('/rounds/{taskRound}/answer', [TaskStationController::class, 'answer'])
-            ->middleware('throttle:120,1')
-            ->name('round.answer');
-        Route::post('/rounds/{taskRound}/mistakes', [TaskStationController::class, 'mistakes'])->name('mistakes');
-        Route::post('/report', [TaskStationController::class, 'report'])
-            ->middleware('throttle:20,1')
-            ->name('report');
+foreach (['social' => 'ege', 'history' => 'history-ege', 'oge' => 'oge-tasks'] as $taskSubject => $taskSlug) {
+    Route::middleware(['auth', 'tasks.access'])
+        ->prefix('student/'.$taskSlug)
+        ->name('student.'.$taskSlug.'.')
+        ->group(function () use ($taskSubject) {
+            Route::get('/', [TaskStationController::class, 'index'])->name('index')->defaults('subject', $taskSubject);
+            Route::post('/rounds', [TaskStationController::class, 'start'])->name('start')->defaults('subject', $taskSubject);
+            Route::get('/rounds/{taskRound}', [TaskStationController::class, 'round'])->name('round')->defaults('subject', $taskSubject);
+            Route::post('/rounds/{taskRound}/answer', [TaskStationController::class, 'answer'])
+                ->middleware('throttle:120,1')
+                ->name('round.answer')->defaults('subject', $taskSubject);
+            Route::post('/rounds/{taskRound}/mistakes', [TaskStationController::class, 'mistakes'])->name('mistakes')->defaults('subject', $taskSubject);
+            Route::post('/report', [TaskStationController::class, 'report'])
+                ->middleware('throttle:20,1')
+                ->name('report')->defaults('subject', $taskSubject);
 
-        Route::post('/written', [TaskStationController::class, 'writtenStart'])->name('written.start');
-        Route::get('/written/{taskReview}', [TaskStationController::class, 'written'])->name('written');
-        Route::post('/written/{taskReview}/draft', [TaskStationController::class, 'writtenDraft'])
-            ->middleware('throttle:60,1')
-            ->name('written.draft');
-        Route::post('/written/{taskReview}/self', [TaskStationController::class, 'writtenSelf'])->name('written.self');
-        Route::post('/written/{taskReview}/send', [TaskStationController::class, 'writtenSend'])->name('written.send');
-        Route::post('/written/{taskReview}/marks', [TaskStationController::class, 'writtenMarks'])
-            ->middleware('throttle:60,1')
-            ->name('written.marks');
-    });
+            Route::post('/written', [TaskStationController::class, 'writtenStart'])->name('written.start')->defaults('subject', $taskSubject);
+            Route::get('/written/{taskReview}', [TaskStationController::class, 'written'])->name('written')->defaults('subject', $taskSubject);
+            Route::post('/written/{taskReview}/draft', [TaskStationController::class, 'writtenDraft'])
+                ->middleware('throttle:60,1')
+                ->name('written.draft')->defaults('subject', $taskSubject);
+            Route::post('/written/{taskReview}/self', [TaskStationController::class, 'writtenSelf'])->name('written.self')->defaults('subject', $taskSubject);
+            Route::post('/written/{taskReview}/send', [TaskStationController::class, 'writtenSend'])->name('written.send')->defaults('subject', $taskSubject);
+            Route::post('/written/{taskReview}/marks', [TaskStationController::class, 'writtenMarks'])
+                ->middleware('throttle:60,1')
+                ->name('written.marks')->defaults('subject', $taskSubject);
+        });
+}
+
+// Библиотека (docs/library/Библиотека — механика.md): книги-темы с
+// карточками. Доступ зависит от книги и предмета — проверяет контроллер
+// (App\Service\Library\Library::allows).
+use App\Http\Controllers\Student\LibraryController;
+
+Route::middleware(['auth', 'feature:library'])->prefix('student/library')->name('student.library.')->group(function () {
+    Route::get('/', [LibraryController::class, 'index'])->name('index');
+    Route::get('/review', [LibraryController::class, 'review'])->name('review');
+    Route::get('/bookmarks', [LibraryController::class, 'bookmarks'])->name('bookmarks');
+    Route::get('/books/{libraryBook}', [LibraryController::class, 'book'])->name('book');
+    Route::get('/books/{libraryBook}/proof', [LibraryController::class, 'proof'])->name('proof');
+    Route::get('/books/{libraryBook}/chapters/{chapter}', [LibraryController::class, 'chapter'])->name('chapter');
+    Route::post('/books/{libraryBook}/chapters/{chapter}', [LibraryController::class, 'step'])->middleware('throttle:120,1')->name('step');
+    Route::post('/books/{libraryBook}/check', [LibraryController::class, 'check'])->middleware('throttle:120,1')->name('check');
+    Route::post('/books/{libraryBook}/bookmark', [LibraryController::class, 'bookmark'])->middleware('throttle:120,1')->name('bookmark');
+    Route::post('/books/{libraryBook}/level', [LibraryController::class, 'level'])->name('level');
+    Route::post('/books/{libraryBook}/final', [LibraryController::class, 'final'])->name('final');
+    Route::post('/books/{libraryBook}/publish', [LibraryController::class, 'publish'])->name('publish');
+});
 
 // Общая страница тренажёров — кнопка «Тренажёры» у рыбы ведёт сюда, когда
 // ученику открыто больше одного тренажёра (см. App\Service\Trainers\TrainerHub).
@@ -1061,3 +1112,35 @@ Route::post('/zayavka', [\App\Http\Controllers\SiteLeadController::class, 'store
 
 Route::view('/thank-you', 'thank-you');
 
+// Тренажёр карт по истории (docs/maps/Тренажёр карт — механика.md): эпохи →
+// уровни → карты, у карты пять этапов по дням. Доступ — как у дат
+// (maps.access → App\Service\Dates\HistAccess).
+use App\Http\Controllers\Student\MapTrainerController;
+
+Route::middleware(['auth', 'feature:maps', 'maps.access'])
+    ->prefix('student/maps')
+    ->name('student.maps.')
+    ->group(function () {
+        Route::get('/', [MapTrainerController::class, 'index'])->name('index');
+        Route::get('/{map}', [MapTrainerController::class, 'show'])->whereNumber('map')->name('show');
+        Route::get('/{map}/run', [MapTrainerController::class, 'run'])->whereNumber('map')->name('run');
+        Route::post('/{map}/finish', [MapTrainerController::class, 'finish'])->whereNumber('map')
+            ->middleware('throttle:30,1')->name('finish');
+    });
+
+// Страница родителя по ссылке без входа (Parent\ParentPageController) и
+// возврат из ЮKassa после оплаты (Payments\ReturnController) — родитель на
+// сайте не авторизован, поэтому без 'auth'.
+Route::middleware('throttle:30,1')->group(function () {
+    Route::get('/p/{token}', [\App\Http\Controllers\Parent\ParentPageController::class, 'show'])
+        ->middleware('feature:parent_page')
+        ->name('parent.show');
+    Route::post('/p/{token}/pay/{offer}', [\App\Http\Controllers\Parent\ParentPageController::class, 'pay'])
+        ->where('offer', '[tc][0-9]+')
+        ->middleware(['feature:parent_page', 'feature:payments', 'throttle:10,1'])
+        ->name('parent.pay');
+    Route::get('/pay/return/{uuid}', \App\Http\Controllers\Payments\ReturnController::class)
+        ->middleware('feature:payments')
+        ->whereUuid('uuid')
+        ->name('pay.return');
+});

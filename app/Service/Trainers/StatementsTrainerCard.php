@@ -36,7 +36,7 @@ class StatementsTrainerCard implements Trainer
 
     public function title(): string
     {
-        return 'Верные суждения';
+        return StatementSubject::get(static::SUBJECT, 'title');
     }
 
     public function url(): string

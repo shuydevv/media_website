@@ -29,8 +29,8 @@
   /* «Чем известен» — главное на карточке: то, что спросят в ЕГЭ. */
   /* Заливка без обводки: обводки внутри карточки автор не любит. */
   .prs-assoc { margin-top: 14px; padding: 11px 14px; border-radius: 14px; background: rgb(var(--d-indigo-50, 238 244 252)); text-align: left; }
-  .prs-assoc-t { display: block; margin-bottom: 2px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: #6B8BB3; }
-  .prs-assoc-v { font-size: 16px; line-height: 1.4; font-weight: 600; color: #1E3A5F; }
+  .prs-assoc-t { display: block; margin-bottom: 2px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: rgb(var(--d-blue-700, 107 139 179)); }
+  .prs-assoc-v { font-size: 16px; line-height: 1.4; font-weight: 600; color: rgb(var(--d-blue-900, 30 58 95)); /* тёмная тема — светло-голубой */ }
   .prs-related { display: flex; gap: 8px; margin-top: 10px; font-size: 14px; line-height: 1.45; color: rgb(var(--d-gray-600, 72 92 106)); text-align: left; }
   .prs-related span:first-child { flex: none; }
 
@@ -47,11 +47,11 @@
   /* Низ «Кто это?»: маленькая кнопка подсказки слева, «Сообщить об ошибке» справа. */
   .prs-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 16px; }
   /* Открытая подсказка — та же плашка того же размера, что кнопка: строка не скачет. */
-  .prs-foot .prs-hint { flex: 0 1 auto; gap: 5px; margin: 0; padding: 5px 11px; border-radius: 14px; background: transparent; font-size: 13px; line-height: 18px; font-weight: 500; color: #4A6A93; }
+  .prs-foot .prs-hint { flex: 0 1 auto; gap: 5px; margin: 0; padding: 5px 11px; border-radius: 14px; background: transparent; font-size: 13px; line-height: 18px; font-weight: 500; color: rgb(var(--d-blue-800, 74 106 147)); }
   .prs-report { margin-left: auto; }
   .prs-report[open] { flex-basis: 100%; }
   /* Ссылка «Все личности» на главной тренажёра — плашка, как «Подсказка». */
-  .prs-hint-btn { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border: 0; border-radius: 14px; background: rgb(var(--d-blue-50, 239 246 255)); font-size: 13px; line-height: 18px; font-weight: 500; color: #4A6A93; cursor: pointer; transition: background-color .2s; }
+  .prs-hint-btn { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border: 0; border-radius: 14px; background: rgb(var(--d-blue-50, 239 246 255)); font-size: 13px; line-height: 18px; font-weight: 500; color: rgb(var(--d-blue-800, 74 106 147)); cursor: pointer; transition: background-color .2s; }
   @media (hover: hover) { .prs-hint-btn:hover { background: rgb(var(--d-blue-100, 219 234 254)); } }
   .prs-hint { display: flex; gap: 6px; font-size: 14px; line-height: 1.45; color: rgb(var(--d-gray-700, 52 72 86)); }
 

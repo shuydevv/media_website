@@ -3,8 +3,8 @@
 namespace App\Service\Statements;
 
 /**
- * Предмет «Верных суждений» (config statements.subjects): обществознание и
- * история — один тренажёр, разные станции. Настройка предмета перекрывает
+ * Предмет «Верных суждений» (config statements.subjects): обществознание,
+ * история и обществознание ОГЭ — один тренажёр, разные станции. Настройка предмета перекрывает
  * общую из config/statements.php, фразы — по одной.
  */
 final class StatementSubject
@@ -12,6 +12,9 @@ final class StatementSubject
     public const SOCIAL = 'social';
 
     public const HISTORY = 'history';
+
+    /** Обществознание ОГЭ — своя база и свой зал. */
+    public const OGE = 'oge';
 
     /** @return string[] */
     public static function all(): array

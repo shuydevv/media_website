@@ -11,7 +11,10 @@
 
 @section('title', 'Задания — Школа Полтавского')
 
-@section('back_url', route('student.ege.index'))
+@php
+  $to = fn (string $name, mixed $params = []) => route(\App\Service\Bank\TaskSubject::route($subject, $name), $params);
+@endphp
+@section('back_url', $bookUrl ?? $to('index'))
 
 @section('content')
 <div id="eg-app" class="egr" data-boot="{{ json_encode($boot, JSON_UNESCAPED_UNICODE) }}">
@@ -88,6 +91,20 @@
   .egr-lrow.r-ok { border-color: rgb(var(--d-green-300, 134 239 172)); background: rgb(var(--d-green-50, 240 253 244)); }
   .egr-lrow.r-bad { border-color: rgb(var(--d-red-300, 252 165 165)); background: rgb(var(--d-red-50, 254 242 242)); }
   .egr-lrow-fix { flex-basis: 100%; margin-top: 0; font-size: 13px; font-weight: 600; color: rgb(var(--d-green-700, 21 128 61)); }
+  /* История, № 4: таблица с пропусками-буквами. */
+  .egr-table-wrap { margin-top: 14px; overflow-x: auto; border: 1px solid rgb(var(--d-gray-200, 220 234 243)); border-radius: 12px; }
+  .egr-table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.35; }
+  .egr-table th, .egr-table td { padding: 9px 10px; text-align: left; vertical-align: top; min-width: 92px; border-top: 1px solid rgb(var(--d-gray-200, 220 234 243)); }
+  .egr-table th + th, .egr-table td + td { border-left: 1px solid rgb(var(--d-gray-200, 220 234 243)); }
+  .egr-table thead th { border-top: 0; font-size: 13px; font-weight: 600; color: rgb(var(--d-gray-500, 101 123 139)); background: rgb(var(--d-gray-50, 248 251 253)); }
+  .egr-blank { display: inline-block; min-width: 34px; padding: 2px 10px; border-radius: 8px; border: 1.5px dashed rgb(var(--d-blue-400, 96 165 250)); font-weight: 600; text-align: center; color: rgb(var(--d-blue-700, 29 78 216)); }
+  .egr-blank.r-ok { border-style: solid; border-color: rgb(var(--d-green-600, 22 163 74)); color: rgb(var(--d-green-700, 21 128 61)); }
+  .egr-blank.r-bad { border-style: solid; border-color: rgb(var(--d-red-600, 220 38 38)); color: rgb(var(--d-red-700, 185 28 28)); }
+  /* История, 8–11: ответ словом. */
+  .egr-word { flex: 1 1 240px; min-width: 0; box-sizing: border-box; height: 48px; padding: 0 14px; border-radius: 12px; border: 1.5px solid rgb(var(--d-gray-300, 203 217 228)); background: rgb(var(--d-surface, 255 255 255)); color: inherit; font: inherit; font-size: 17px; }
+  .egr-word:focus { outline: none; border-color: rgb(var(--d-blue-600, 37 99 235)); box-shadow: 0 0 0 3px rgba(37, 99, 235, .2); }
+  .egr-word.is-ok { border-color: rgb(var(--d-green-600, 22 163 74)); background: rgb(var(--d-green-50, 240 253 244)); }
+  .egr-word.is-bad { border-color: rgb(var(--d-red-600, 220 38 38)); background: rgb(var(--d-red-50, 254 242 242)); }
   .egr-right { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .egr-right li { display: flex; gap: 8px; font-size: 15px; line-height: 1.4; }
   .egr-right li span:first-child { flex: none; font-weight: 600; color: rgb(var(--d-gray-600, 72 92 106)); }
@@ -469,8 +486,33 @@
     var optButtons = [];
     var picks = []; // соответствие: [буква] -> кнопки цифр
     var isMatching = card.type === 'matching' && card.matches;
+    var isTable = card.type === 'table' && card.table;
+    var isWord = card.type === 'word';
+    // Под каждой буквой (соответствие, таблица) — своя клеточка; ordered —
+    // хронология: порядок цифр и есть ответ.
+    var lettered = isMatching || isTable;
+    var ordered = lettered || !!card.ordered;
 
-    if (isMatching) {
+    if (isTable) {
+      var blanks = {};
+      (card.table.blanks || []).forEach(function (b, i) { blanks[b.r + ':' + b.c] = { key: b.key, i: i }; });
+      var tbody = el('tbody');
+      (card.table.rows || []).forEach(function (cells, r) {
+        var tr = el('tr');
+        cells.forEach(function (text, c) {
+          var blank = blanks[r + ':' + c];
+          var mark = blank ? el('span', { class: 'egr-blank', text: blank.key }) : null;
+          if (blank) picks[blank.i] = { row: mark, buttons: [] };
+          tr.appendChild(el('td', {}, [mark || String(text)]));
+        });
+        tbody.appendChild(tr);
+      });
+      var thead = el('thead', {}, [el('tr', {}, (card.table.cols || []).map(function (c) { return el('th', { text: c }); }))]);
+      node.appendChild(el('div', { class: 'egr-table-wrap' }, [el('table', { class: 'egr-table' }, [thead, tbody])]));
+      var missingList = el('ul', { class: 'egr-right', style: 'margin-top:14px' });
+      (card.options || []).forEach(function (text, j) { missingList.appendChild(el('li', {}, [el('span', { text: (j + 1) + ')' }), el('span', { text: text })])); });
+      node.appendChild(missingList);
+    } else if (isMatching) {
       var match = el('div', { class: 'egr-match' });
       var left = el('div', { class: 'egr-left' });
       if (card.left_title) left.appendChild(el('div', { class: 'egr-col-title', text: card.left_title }));
@@ -505,28 +547,30 @@
     // Клеточки: в соответствии — по одной на букву (с буквой сверху),
     // в выборе — по числу вариантов.
     var count = picks.length || optButtons.length || 6;
-    var input = el('input', { class: 'egr-pin-input', type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: String(count), 'aria-label': T.answer_placeholder });
+    var input = isWord
+      ? el('input', { class: 'egr-word', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', maxlength: '60', placeholder: T.word_placeholder, 'aria-label': T.word_placeholder })
+      : el('input', { class: 'egr-pin-input', type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: String(count), 'aria-label': T.answer_placeholder });
     var pin = el('div', { class: 'pin-field', style: '--n:' + count });
     var pinBoxes = el('div', { class: 'pin-boxes' });
     var boxes = [];
-    for (var k = 0; k < count; k++) {
+    for (var k = 0; k < count && !isWord; k++) {
       var box = el('div', { class: 'pin-box' });
       boxes.push(box);
-      pinBoxes.appendChild(isMatching ? el('div', { class: 'egr-cell' }, [el('span', { class: 'egr-cell-l', text: LETTERS[k] }), box]) : box);
+      pinBoxes.appendChild(lettered ? el('div', { class: 'egr-cell' }, [el('span', { class: 'egr-cell-l', text: LETTERS[k] }), box]) : box);
     }
-    pin.appendChild(pinBoxes);
-    pin.appendChild(input);
+    if (isWord) pin = pinBoxes = input;
+    else { pin.appendChild(pinBoxes); pin.appendChild(input); }
 
     var busy = false;
     var check = el('button', { type: 'button', class: 'eg-btn egr-check', text: T.check });
     check.disabled = true;
 
     // Строка ответа, клеточки и плитки — одно состояние.
-    function digits() { return (input.value || '').replace(/\D/g, ''); }
+    function digits() { return isWord ? (input.value || '').trim() : (input.value || '').replace(/\D/g, ''); }
     function toggleDigit(d) {
       var v = digits();
       v = v.indexOf(d) >= 0 ? v.replace(d, '') : v + d;
-      input.value = v.split('').sort().join('');
+      input.value = ordered ? v : v.split('').sort().join('');
       sync();
     }
     // В соответствии строка — цифры по буквам; пропущенная буква — «0»
@@ -541,6 +585,7 @@
     function sync() {
       var v = digits();
       var focused = document.activeElement === input;
+      if (isWord) input.classList.remove('is-ok', 'is-bad');
       boxes.forEach(function (b, i) {
         var c = v[i] && v[i] !== '0' ? v[i] : '';
         b.textContent = c;
@@ -549,10 +594,10 @@
       });
       optButtons.forEach(function (b, i) { b.classList.toggle('is-on', v.indexOf(String(i + 1)) >= 0); });
       picks.forEach(function (p, i) { p.buttons.forEach(function (b, j) { b.classList.toggle('is-on', v[i] === String(j + 1)); }); });
-      check.disabled = busy || v.replace(/0/g, '').length === 0;
+      check.disabled = busy || (isWord ? !v : v.replace(/0/g, '').length === 0);
     }
     input.addEventListener('input', function () {
-      input.value = input.value.replace(/\D/g, '').slice(0, count);
+      if (!isWord) input.value = input.value.replace(/\D/g, '').slice(0, count);
       sync();
     });
     input.addEventListener('focus', sync);
@@ -564,7 +609,7 @@
     // Телефон: добиваем ряд клеточками на всю ширину — та же формула, что
     // в домашке (pin-field-script: клетка 32px, зазор 10px). В соответствии
     // клеточек ровно по буквам — над ними подписи.
-    if (!isMatching && window.matchMedia('(max-width: 640px)').matches) {
+    if (!ordered && !isWord && window.matchMedia('(max-width: 640px)').matches) {
       var fit = Math.floor((pin.clientWidth + 10) / (32 + 10));
       for (var f = boxes.length; f < fit; f++) {
         var extra = el('div', { class: 'pin-box' });
@@ -574,7 +619,7 @@
     }
     // Под карточкой: подсказка про порядок и «Enter — проверить».
     var keys = el('span', { class: 'egr-keys' }, [el('kbd', { text: 'Enter' }), ' — ' + T.check.toLowerCase()]);
-    var hint = el('div', { class: 'egr-foot' }, [el('span', { text: isMatching ? T.hint_by_letters : T.hint_any_order }), keys]);
+    var hint = el('div', { class: 'egr-foot' }, [el('span', { text: isWord ? T.hint_word : (lettered ? T.hint_by_letters : (ordered ? T.hint_ordered : T.hint_any_order)) }), keys]);
     stage.appendChild(hint);
 
     var g = gs();
@@ -589,13 +634,13 @@
     }
     function send(sendMode) {
       var answer = digits();
-      if (busy || (sendMode !== 'reveal' && !answer.replace(/0/g, ''))) return;
+      if (busy || (sendMode !== 'reveal' && !(isWord ? answer : answer.replace(/0/g, '')))) return;
       busy = true;
       lock(true);
       post(boot.answerUrl, { position: card.position, answer: answer, ms: Date.now() - startedAt, mode: sendMode })
         .then(function (res) {
           if (res.pending) return choose(res.result);
-          var view = { node: node, hint: hint, keys: keys, check: check, optButtons: optButtons, picks: picks, boxes: boxes, pinBoxes: pinBoxes };
+          var view = { node: node, hint: hint, keys: keys, check: check, optButtons: optButtons, picks: picks, boxes: boxes, pinBoxes: pinBoxes, word: isWord ? input : null, ordered: ordered };
           if (res.result.status === 'right') return rightAndGo(view, res);
           feedback(view, res);
         })
@@ -629,6 +674,7 @@
       streakChip(0);
       var tone = r.status === 'partial' ? 'half' : 'bad';
       paint(boxes, boxes.map(function (b) { return b.textContent ? tone : null; }));
+      if (isWord) input.classList.add('is-bad');
       check.style.display = 'none';
       hint.style.display = 'none';
       keys.style.display = 'none';
@@ -692,7 +738,8 @@
   function rightAndGo(v, res) {
     var r = res.result;
     onKey = null;
-    var lit = v.boxes.filter(function (b) { return b.textContent; });
+    if (v.word) { v.word.classList.remove('is-bad'); v.word.classList.add('is-ok'); }
+    var lit = v.word ? [v.word] : v.boxes.filter(function (b) { return b.textContent; });
     paint(v.boxes, v.boxes.map(function (b) { return b.textContent ? 'ok' : null; }));
     v.optButtons.forEach(function (b, i) { b.classList.remove('is-on'); if ((r.answer || '').indexOf(String(i + 1)) >= 0) b.classList.add('r-hit'); });
     v.picks.forEach(function (p) { p.row.classList.add('r-ok'); });
@@ -757,7 +804,10 @@
     // введённые цифры верно/лишняя, а пропущенные верные цифры дописываются
     // в следующие пустые клеточки пунктиром.
     var states = [], missing = [];
-    if (v.picks.length) {
+    if (v.word) {
+      v.word.classList.remove('is-ok');
+      v.word.classList.add('is-bad');
+    } else if (v.ordered) {
       v.boxes.forEach(function (b, i) { if (i < v.picks.length) states[i] = answer[i] === correct[i] ? 'ok' : 'bad'; });
     } else {
       var typed = answer.split('');
@@ -782,10 +832,12 @@
       else if (chosen) b.classList.add('r-extra');
       else if (need) b.classList.add('r-miss');
     });
+    // Хронология: верны только цифры на своих местах — варианты не красим.
+    if (v.ordered) v.optButtons.forEach(function (b) { b.classList.remove('r-hit', 'r-extra', 'r-miss'); });
     v.picks.forEach(function (p, i) {
       var ok = answer[i] === correct[i];
       p.row.classList.add(ok ? 'r-ok' : 'r-bad');
-      if (!ok && correct[i]) p.row.appendChild(el('div', { class: 'egr-lrow-fix', text: 'Верно: ' + correct[i] }));
+      if (!ok && correct[i] && p.row.tagName !== 'SPAN') p.row.appendChild(el('div', { class: 'egr-lrow-fix', text: 'Верно: ' + correct[i] }));
     });
 
     v.keys.remove();
@@ -867,12 +919,17 @@
   function answerDigits(m) {
     var a = m.answer || '', c = m.correct || '';
     var row = el('div', { class: 'egr-digits' });
-    if (m.type === 'matching') {
+    if (m.type === 'word') {
+      row.appendChild(document.createTextNode((a || '—') + ' → '));
+      row.appendChild(el('b', { text: c }));
+      return row;
+    }
+    if (m.type === 'matching' || m.type === 'table' || m.ordered) {
       for (var i = 0; i < c.length; i++) {
         var ok = a[i] === c[i];
         var mine = a[i] && a[i] !== '0' ? a[i] : '—';
         row.appendChild(el('div', { class: 'egr-mcell' }, [
-          el('span', { class: 'egr-mcell-l', text: LETTERS[i] }),
+          el('span', { class: 'egr-mcell-l', text: m.type === 'test' ? String(i + 1) : LETTERS[i] }),
           el('span', { class: 'egr-dg ' + (ok ? 'hit' : 'extra'), text: mine }),
           ok ? null : el('span', { class: 'egr-mcell-fix', text: c[i] })
         ]));
@@ -901,7 +958,8 @@
     var good = s.score * 3 >= s.max * 2;
 
     var head = el('div', { class: 'egr-result' });
-    var tag = s.kind === 'mistakes' ? el('div', { class: 'egr-tag', text: 'Повтор ошибок' }) : null;
+    var tag = s.kind === 'mistakes' ? el('div', { class: 'egr-tag', text: 'Повтор ошибок' })
+      : boot.book ? el('div', { class: 'egr-tag', text: 'Финал: ' + boot.book.title }) : null;
     if (tag) head.appendChild(tag);
     if (hud.root) hud.root.style.display = 'none';
     var sharkImg = el('img', { src: boot.mascot + '-' + (good ? 'happy' : 'sad') + '.webp', alt: '' });
@@ -927,6 +985,8 @@
       for (var f = 0; f < s.corm; f++) plus.appendChild(el('img', { src: boot.foodIcon, alt: f === 0 ? 'корма' : '' }));
       head.appendChild(plus);
     }
+    if (boot.book) s.corm_note = s.passed ? 'Финал сдан — корешок книги золотой'
+      : 'Для золотого корешка нужно ' + boot.book.pass + '% баллов. Финал можно пройти ещё раз';
     var note = s.corm_note ? el('div', { class: 'egr-corm-note', text: s.corm_note }) : null;
     if (note) head.appendChild(note);
     stage.appendChild(head);
@@ -976,9 +1036,14 @@
     var actions = el('div', { class: 'egr-actions' });
     var startFields = (boot.numbers || []).map(function (n) { return ['numbers[]', n]; })
       .concat((boot.blocks || []).map(function (b) { return ['blocks[]', b]; }));
-    if (s.kind === 'regular' && s.mistakes.length) actions.appendChild(form(boot.mistakesUrl, [], T.retry_mistakes));
-    actions.appendChild(form(boot.startUrl, startFields, T.new_round, s.kind === 'regular' && s.mistakes.length ? 'eg-btn-ghost' : ''));
-    actions.appendChild(el('a', { class: 'eg-btn eg-btn-ghost', href: boot.hallUrl, text: T.back_to_hall }));
+    if (boot.book) {
+      if (!s.passed) actions.appendChild(form(boot.book.finalUrl, [], 'Пройти ещё раз'));
+      actions.appendChild(el('a', { class: 'eg-btn' + (s.passed ? '' : ' eg-btn-ghost'), href: boot.book.url, text: 'К книге' }));
+    } else {
+      if (s.kind === 'regular' && s.mistakes.length) actions.appendChild(form(boot.mistakesUrl, [], T.retry_mistakes));
+      actions.appendChild(form(boot.startUrl, startFields, T.new_round, s.kind === 'regular' && s.mistakes.length ? 'eg-btn-ghost' : ''));
+      actions.appendChild(el('a', { class: 'eg-btn eg-btn-ghost', href: boot.hallUrl, text: T.back_to_hall }));
+    }
     stage.appendChild(actions);
 
     var g = gs();

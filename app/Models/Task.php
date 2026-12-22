@@ -50,14 +50,16 @@ class Task extends Model
     ];
 
     /** Задания, которые выдаёт станция «Задания» (импорт ege-hub и т. п.). */
-    public function scopeForTrainer($query)
+    public function scopeForTrainer($query, string $subject = 'social')
     {
-        // Тренажёр «Задания» — ЕГЭ: задания банка ОГЭ (категория с exam = oge)
-        // сюда не попадают, у ОГЭ будут свои тренажёры.
+        // Предмет станции — App\Service\Bank\TaskSubject. Станции ЕГЭ берут только банк ЕГЭ, станция ОГЭ
+        // (subject oge) — только банк ОГЭ: категория задания должна быть экзамена станции.
         // Демо-ученику — только лёгкий набор из config/demo.php.
         return \App\Service\Demo\DemoMode::restrict(
-            $query->where('status', 'active')->whereNotNull('block')
-                ->whereIn('category_id', \App\Models\Category::ege()->select('id')),
+            $query->where('tasks.subject', $subject)->where('status', 'active')->whereNotNull('block')
+                ->whereIn('category_id', \App\Service\Bank\TaskSubject::isOge($subject)
+                    ? \App\Models\Category::oge()->select('id')
+                    : \App\Models\Category::ege()->select('id')),
             'tasks', 'external_id');
     }
 

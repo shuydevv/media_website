@@ -25,6 +25,8 @@ class BillingSettingsController extends Controller
                 'nextDueAt' => $billing->nextDueDate($user, $course),
                 'promoCode' => $billing->attachedPromoCode($user, $course),
                 'priceCents' => $billing->priceForEnrollment($user, $course),
+                // Цена ученика, которую ввёл админ (пакет — одна сумма на несколько курсов).
+                'tariff' => \App\Models\CourseUser::where('user_id', $user->id)->where('course_id', $course->id)->first()?->tariff?->load('enrollments.course'),
             ]);
 
         // История платежей — по всем курсам сразу (в т.ч. по уже неактивным

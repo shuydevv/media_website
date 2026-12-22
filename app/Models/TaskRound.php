@@ -15,6 +15,9 @@ class TaskRound extends Model
 
     public const KIND_MISTAKES = 'mistakes';
 
+    /** Финал книги библиотеки (App\Service\Library\Library). */
+    public const KIND_BOOK = 'book';
+
     public const IN_PROGRESS = 'in_progress';
 
     public const FINISHED = 'finished';
@@ -22,7 +25,7 @@ class TaskRound extends Model
     public const ABANDONED = 'abandoned';
 
     protected $fillable = [
-        'user_id', 'kind', 'numbers', 'blocks', 'items', 'results', 'position', 'total',
+        'user_id', 'subject', 'kind', 'library_book_id', 'numbers', 'blocks', 'items', 'results', 'position', 'total',
         'score', 'max_score', 'status', 'day', 'corm_awarded', 'parent_id', 'finished_at',
     ];
 

@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Models\LibraryBook;
 use App\Models\Task;
 use App\Models\TaskReport;
 use App\Models\TaskReview;
 use App\Models\TaskRound;
+use App\Service\Bank\TaskSubject;
 use App\Service\Bank\TaskTrainer;
 use App\Service\Bank\WrittenPractice;
 use Illuminate\Http\Request;
@@ -20,8 +22,25 @@ use Illuminate\Validation\Rule;
  */
 class TaskStationController extends Controller
 {
-    public function __construct(private TaskTrainer $trainer, private WrittenPractice $written)
+    private string $subject = TaskSubject::SOCIAL;
+
+    /** Предмет станции — из маршрута (defaults 'subject' в web.php). */
+    public function __construct(private TaskTrainer $trainer, private WrittenPractice $written, Request $request)
     {
+        $this->subject = TaskSubject::check((string) ($request->route('subject') ?? TaskSubject::SOCIAL));
+        $this->trainer = $trainer->forSubject($this->subject);
+        $this->written = $written->forSubject($this->subject);
+    }
+
+    private function to(string $name, mixed $params = []): string
+    {
+        return route(TaskSubject::route($this->subject, $name), $params);
+    }
+
+    /** Блоки предмета строками: ключи периодов '1'…'8' PHP хранит числами. */
+    private function blockKeys(): array
+    {
+        return array_map('strval', array_keys(TaskSubject::blocks($this->subject)));
     }
 
     public function index(Request $request)
@@ -31,13 +50,14 @@ class TaskStationController extends Controller
         $part = $request->query('part') === '2' ? 2 : 1;
 
         return view('student.ege.index', [
+            'subject' => $this->subject,
             'part' => $part,
             'overview' => $this->trainer->overview($user),
             'written' => $written,
             'cormBalance' => (int) $user->fish_corm_balance,
-            'blocks' => config('statements.blocks'),
-            'blockEmoji' => config('statements.block_emoji'),
-            'texts' => config('task_trainer.texts'),
+            'blocks' => TaskSubject::blocks($this->subject),
+            'blockEmoji' => TaskSubject::blockEmoji($this->subject),
+            'texts' => TaskSubject::texts($this->subject),
         ]);
     }
 
@@ -51,40 +71,51 @@ class TaskStationController extends Controller
     {
         $data = $request->validate([
             'numbers' => ['required_without:blocks', 'array', 'min:1'],
-            'numbers.*' => ['integer', Rule::in(TaskTrainer::part1Numbers())],
+            'numbers.*' => ['integer', Rule::in(TaskSubject::part1($this->subject))],
             'blocks' => ['nullable', 'array'],
-            'blocks.*' => ['string', Rule::in(array_keys(config('statements.blocks')))],
-        ], ['numbers.required_without' => config('task_trainer.texts.start_empty')]);
+            'blocks.*' => ['string', Rule::in($this->blockKeys())],
+        ], ['numbers.required_without' => TaskSubject::texts($this->subject)['start_empty']]);
 
         // Либо номера, либо блоки: выбран блок — номера все (1–16).
         $blocks = $data['blocks'] ?? [];
-        $numbers = $blocks ? TaskTrainer::part1Numbers() : $data['numbers'];
+        $numbers = $blocks ? TaskSubject::part1($this->subject) : $data['numbers'];
 
         $round = $this->trainer->start($request->user(), $numbers, $blocks);
         if (! $round) {
-            return redirect()->route('student.ege.index')->with('ege_empty', config('task_trainer.texts.none_found'));
+            return redirect()->to($this->to('index'))->with('ege_empty', config('task_trainer.texts.none_found'));
         }
 
-        return redirect()->route('student.ege.round', $round);
+        return redirect()->to($this->to('round', $round));
     }
 
     public function round(Request $request, TaskRound $taskRound)
     {
-        $this->own($request, $taskRound->user_id);
+        $this->own($request, $taskRound->user_id, $taskRound->subject);
         if ($taskRound->status === TaskRound::ABANDONED) {
-            return redirect()->route('student.ege.index');
+            return redirect()->to($this->to('index'));
         }
 
+        // Финал книги библиотеки идёт на этом же экране, но «назад» — в книгу.
+        $book = $taskRound->kind === TaskRound::KIND_BOOK ? LibraryBook::find($taskRound->library_book_id) : null;
+
         return view('student.ege.round', [
+            'subject' => $this->subject,
             'round' => $taskRound,
+            'bookUrl' => $book ? route('student.library.book', $book) : null,
             'boot' => [
-                'answerUrl' => route('student.ege.round.answer', $taskRound),
-                'reportUrl' => route('student.ege.report'),
-                'mistakesUrl' => route('student.ege.mistakes', $taskRound),
-                'startUrl' => route('student.ege.start'),
-                'indexUrl' => route('student.ege.index'),
-                'hallUrl' => route('student.trainers.index', ['hall' => 'social']),
+                'answerUrl' => $this->to('round.answer', $taskRound),
+                'reportUrl' => $this->to('report'),
+                'mistakesUrl' => $this->to('mistakes', $taskRound),
+                'startUrl' => $this->to('start'),
+                'indexUrl' => $this->to('index'),
+                'hallUrl' => route('student.trainers.index', ['hall' => TaskSubject::get($this->subject, 'hall')]),
                 'kind' => $taskRound->kind,
+                'book' => $book ? [
+                    'title' => $book->title,
+                    'url' => route('student.library.book', $book),
+                    'finalUrl' => route('student.library.final', $book),
+                    'pass' => (int) config('library.final.pass'),
+                ] : null,
                 'numbers' => $taskRound->numbers,
                 'blocks' => $taskRound->blocks,
                 'position' => (int) $taskRound->position,
@@ -94,7 +125,7 @@ class TaskStationController extends Controller
                 'mascot' => asset('img/diagnostic/squid'),
                 'mascotName' => config('task_trainer.mascot.name'),
                 'foodIcon' => $request->user()->fish_food_icon_url,
-                'texts' => config('task_trainer.texts'),
+                'texts' => TaskSubject::texts($this->subject),
                 'combo' => config('task_trainer.mascot.combo'),
                 'summary' => $taskRound->isFinished() ? $this->trainer->summary($taskRound) : null,
             ],
@@ -103,10 +134,10 @@ class TaskStationController extends Controller
 
     public function answer(Request $request, TaskRound $taskRound)
     {
-        $this->own($request, $taskRound->user_id);
+        $this->own($request, $taskRound->user_id, $taskRound->subject);
         $data = $request->validate([
             'position' => ['required', 'integer', 'min:0'],
-            'answer' => ['nullable', 'string', 'max:40'],
+            'answer' => ['nullable', 'string', 'max:60'],
             'ms' => ['nullable', 'integer', 'min:0'],
             'mode' => ['nullable', 'in:check,retry,reveal'],
         ]);
@@ -121,12 +152,12 @@ class TaskStationController extends Controller
 
     public function mistakes(Request $request, TaskRound $taskRound)
     {
-        $this->own($request, $taskRound->user_id);
+        $this->own($request, $taskRound->user_id, $taskRound->subject);
         $round = $this->trainer->startMistakes($request->user(), $taskRound);
 
         return $round
-            ? redirect()->route('student.ege.round', $round)
-            : redirect()->route('student.ege.index');
+            ? redirect()->to($this->to('round', $round))
+            : redirect()->to($this->to('index'));
     }
 
     public function report(Request $request)
@@ -161,38 +192,39 @@ class TaskStationController extends Controller
     public function writtenStart(Request $request)
     {
         $data = $request->validate([
-            'number' => ['required', 'integer', Rule::in(TaskTrainer::part2Numbers())],
+            'number' => ['required', 'integer', Rule::in(TaskSubject::part2($this->subject))],
             'blocks' => ['nullable', 'array'],
-            'blocks.*' => ['string', Rule::in(array_keys(config('statements.blocks')))],
+            'blocks.*' => ['string', Rule::in($this->blockKeys())],
         ], ['number.required' => config('task_trainer.texts.start_part2_empty')]);
 
         $review = $this->written->start($request->user(), (int) $data['number'], $data['blocks'] ?? []);
         if (! $review) {
-            return redirect()->route('student.ege.index', ['part' => 2])->with('ege_empty', config('task_trainer.texts.none_found'));
+            return redirect()->to($this->to('index', ['part' => 2]))->with('ege_empty', config('task_trainer.texts.none_found'));
         }
 
-        return redirect()->route('student.ege.written', $review);
+        return redirect()->to($this->to('written', $review));
     }
 
     public function written(Request $request, TaskReview $taskReview)
     {
-        $this->own($request, $taskReview->user_id);
+        $this->own($request, $taskReview->user_id, $taskReview->task?->subject);
         $this->written->markSeen($taskReview);
         $tasks = $taskReview->tasks();
 
         return view('student.ege.written', [
+            'subject' => $this->subject,
             'review' => $taskReview,
             'tasks' => $tasks,
-            'texts' => config('task_trainer.texts'),
-            'checklists' => $tasks->mapWithKeys(fn (Task $t) => [$t->id => config('task_selfcheck.'.(int) $t->number)]),
+            'texts' => TaskSubject::texts($this->subject),
+            'checklists' => $tasks->mapWithKeys(fn (Task $t) => [$t->id => TaskSubject::selfCheck($this->subject, (int) $t->number)]),
             'sendsLeft' => $this->written->sendsLeft($request->user()),
-            'numberTitle' => config('task_trainer.numbers.'.(int) $tasks->first()?->number),
+            'numberTitle' => TaskSubject::get($this->subject, 'numbers')[(int) $tasks->first()?->number] ?? null,
         ]);
     }
 
     public function writtenDraft(Request $request, TaskReview $taskReview)
     {
-        $this->own($request, $taskReview->user_id);
+        $this->own($request, $taskReview->user_id, $taskReview->task?->subject);
         $data = $request->validate(['answers' => ['nullable', 'array'], 'answers.*' => ['nullable', 'string', 'max:'.WrittenPractice::MAX_LENGTH]]);
         $this->written->saveDraft($taskReview, $data['answers'] ?? []);
 
@@ -201,27 +233,27 @@ class TaskStationController extends Controller
 
     public function writtenSelf(Request $request, TaskReview $taskReview)
     {
-        $this->own($request, $taskReview->user_id);
+        $this->own($request, $taskReview->user_id, $taskReview->task?->subject);
         $data = $request->validate(['answers' => ['nullable', 'array'], 'answers.*' => ['nullable', 'string', 'max:'.WrittenPractice::MAX_LENGTH]]);
         $this->written->selfCheck($taskReview, $data['answers'] ?? []);
 
-        return redirect()->route('student.ege.written', $taskReview);
+        return redirect()->to($this->to('written', $taskReview));
     }
 
     public function writtenSend(Request $request, TaskReview $taskReview)
     {
-        $this->own($request, $taskReview->user_id);
+        $this->own($request, $taskReview->user_id, $taskReview->task?->subject);
         $data = $request->validate(['answers' => ['nullable', 'array'], 'answers.*' => ['nullable', 'string', 'max:'.WrittenPractice::MAX_LENGTH]]);
         // Даже если отправка не прошла (лимит, короткий ответ) — черновик не теряем.
         $this->written->saveDraft($taskReview, $data['answers'] ?? []);
         $this->written->send($taskReview, $data['answers'] ?? []);
 
-        return redirect()->route('student.ege.written', $taskReview)->with('ege_sent', true);
+        return redirect()->to($this->to('written', $taskReview))->with('ege_sent', true);
     }
 
     public function writtenMarks(Request $request, TaskReview $taskReview)
     {
-        $this->own($request, $taskReview->user_id);
+        $this->own($request, $taskReview->user_id, $taskReview->task?->subject);
         $data = $request->validate([
             'marks' => ['required', 'array'],
             'marks.*.items' => ['array'],
@@ -234,8 +266,9 @@ class TaskStationController extends Controller
         return response()->json(['self_score' => $fresh->self_score, 'max' => $fresh->max_score]);
     }
 
-    private function own(Request $request, int $userId): void
+    /** Своё и этой станции: раунд истории по адресу обществознания не открыть. */
+    private function own(Request $request, int $userId, ?string $subject): void
     {
-        abort_unless($userId === (int) $request->user()->id, 404);
+        abort_unless($userId === (int) $request->user()->id && $subject === $this->subject, 404);
     }
 }

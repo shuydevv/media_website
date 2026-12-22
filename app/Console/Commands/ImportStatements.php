@@ -10,7 +10,7 @@ class ImportStatements extends Command
 {
     protected $signature = 'statements:import
         {path? : Путь к JSON (по умолчанию — база предмета из config statements)}
-        {--subject=social : Предмет: social (обществознание) или history}
+        {--subject=social : Предмет: social (обществознание), history или oge}
         {--dry-run : Только проверить файл и показать, что изменится}';
 
     protected $description = 'Заливает базу тренажёра «Верные суждения» из JSON; прогресс учеников не трогает';

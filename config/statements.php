@@ -7,6 +7,9 @@
  * config/fish_speech.php: у акулы и у ученика нет рода, не стыдим, коротко.
  */
 return [
+    // Название тренажёра; у предмета может быть своё.
+    'title' => 'Верные суждения',
+
     'path' => 'docs/statements/statements.json',
 
     // Предметы. Тренажёр один (те же таблицы, механика, корм, персонажи),
@@ -58,6 +61,26 @@ return [
                 'pick_title' => 'Какие периоды качаем?',
                 'empty' => 'В этих периодах на сегодня всё. Можно взять другие или вернуться завтра 👌',
             ],
+        ],
+        // ОГЭ по обществознанию (19.12.2026): суждения А/Б из банка ОГЭ, сборка —
+        // tools/statements/build_oge.py. Политика и право добраны из базы ЕГЭ
+        // (docs/statements_oge/from_ege.json).
+        'oge' => [
+            'title' => 'Верно — неверно',
+            'route' => 'student.oge-statements',
+            'hall' => 'oge_social',
+            'card' => App\Service\Trainers\OgeStatementsTrainerCard::class,
+            'path' => 'docs/statements_oge/statements.json',
+            'blocks' => [
+                'society' => 'Человек и общество',
+                'economy' => 'Экономика',
+                'social' => 'Социальные отношения',
+                'politics' => 'Политика',
+                'law' => 'Право',
+            ],
+            'pick_all' => 'Все разделы',
+            'pick_none' => 'Выберите блоки',
+            'pick_required' => 'Выберите хотя бы один блок',
         ],
     ],
 

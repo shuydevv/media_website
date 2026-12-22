@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Statement;
 use App\Models\StatementReport;
 use App\Models\StatementSession;
+use App\Service\Statements\StatementCast;
 use App\Service\Statements\StatementSubject;
 use App\Service\Statements\StatementTrainer;
 use Illuminate\Http\Request;
@@ -78,17 +79,6 @@ class StatementTrainerController extends Controller
             return redirect()->route(StatementSubject::route($subject, 'index'));
         }
 
-        $characters = [];
-        foreach (array_keys(config('statements.characters')) as $key) {
-            $c = config('diagnostic.characters.'.$key);
-            $characters[$key] = [
-                'name' => $c['name'],
-                'emoji' => $c['emoji'],
-                'color' => $c['color'],
-                'avatar' => $c['avatar'] ? asset($c['avatar']) : null,
-            ];
-        }
-
         return view('student.statements.session', [
             'session' => $statementSession,
             'station' => $this->station($trainer),
@@ -105,8 +95,8 @@ class StatementTrainerController extends Controller
                 'position' => (int) $statementSession->position,
                 'total' => (int) $statementSession->total,
                 'cards' => $trainer->cards($statementSession),
-                'characters' => $characters,
-                'shark' => asset('img/diagnostic/shark'),
+                'characters' => StatementCast::characters(),
+                'shark' => StatementCast::shark(),
                 'foodIcon' => $request->user()->fish_food_icon_url,
                 'correctionLabel' => $trainer->phrases()['correction'],
                 'mistakesReturn' => $trainer->phrases()['mistakes_return'],
@@ -178,6 +168,7 @@ class StatementTrainerController extends Controller
 
         return [
             'subject' => $subject,
+            'title' => StatementSubject::get($subject, 'title'),
             'route' => StatementSubject::get($subject, 'route'),
             'hall' => StatementSubject::get($subject, 'hall'),
             'phrases' => $trainer->phrases(),

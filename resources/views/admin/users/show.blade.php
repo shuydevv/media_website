@@ -106,6 +106,11 @@
         </div>
     </div>
 
+    {{-- ── Родителям и оплата: ссылка для родителя, цена ученика ───────── --}}
+    @if(\App\Support\Feature::on('parent_page') || \App\Support\Feature::on('payments'))
+        @include('admin.users.partials.parent-billing')
+    @endif
+
     {{-- ── Журнал обратной связи ──────────────────────────────────────── --}}
     <div class="{{ $card }} mb-6">
         <h2 class="sans-medium text-lg text-zinc-900 mb-3">Обратная связь ученику</h2>

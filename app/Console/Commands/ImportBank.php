@@ -3,12 +3,14 @@
 namespace App\Console\Commands;
 
 use App\Service\Bank\BankImporter;
+use App\Service\Bank\TaskSubject;
 use Illuminate\Console\Command;
 
 class ImportBank extends Command
 {
     protected $signature = 'bank:import
         {path? : Путь к JSON (по умолчанию config task_trainer.path)}
+        {--subject=social : Предмет станции — social, history или oge (файл и категория берутся по нему)}
         {--category= : id категории (по умолчанию — обществознание ЕГЭ по названию; банк ОГЭ — только с id категории ОГЭ)}
         {--dry-run : Только проверить файл и показать, что изменится}';
 
@@ -16,12 +18,18 @@ class ImportBank extends Command
 
     public function handle(BankImporter $importer): int
     {
-        $path = $this->argument('path') ?? config('task_trainer.path');
+        $subject = (string) $this->option('subject');
+        if (! TaskSubject::exists($subject)) {
+            $this->error('Неизвестный предмет: '.$subject.'. Есть: '.implode(', ', TaskSubject::all()));
+
+            return self::FAILURE;
+        }
+        $path = $this->argument('path') ?? TaskSubject::get($subject, 'path');
         if (! is_file($path)) {
             $path = base_path($path);
         }
         if (! is_file($path)) {
-            $this->error('Файл не найден: '.($this->argument('path') ?? config('task_trainer.path')));
+            $this->error('Файл не найден: '.($this->argument('path') ?? TaskSubject::get($subject, 'path')));
 
             return self::FAILURE;
         }
@@ -29,6 +37,13 @@ class ImportBank extends Command
         $data = json_decode((string) file_get_contents($path), true);
         if (json_last_error() !== JSON_ERROR_NONE) {
             $this->error('Файл не читается как JSON: '.json_last_error_msg());
+
+            return self::FAILURE;
+        }
+
+        $fileSubject = $data['subject'] ?? TaskSubject::SOCIAL;
+        if ($fileSubject !== $subject) {
+            $this->error("Файл — банк «{$fileSubject}», а выбран предмет «{$subject}». Укажите --subject={$fileSubject}");
 
             return self::FAILURE;
         }
@@ -43,9 +58,9 @@ class ImportBank extends Command
             return self::FAILURE;
         }
 
-        $category = BankImporter::findCategory($this->option('category') ? (int) $this->option('category') : null);
+        $category = BankImporter::findCategory($this->option('category') ? (int) $this->option('category') : null, $subject);
         if (! $category) {
-            $this->error('Не нашлась категория обществознания. Укажите её id: --category=ID');
+            $this->error('Не нашлась категория предмета. Укажите её id: --category=ID');
 
             return self::FAILURE;
         }

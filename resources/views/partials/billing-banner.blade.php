@@ -14,8 +14,13 @@ if (!function_exists('ru_plural')) {
 @foreach($billingOverdue ?? [] as $course)
     <div class="w-full bg-rose-50 text-rose-800">
         <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3 text-sm">
-            <span>Доступ к платформе приостановлен. Оплатите курс, затем введите код доступа</span>
-            <a href="{{ route('billing.overdue', $course) }}" class="shrink-0 underline font-medium">Оплатить вручную →</a>
+            @if(\App\Service\Payments\OnlinePayments::enabled())
+                <span>Доступ к платформе приостановлен — оплатите курс, и он откроется сразу.</span>
+                <a href="{{ route('student.pay.show', ['course' => $course->id]) }}" class="shrink-0 underline font-medium">Оплатить →</a>
+            @else
+                <span>Доступ к платформе приостановлен. Оплатите курс, затем введите код доступа</span>
+                <a href="{{ route('billing.overdue', $course) }}" class="shrink-0 underline font-medium">Оплатить вручную →</a>
+            @endif
         </div>
     </div>
 @endforeach
@@ -31,7 +36,9 @@ if (!function_exists('ru_plural')) {
         <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3 text-sm">
             <span>Доступ к курсу закроется {{ $whenText }} — оплатите, чтобы не потерять доступ.</span>
             <div class="flex items-center gap-4 shrink-0">
-                {{-- <a href="{{ route('checkout.course.show', $row['course']) }}" class="underline font-medium">Оплатить сейчас →</a> --}}
+                @if(\App\Service\Payments\OnlinePayments::enabled())
+                    <a href="{{ route('student.pay.show', ['course' => $row['course']->id]) }}" class="underline font-medium">Оплатить сейчас →</a>
+                @endif
                 <button type="button"
                         onclick="(function(el){ try { localStorage.setItem('{{ $dismissKey }}', '1'); } catch (e) {} el.remove(); })(document.getElementById('{{ $bannerId }}'))"
                         class="text-orange-600 hover:text-orange-900 text-base leading-none"
@@ -61,7 +68,7 @@ if (!function_exists('ru_plural')) {
     <div class="w-full bg-amber-50 text-amber-800">
         <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3 text-sm">
             <span>Оплата за обучение спишется {{ $whenText }}.</span>
-            <a href="{{ route('checkout.course.show', $row['course']) }}" class="shrink-0 underline font-medium">Оплатить →</a>
+            <a href="{{ \App\Service\Payments\OnlinePayments::enabled() ? route('student.pay.show', ['course' => $row['course']->id]) : route('checkout.course.show', $row['course']) }}" class="shrink-0 underline font-medium">Оплатить →</a>
         </div>
     </div>
 @endforeach

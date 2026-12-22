@@ -291,6 +291,7 @@ class AdminTopics
             'alerts' => '⚠️ Сбои',
             'broadcast' => '📣 Рассылка',
             'avito' => '🛒 Авито',
+            'payments' => '💳 Оплаты',
         ];
 
         $id = DB::table('telegram_service_topics')->where('key', $key)->value('topic_id');

@@ -86,8 +86,8 @@ row-lock промокодов на SQLite пропускается. Старые
 - Биллинг подписки на курс — `App\Service\BillingService` + pivot `course_user`
   (`billing_interval_days`, `next_payment_due_at`, `promised_payment_*`, `autopay_enabled`).
   "Обещанный платёж" (`promise`) — временная отсрочка при просрочке, не настоящий платёж.
-  Реального платёжного шлюза нет — `recordPayment()` фиксирует оплату вручную (админом) или
-  будущим вебхуком; ничего физически не списывает.
+  `recordPayment()` — единая точка записи оплаты: вручную (админом в CRM) или онлайн-оплатой ЮKassa
+  (`method = yookassa`, см. «Онлайн-оплата ЮKassa» ниже).
 - Промокоды — `PromoCode.kind`: `access` (даёт доступ к курсу) или `discount` (скидка на
   регулярную оплату). Поиск/валидация — `Service/Pricing/PromoLookup`, расчёт цены —
   `Service/Pricing/PromoPricing` (чистая функция, общая для чекаута и биллинга).
@@ -103,7 +103,7 @@ row-lock промокодов на SQLite пропускается. Старые
   не завязана на billing-статус (см. комментарий у роута в `web.php`). Полосы «Сытость»/
   «Радость» — `fish_satiety`/`fish_joy` + `*_at` (значение на момент, текущее считает
   `FishMood` при показе, без крона), числа — `config('fish.mood')`; растут в
-  `FishFoodService` (кормление, `awardTermSession`, сдача домашки, покупки), низкие — поза
+  `FishFoodService` (кормление, `awardTermSession`, сдача домашки, покупки, просмотр урока — `addLessonJoy` на каждую отметку плеера), низкие — поза
   `wrong` и реплики `hungry`/`bored`/`mood_low` в `FishSpeech`. Ничего не отнимают. Показ —
   значки на квадрате с рыбой (`student/partials/fish-hud`, OOB-свап при кормлении).
 
@@ -138,6 +138,11 @@ row-lock промокодов на SQLite пропускается. Старые
   но не спорные») и `CultureTaskBuilder` (виды заданий; тест по всей базе — `tests/Unit/Service/Culture`),
   `CultureTrainer` — сессии и прогресс (`user_culture.task_log`). Доступ — `HistAccess` (`culture.access`),
   «следующий день» — `php artisan culture:shift`. Маскот — Муза-медуза (`culture.mascot`, картинки `img/trainers/mascots/muse_*`; `null` → рыба ученика).
+- Тренажёр карт (история) — `/student/maps`, правила — `docs/maps/Тренажёр карт — механика.md`. Эпохи → уровни
+  (следующий открывается после этапа 3 всех карт уровня) → карта с пятью этапами по дням. База —
+  `docs/maps/maps_base.json` (собирает `data_maps/tools/build.py` вне репозитория), заливка — `php artisan maps:import`.
+  Код — `app/Service/Maps/` (`MapTrainer`), задания этапа собирает скрипт `student/maps/partials/run-script`.
+  Доступ — `HistAccess` (`maps.access`), «следующий день» — `php artisan maps:shift`.
 - «Верные суждения» — `/student/statements`, верно/неверно по суждениям из заданий ЕГЭ
   с пояснением после ответа. Правила — `docs/statements/Верные суждения — механика.md`.
   База — `docs/statements/statements.json` (собрана из выгрузки ege-hub скриптом
@@ -153,7 +158,21 @@ row-lock промокодов на SQLite пропускается. Старые
   `/student/history-statements`, доступ `HistAccess`, карточка `HistoryStatementsTrainerCard`,
   база — порции в `docs/statements_history/` → `tools/statements/build_history.py` →
   `statements:import --subject=history` (импорт трогает только свой предмет). Правила базы
-  истории — `docs/statements_history/Верные суждения по истории.md`.
+  истории — `docs/statements_history/Верные суждения по истории.md`. Третья станция — ОГЭ «Верно — неверно»
+  (`/student/oge-statements`, subject `oge`, доступ `OgeAccess`, зал `oge_social`): суждения А/Б из банка ОГЭ,
+  `tools/statements/build_oge.py` → `docs/statements_oge/statements.json` → `statements:import --subject=oge`;
+  пояснения — только из разборов банка, разложенные вручную — `explanations.json`;
+  политика и право добраны из базы ЕГЭ — `from_ege.json`.
+- Станция «Задания» — обществознание (`/student/ege`) и история (`/student/history-ege`): один тренажёр
+  `TaskTrainer::forSubject()`, предмет — `TaskSubject` + `config('task_trainer.subjects')`, поле `subject` у
+  `tasks`/`task_rounds`. Банк истории — `tools/bank/build_history_from_egehub.py` → `docs/bank_history/tasks.json`,
+  заливка — `php artisan bank:import --subject=history`. Баллы ЕГЭ 2027 — `TaskTrainer::historyScore()`.
+  Третья станция — «Задания» ОГЭ (`/student/oge-tasks`, subject `oge`, банк ОГЭ, доступ `OgeAccess`, зал `oge_social`):
+  вторая часть — номера не подряд (`part2_numbers`: 1, 7, 8, 12, 17–20), самопроверка — `config/task_selfcheck_oge.php`.
+- Библиотека — `/student/library`, книги-темы с карточками и вопросами по истории и обществознанию. Правила —
+  `docs/library/Библиотека — механика.md`, книги — `docs/library/*/*.json` → `php artisan library:import` (новые —
+  черновики, статус меняет админ кнопкой). Код — `app/Service/Library/`, карточки — `public/js/library.js`.
+  Финал книги — раунд «Заданий» с `kind = book`: в лимиты, повторы и план станции не входит.
 - Тренажёры на дашборде — в блоке с рыбой: кнопка «Тренажёры» и реплика рыбы в облачке.
   Тренажёров несколько — кнопка ведёт на общую страницу `/student/trainers`.
   Тренажёр регистрируется в `config/trainers.php` (класс с интерфейсом
@@ -174,16 +193,18 @@ row-lock промокодов на SQLite пропускается. Старые
   своими номерами и критериями (`TaskCriteria` по паре категория+номер). Правило автора: ученик, у
   которого только курсы ОГЭ, нигде не видит «ЕГЭ»; тренажёры у экзаменов разные. Поэтому поиск
   предмета по названию категории (`terms/dates.subject_keyword`, `BankImporter::findCategory`) идёт
-  только среди категорий ЕГЭ, `Task::forTrainer()` — только банк ЕГЭ, залы «Качалки» помечены
-  `'exam'` и чужие не показываются (нет залов — редирект на дашборд). Пробник — время экзамена
+  только среди категорий ЕГЭ, `Task::forTrainer()` — только банк экзамена станции, залы «Качалки» помечены
+  `'exam'` и чужие не показываются (нет залов — редирект на дашборд). Чьи тренажёры видит ученик —
+  `Exam::trainerExams`: только ОГЭ — тренажёры ОГЭ, ЕГЭ или ЕГЭ+ОГЭ — только ЕГЭ (решение автора 22.12.2026;
+  фильтр в `TrainerHub`/`TrainersController`, `OgeAccess` таким ученикам закрыт). Пробник — время экзамена
   (`Homework::mockTimeLimitMinutes()`: ЕГЭ 210, ОГЭ 180), у пробника ОГЭ — первичный балл и отметка
   2–5 (`Exam::ogeGrade`, шкала в `config/exam.php` — ПРЕДВАРИТЕЛЬНАЯ, до письма Рособрнадзора).
   ИИ-проверка получает `exam` и берёт правила `resources/ai/grading/<предмет>_oge.md` для ОГЭ
   (`obshchestvoznanie_oge.md` — по демоверсии ОГЭ 2027: 20 заданий, 32 балла). Сторож —
   `tests/Feature/Exam/OgeSeparationTest.php` (страницы ученика ОГЭ без «ЕГЭ»): новую страницу
   ученика добавляй в его список.
-  Банк ОГЭ — `tools/bank/build_oge_from_egehub.py` → `docs/bank_oge/tasks.json` (`"exam": "oge"`),
-  заливка — `php artisan bank:import docs/bank_oge/tasks.json --category=<id ОГЭ>` (команда не даст
+  Банк ОГЭ — `tools/bank/build_oge_from_egehub.py` → `docs/bank_oge/tasks.json` (`"exam": "oge"`, `"subject": "oge"`),
+  заливка — `php artisan bank:import --subject=oge` (категория ОГЭ по названию; или `--category=<id ОГЭ>`) (команда не даст
   залить файл в категорию другого экзамена; импорт считает «своими» только задания своей категории).
   Автопроверка ОГЭ: тип `word` — ответ словом целиком (задание 2), `|` в answer — равноправные
   варианты, каждый с порядком (задание 3: «1324|3124|…»), см. `AutoGrader::ALT/WORD`.
@@ -276,6 +297,26 @@ row-lock промокодов на SQLite пропускается. Старые
   журнал голосовых — `student_feedback`. Всё это копится только с момента выкладки — для
   более старых работ и уроков отчёт показывает «нет данных», а не ноль. Вход админа под
   учеником (`impersonator_id` в сессии) в эту аналитику не пишется.
+
+- Страница родителя — `/p/<токен>` без входа (`Parent\ParentPageController` → `Service\ParentReport`
+  поверх `StudentReport`: дни на платформе без минут, домашки/пробники, уроки, доступ до какого числа,
+  последняя оплата). Токен — `users.parent_token` (48 символов), выдаёт/меняет/отключает админ на
+  странице ученика (`Admin\User\ParentLinkController`); новая ссылка отключает старую. Демо-ученику — 404.
+- Онлайн-оплата ЮKassa — `app/Service/Payments/`: `YooKassaClient` (API v3 без SDK, Basic shopId:ключ,
+  Idempotence-Key; повтор после 500 — с тем же ключом), `OnlinePayments` (предложения `offers()`, `start()`,
+  `refresh()`, `handleNotification()`, `apply()`), `Tariffs`. Цена ученика — `student_tariffs` (вводит
+  админ; курсы тарифа — `course_user.tariff_id`, несколько курсов — пакет: сумма пишется на первый курс,
+  остальные `recordPayment` за 0 ₽, как пакет в CRM); курс без тарифа — `priceForEnrollment()`. Сумма
+  считается только на сервере, из формы приходит ключ предложения (`t<id>`/`c<id>`). Статус — всегда
+  запросом в API (webhook `/api/yookassa/webhook` — только «проверь платёж», плюс фильтр IP), продление —
+  один раз (`online_payments.applied_at` под `lockForUpdate`), страховка — `payments:sync-pending`
+  каждые 5 мин. Платят ученик (`/student/pay`, маршруты `student.pay.*`, вне `billing.current`) и родитель (`/p/<токен>/pay/...`);
+  блок «Оплата и доступ» у обоих один — `payments/partials/billing` (доступ и история — `Payments\AccessSummary`),
+  возврат — `/pay/return/<uuid>` без входа. Самозанятый: ЮKassa чеки в «Мой налог» не делает —
+  объект `receipt` не шлём (`yookassa.receipt.enabled`), оплата уходит в тему «💳 Оплаты», чек
+  отмечают в `/admin/payments/online`. Включение — `YOOKASSA_ENABLED`, настройка — `deploy/README.md`,
+  раздел 13. Автоплатежей нет (решение 22.12.2026: сначала разовые оплаты). Тесты —
+  `tests/Feature/Payments/OnlinePaymentsTest.php`.
 
 - Telegram-бот воронки пробного урока (@poltavskiy_ege_bot) — `app/Service/Telegram/`:
   `FunnelBot` (путь пользователя — в его шапке, полностью — «TG инструкция.md» в корне
@@ -465,7 +506,7 @@ erDiagram
 - **Обещанный платёж (promise)** — временная 5-дневная отсрочка доступа при просрочке оплаты
   курса, не настоящий платёж (`BillingService::grantPromisedPayment()`, `Payment.is_promise`).
 - **Автоплатёж (autopay)** — сейчас чисто косметический флаг (переключает уведомления),
-  реального списания нет, потому что платёжного шлюза в проекте вообще нет.
+  реального списания нет: онлайн-оплата ЮKassa пока только разовая.
 - **Корм / рыба-маскот** — игровая валюта геймификации (`fish_corm_balance`), зарабатывается за
   верные ответы/достижения в визарде, тратится на кормление маскота на дашборде
   (`FishFoodService`, `config/fish.php`); подробности стадий — в памяти/roadmap геймификации,
@@ -544,6 +585,11 @@ erDiagram
   (`ENGINE`) для конкретной таблицы, не полагайся на этот файл вслепую.
 
 ## Соглашения в коде
+
+- **Неготовые разделы** — выключатели `config/features.php` (`FEATURE_MAPS`, `FEATURE_LIBRARY`, `FEATURE_PARENT_PAGE`;
+  онлайн-оплата — `YOOKASSA_ENABLED`), проверка `App\Support\Feature::on()`, маршруты — middleware `feature:<имя>` (404),
+  станция в зале — ключ `'feature'` в `config/trainers.php`. В тестах разделы включены (`phpunit.xml`), выключенные —
+  `tests/Feature/FeatureFlagsTest.php`.
 
 - **Тёмная тема** (кабинеты; включение — `THEME_ROLLOUT` = off/admins/all, `config/theme.php`):
   класс `theme-dark` на `<html>` ставит `partials/theme-head` до отрисовки (Авто — по часам

@@ -35,11 +35,11 @@ class BankImporter
     /** Поля содержания: их отпечаток — import_hash. */
     private const CONTENT = [
         'number', 'type', 'question_text', 'passage_text', 'options', 'matches',
-        'left_title', 'right_title', 'answer', 'explanation', 'image_path', 'order_matters',
+        'left_title', 'right_title', 'answer', 'explanation', 'image_path', 'order_matters', 'table_content',
     ];
 
     // word — ответ словом (ОГЭ, задание 2), см. AutoGrader::WORD.
-    private const TYPES = ['test', 'matching', 'word', 'written', 'image_written'];
+    private const TYPES = ['test', 'matching', 'table', 'word', 'written', 'image_written'];
 
     /** @return string[] ошибки; пусто — файл можно заливать */
     public static function validate(mixed $data): array
@@ -49,7 +49,12 @@ class BankImporter
         }
         $errors = [];
         $seen = [];
-        $blocks = array_keys(config('statements.blocks'));
+        $subject = $data['subject'] ?? TaskSubject::SOCIAL;
+        if (! TaskSubject::exists($subject)) {
+            return ["Неизвестный предмет: {$subject}"];
+        }
+        // Ключи периодов '1'…'8' PHP хранит числами.
+        $blocks = array_map('strval', array_keys(TaskSubject::blocks($subject)));
         foreach ($data['tasks'] as $i => $row) {
             $where = 'tasks['.$i.']'.(isset($row['ext']) ? ' (ext '.$row['ext'].')' : '');
             if (! is_array($row)) {
@@ -101,21 +106,28 @@ class BankImporter
 
     /**
      * Категория банка: по названию (config terms.subject_keyword) среди
-     * категорий ЕГЭ или явно по id (банк ОГЭ — только с --category).
+     * категорий экзамена предмета (ОГЭ — у subject oge) или явно по id.
      */
-    public static function findCategory(?int $id = null): ?Category
+    public static function findCategory(?int $id = null, string $subject = TaskSubject::SOCIAL): ?Category
     {
         if ($id) {
             return Category::find($id);
         }
-        $keyword = mb_strtolower((string) config('terms.subject_keyword'));
+        $keyword = mb_strtolower((string) config($subject === TaskSubject::HISTORY ? 'dates.subject_keyword' : 'terms.subject_keyword'));
 
-        return Category::ege()->get()->first(fn (Category $c) => $keyword !== '' && str_contains(mb_strtolower($c->title), $keyword));
+        $categories = TaskSubject::isOge($subject) ? Category::oge() : Category::ege();
+
+        return $categories->get()->first(fn (Category $c) => $keyword !== '' && str_contains(mb_strtolower($c->title), $keyword));
     }
 
     private function run(array $data, Category $category, bool $dryRun, ?string $imagesDir = null): array
     {
         $stats = ['added' => 0, 'changed' => 0, 'kept' => 0, 'edited' => 0, 'hidden' => 0, 'active' => 0, 'criteria' => 0];
+        // Банк ОГЭ — только станция ОГЭ (subject oge), и наоборот: иначе задания
+        // молча не попадут ни на одну станцию (Task::forTrainer).
+        if ($category->isOge() !== TaskSubject::isOge($data['subject'] ?? TaskSubject::SOCIAL)) {
+            throw new \RuntimeException('Предмет файла не того экзамена, что категория «'.$category->title.'»: банк ОГЭ — с "subject": "oge".');
+        }
         $rows = collect($data['tasks'])->keyBy('ext');
         $existing = Task::where('source', self::SOURCE)->where('category_id', $category->id)->get()->keyBy('external_id');
         // external_id уникален во всей таблице: задание с тем же id в другой
@@ -132,6 +144,7 @@ class BankImporter
                 $meta = [
                     'source' => self::SOURCE,
                     'external_id' => $ext,
+                    'subject' => $data['subject'] ?? TaskSubject::SOCIAL,
                     'category_id' => $category->id,
                     'block' => $row['block'] ?? null,
                     'theme' => isset($row['theme']) ? mb_substr($row['theme'], 0, 500) : null,
@@ -187,7 +200,7 @@ class BankImporter
                 }
             }
 
-            $stats['criteria'] = $this->ensureCriteria($category, $data['max_by_number'] ?? [], $dryRun);
+            $stats['criteria'] = $this->ensureCriteria($category, $data['max_by_number'] ?? [], $dryRun, $data['subject'] ?? TaskSubject::SOCIAL);
         };
 
         $dryRun ? $work() : DB::transaction($work);
@@ -217,7 +230,9 @@ class BankImporter
             'image_path' => ! empty($row['image']) ? 'bank/'.$row['image'] : null,
             // В соответствиях порядок важен (А, Б, В…); в выборе — нет:
             // «Последовательность» ege-hub в 12/14 — тоже выбор без порядка.
-            'order_matters' => $isMatching,
+            // У хронологии (история, № 2) порядок — сам ответ: флаг ordered.
+            'order_matters' => $isMatching || $row['type'] === 'table' || ! empty($row['ordered']),
+            'table_content' => $row['table'] ?? null,
         ];
     }
 
@@ -227,6 +242,11 @@ class BankImporter
         $values = [];
         foreach (self::CONTENT as $field) {
             $value = $task->getAttribute($field);
+            // Таблицы появились позже: пустая не входит в отпечаток, иначе
+            // все залитые раньше задания стали бы «правленными автором».
+            if ($field === 'table_content' && $value === null) {
+                continue;
+            }
             $values[$field] = is_bool($value) ? (int) $value : $value;
         }
         // MySQL хранит JSON с ключами в своём порядке — сортируем, чтобы
@@ -246,10 +266,10 @@ class BankImporter
     }
 
     /** Создаёт критерии номеров, которых ещё нет. @return int сколько создано */
-    private function ensureCriteria(Category $category, array $maxByNumber, bool $dryRun): int
+    private function ensureCriteria(Category $category, array $maxByNumber, bool $dryRun, string $subject): int
     {
         $have = TaskCriteria::where('category_id', $category->id)->pluck('number')->map(fn ($n) => (string) $n)->flip();
-        $rules = $this->fipiRules($category);
+        $rules = $this->fipiRules($category, $subject);
         $created = 0;
         foreach ($maxByNumber as $number => $max) {
             if ($have->has((string) $number)) {
@@ -271,9 +291,13 @@ class BankImporter
     }
 
     /** Разделы «## Задание N — …» из правил ФИПИ экзамена категории → [N => текст]. */
-    private function fipiRules(Category $category): array
+    private function fipiRules(Category $category, string $subject): array
     {
-        $path = resource_path('ai/grading/'.($category->isOge() ? 'obshchestvoznanie_oge.md' : 'obshchestvoznanie.md'));
+        $path = resource_path('ai/grading/'.match (true) {
+            $subject === TaskSubject::HISTORY => 'istoriya.md',
+            $category->isOge() => 'obshchestvoznanie_oge.md',
+            default => 'obshchestvoznanie.md',
+        });
         if (! is_file($path)) {
             return [];
         }

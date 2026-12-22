@@ -22,6 +22,13 @@
         </div>
     @endif
 
+    @if (\App\Service\Payments\OnlinePayments::enabled() && $enrollments->isNotEmpty())
+        <x-ui.card class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="text-sm text-zinc-700">Оплата онлайн через ЮKassa — доступ продлится сразу после оплаты.</div>
+            <x-ui.button href="{{ route('student.pay.show') }}">Оплатить онлайн</x-ui.button>
+        </x-ui.card>
+    @endif
+
     @if ($enrollments->isEmpty())
         <x-ui.card class="text-zinc-600 mb-4">
             Активных курсов нет.
@@ -39,7 +46,11 @@
                         <p class="text-sm text-zinc-500 mb-1">
                             Следующий платёж:
                             {{ $row['nextDueAt'] ? $row['nextDueAt']->format('d.m.Y') : '—' }}
-                            — {{ Money::format($row['priceCents']) }}
+                            @if ($row['tariff'] && $row['tariff']->enrollments->count() > 1)
+                                — {{ Money::format($row['tariff']->amount_cents) }} за пакет: {{ $row['tariff']->enrollments->pluck('course.title')->filter()->implode(' + ') }}
+                            @else
+                                — {{ Money::format($row['tariff']?->amount_cents ?? $row['priceCents']) }}
+                            @endif
                         </p>
 
                         @if ($row['promoCode'])

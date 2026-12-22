@@ -47,8 +47,14 @@
         </div>
     @endif
 
+    @if(\App\Service\Payments\OnlinePayments::enabled())
+        <a href="{{ route('student.pay.show', ['course' => $course->id]) }}" class="lab-btn lab-btn-primary w-full mb-3">
+            Оплатить онлайн
+        </a>
+    @endif
+
     <div class="flex flex-col sm:flex-row gap-3">
-        <a href="{{ route('promo.redeem.form') }}" class="lab-btn lab-btn-primary flex-1">
+        <a href="{{ route('promo.redeem.form') }}" class="lab-btn {{ \App\Service\Payments\OnlinePayments::enabled() ? 'lab-btn-secondary' : 'lab-btn-primary' }} flex-1">
             Ввести код
         </a>
 

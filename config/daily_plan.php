@@ -66,13 +66,26 @@ return [
             'review' => ['sec' => 20, 'min' => 5, 'max' => 'culture.daily_review_limit'],
             'learn' => ['sec' => 40, 'min' => 3, 'max' => 'culture.batch_size'],
         ],
+        App\Service\Trainers\MapsTrainerCard::class => [
+            'review' => ['sec' => 150, 'min' => 1, 'max' => 'maps.daily_limit'],
+            'learn' => ['sec' => 420, 'min' => 1, 'max' => 'maps.new_per_day'],
+        ],
         App\Service\Trainers\StatementsTrainerCard::class => [
             'session' => ['sec' => 12, 'min' => 5, 'max' => 'statements.session_size'],
         ],
         App\Service\Trainers\HistoryStatementsTrainerCard::class => [
             'session' => ['sec' => 12, 'min' => 5, 'max' => 'statements.session_size'],
         ],
+        App\Service\Trainers\OgeStatementsTrainerCard::class => [
+            'session' => ['sec' => 12, 'min' => 5, 'max' => 'statements.session_size'],
+        ],
         App\Service\Trainers\TasksTrainerCard::class => [
+            'session' => ['sec' => 60, 'min' => 3, 'max' => 'task_trainer.round_size'],
+        ],
+        App\Service\Trainers\HistoryTasksTrainerCard::class => [
+            'session' => ['sec' => 60, 'min' => 3, 'max' => 'task_trainer.round_size'],
+        ],
+        App\Service\Trainers\OgeTasksTrainerCard::class => [
             'session' => ['sec' => 60, 'min' => 3, 'max' => 'task_trainer.round_size'],
         ],
     ],

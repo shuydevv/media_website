@@ -35,6 +35,11 @@ class Category extends Model
         return $query->where('exam', Exam::EGE);
     }
 
+    public function scopeOge($query)
+    {
+        return $query->where('exam', Exam::OGE);
+    }
+
     public function isOge(): bool
     {
         return $this->exam === Exam::OGE;

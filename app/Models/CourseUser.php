@@ -41,4 +41,9 @@ class CourseUser extends Model
     {
         return $this->belongsTo(PromoCode::class);
     }
+
+    public function tariff()
+    {
+        return $this->belongsTo(StudentTariff::class, 'tariff_id');
+    }
 }

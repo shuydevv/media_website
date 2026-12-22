@@ -6,9 +6,14 @@
 
 @section('title', 'Задания — Школа Полтавского')
 
-@section('back_url', route('student.trainers.index', ['hall' => 'social']))
+@section('back_url', route('student.trainers.index', ['hall' => \App\Service\Bank\TaskSubject::get($subject, 'hall')]))
 
 @php
+  // Станций две (обществознание и история), экран один — адреса по предмету.
+  $to = fn (string $name, mixed $params = []) => route(\App\Service\Bank\TaskSubject::route($subject, $name), $params);
+  $part1 = \App\Service\Bank\TaskSubject::part1($subject);
+  $part2 = \App\Service\Bank\TaskSubject::part2($subject);
+  $numberBlocks = \App\Service\Bank\TaskSubject::get($subject, 'number_blocks');
   $t = $texts;
   $plural = fn (int $n, array $forms) => \App\Support\Text::plural($n, $forms);
   $foodIcon = auth()->user()->fish_food_icon_url;
@@ -16,9 +21,9 @@
   $numbers = $overview['numbers'];
   $unfinished = $overview['unfinished'];
   // С учётом «Плана на сегодня» — столько, сколько реально даст сессия.
-  $size = app(\App\Service\Bank\TaskTrainer::class)->sessionSize(auth()->user());
+  $size = app(\App\Service\Bank\TaskTrainer::class)->forSubject($subject)->sessionSize(auth()->user());
   $hasBase = array_sum(array_column($numbers, 'total')) > 0;
-  $dueNumbers = array_keys(array_filter($numbers, fn ($n) => $n['due'] > 0 && $n['n'] <= 16));
+  $dueNumbers = array_keys(array_filter($numbers, fn ($n) => $n['due'] > 0 && in_array($n['n'], $part1, true)));
   $draft = $written['draft'];
   $unseenChecked = $written['reviews']->filter(fn ($r) => $r->status === 'checked' && !$r->seen_at)->count();
   $solvedLabel = fn (array $n) => $n['total'] > 0 && $n['solved'] >= $n['total'] ? 'Решено всё ✓' : 'Решено: '.$n['solved'];
@@ -29,8 +34,8 @@
   <h1 class="eg-h1">{{ $t['title'] }}</h1>
 
   <nav class="eg-tabs" aria-label="Часть экзамена">
-    <a href="{{ route('student.ege.index') }}" class="eg-tab {{ $part === 1 ? 'is-on' : '' }}">{{ $t['part1'] }} <small>1–16</small></a>
-    <a href="{{ route('student.ege.index', ['part' => 2]) }}" class="eg-tab {{ $part === 2 ? 'is-on' : '' }}">{{ $t['part2'] }} <small>17–25</small>@if($unseenChecked) <small>· новое</small>@endif</a>
+    <a href="{{ $to('index') }}" class="eg-tab {{ $part === 1 ? 'is-on' : '' }}">{{ $t['part1'] }} <small>{{ \App\Service\Bank\TaskSubject::numbersLabel($part1) }}</small></a>
+    <a href="{{ $to('index', ['part' => 2]) }}" class="eg-tab {{ $part === 2 ? 'is-on' : '' }}">{{ $t['part2'] }} <small>{{ \App\Service\Bank\TaskSubject::numbersLabel($part2) }}</small>@if($unseenChecked) <small>· новое</small>@endif</a>
   </nav>
 
   @if(session('ege_empty'))
@@ -40,7 +45,7 @@
     <div class="eg-notice">
       Задания ещё не загружены — скоро появятся.
       @if(auth()->user()->isAdmin())
-        <span style="display:block;margin-top:4px">Для админа: <code>php artisan bank:import</code>.</span>
+        <span style="display:block;margin-top:4px">Для админа: <code>php artisan bank:import --subject={{ $subject }}</code>.</span>
       @endif
     </div>
   @endif
@@ -81,10 +86,10 @@
           <b>{{ $t['continue_title'] }}</b>
           <span>Осталось {{ $plural(max(1, $unfinished->total - $unfinished->position), ['задание', 'задания', 'заданий']) }}</span>
         </div>
-        <a class="eg-btn" href="{{ route('student.ege.round', $unfinished) }}">{{ $t['continue'] }}</a>
+        <a class="eg-btn" href="{{ $to('round', $unfinished) }}">{{ $t['continue'] }}</a>
       </div>
     @elseif($dueNumbers)
-      <form method="POST" action="{{ route('student.ege.start') }}" class="eg-action">
+      <form method="POST" action="{{ $to('start') }}" class="eg-action">
         @csrf
         @foreach($dueNumbers as $n)<input type="hidden" name="numbers[]" value="{{ $n }}">@endforeach
         <div class="eg-action-text">
@@ -94,24 +99,24 @@
       </form>
     @endif
 
-    <form method="POST" action="{{ route('student.ege.start') }}" class="eg-card" id="eg-pick">
+    <form method="POST" action="{{ $to('start') }}" class="eg-card" id="eg-pick">
       @csrf
       <div class="eg-card-title">{{ $t['pick_numbers'] }}</div>
       @error('numbers')<div class="eg-error">{{ $message }}</div>@enderror
 
       <div class="eg-nums" id="eg-nums">
         <button type="button" class="eg-num eg-num-all" id="eg-all" aria-pressed="false">
-          <span class="eg-num-n">1–16</span>
+          <span class="eg-num-n">{{ $part1[0] }}–{{ end($part1) }}</span>
           <span class="eg-num-t">{{ $t['all_numbers'] }}</span>
           <span class="eg-num-s" id="eg-all-sub">Выбрать всё</span>
         </button>
-        @foreach(range(1, 16) as $n)
+        @foreach($part1 as $n)
           @php $num = $numbers[$n]; @endphp
           <label class="eg-num {{ $num['total'] === 0 ? 'is-off' : '' }}">
             <input type="checkbox" name="numbers[]" value="{{ $n }}" class="eg-num-input" @disabled($num['total'] === 0)>
             <span class="eg-num-n"><span class="eg-num-star" aria-hidden="true">⭐</span>{{ $n }}</span>
             <span class="eg-num-t">{{ $num['title'] }}</span>
-            @php $nb = config('task_trainer.number_blocks.'.$n); @endphp
+            @php $nb = $numberBlocks[$n] ?? null; @endphp
             <span class="eg-num-b" title="{{ $nb ? ($blocks[$nb] ?? '') : $t['number_all_blocks'] }}">{{ $nb ? ($blockEmoji[$nb] ?? '').' '.config('task_trainer.block_short.'.$nb) : $t['number_all_blocks'] }}</span>
             <span class="eg-num-s">{{ $solvedLabel($num) }}@if($num['due'])<span class="due"> · повтор {{ $num['due'] }}</span>@endif</span>
           </label>
@@ -154,7 +159,7 @@
         <div class="eg-action-text">
           <b>Черновик: задание {{ (int) $draft->task->number }}</b>
         </div>
-        <a class="eg-btn" href="{{ route('student.ege.written', $draft) }}">{{ $t['continue'] }}</a>
+        <a class="eg-btn" href="{{ $to('written', $draft) }}">{{ $t['continue'] }}</a>
       </div>
     @endif
 
@@ -163,7 +168,7 @@
         <div class="eg-card-title">{{ $t['on_review'] }}</div>
         <div style="margin-top:8px">
           @foreach($written['reviews'] as $r)
-            <a class="eg-rev" href="{{ route('student.ege.written', $r) }}">
+            <a class="eg-rev" href="{{ $to('written', $r) }}">
               <span class="eg-rev-n">{{ (int) $r->task->number }}</span>
               <span class="eg-rev-text">{{ \Illuminate\Support\Str::limit($r->task->question_text, 90) }}</span>
               @if($r->status === 'checked' && !$r->seen_at)<span class="eg-rev-new" aria-label="новое"></span>@endif
@@ -176,19 +181,19 @@
       </div>
     @endif
 
-    <form method="POST" action="{{ route('student.ege.written.start') }}" class="eg-card" id="eg-pick">
+    <form method="POST" action="{{ $to('written.start') }}" class="eg-card" id="eg-pick">
       @csrf
       <div class="eg-card-title">{{ $t['pick_number'] }}</div>
       @error('number')<div class="eg-error">{{ $message }}</div>@enderror
 
       <div class="eg-nums">
-        @foreach(range(17, 25) as $n)
+        @foreach($part2 as $n)
           @php $num = $numbers[$n]; $done = $written['solved'][$n] ?? 0; @endphp
           <label class="eg-num {{ $num['total'] === 0 ? 'is-off' : '' }}">
             <input type="radio" name="number" value="{{ $n }}" class="eg-num-input" @disabled($num['total'] === 0)>
             <span class="eg-num-n"><span class="eg-num-star" aria-hidden="true">⭐</span>{{ $n }}</span>
             <span class="eg-num-t">{{ $num['title'] }}</span>
-            @php $nb = config('task_trainer.number_blocks.'.$n); @endphp
+            @php $nb = $numberBlocks[$n] ?? null; @endphp
             <span class="eg-num-b" title="{{ $nb ? ($blocks[$nb] ?? '') : $t['number_all_blocks'] }}">{{ $nb ? ($blockEmoji[$nb] ?? '').' '.config('task_trainer.block_short.'.$nb) : $t['number_all_blocks'] }}</span>
             <span class="eg-num-s">Решено: {{ $done }}</span>
           </label>
@@ -217,7 +222,7 @@
   (function () {
     var inputs = Array.prototype.slice.call(document.querySelectorAll('.eg-num-input:not(:disabled)'));
     // Часть 1: номера ИЛИ блоки. Выбран блок — номера снимаются (сервер
-    // возьмёт все 1–16), выбран номер — снимаются блоки.
+    // возьмёт всю первую часть), выбран номер — снимаются блоки.
     var exclusive = !!document.getElementById('eg-all');
     var chips = Array.prototype.slice.call(document.querySelectorAll('.eg-chip input'));
     var nums = document.getElementById('eg-nums');

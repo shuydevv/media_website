@@ -94,6 +94,22 @@ final class Exam
         return self::isOgeOnly($user) ? self::OGE : self::EGE;
     }
 
+    /**
+     * Чьи тренажёры видит ученик (решение автора 22.12.2026): только ОГЭ —
+     * тренажёры ОГЭ; ЕГЭ, или ЕГЭ и ОГЭ сразу — только тренажёры ЕГЭ.
+     * Админ и куратор — все.
+     *
+     * @return list<string>
+     */
+    public static function trainerExams(?User $user): array
+    {
+        if ($user !== null && ($user->isAdmin() || $user->isMentor())) {
+            return self::ALL;
+        }
+
+        return [self::primaryFor($user)];
+    }
+
     public static function allows(?User $user, string $exam): bool
     {
         return in_array($exam, self::forUser($user), true);

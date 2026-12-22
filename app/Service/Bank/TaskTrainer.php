@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\UserTask;
 use App\Service\FishFoodService;
 use App\Service\Homework\AutoGrader;
+use App\Service\Library\Library;
 use App\Service\Statements\StatementSchedule;
 use App\Service\Terms\SessionReward;
 use Illuminate\Support\Arr;
@@ -45,15 +46,25 @@ class TaskTrainer
         return now()->toDateString();
     }
 
-    /** Номера первой части, по которым есть задания. */
-    public static function part1Numbers(): array
+    private string $subject = TaskSubject::SOCIAL;
+
+    /** Тот же тренажёр для другого предмета (зал историков). */
+    public function forSubject(string $subject): static
     {
-        return range(1, 16);
+        $copy = clone $this;
+        $copy->subject = TaskSubject::check($subject);
+
+        return $copy;
     }
 
-    public static function part2Numbers(): array
+    public function subject(): string
     {
-        return range(17, 25);
+        return $this->subject;
+    }
+
+    private function setting(string $key): mixed
+    {
+        return TaskSubject::get($this->subject, $key);
     }
 
     /*
@@ -69,19 +80,20 @@ class TaskTrainer
     public function overview(User $user): array
     {
         $today = $this->today();
-        $totals = Task::forTrainer()->selectRaw('number, count(*) as n')->groupBy('number')->pluck('n', 'number');
+        $totals = Task::forTrainer($this->subject)->selectRaw('number, count(*) as n')->groupBy('number')->pluck('n', 'number');
         $progress = UserTask::query()
             ->join('tasks', 'tasks.id', '=', 'user_tasks.task_id')
             ->where('user_tasks.user_id', $user->id)
             ->where('tasks.status', 'active')
+            ->where('tasks.subject', $this->subject)
             ->get(['tasks.number', 'user_tasks.due_on']);
 
         $numbers = [];
-        foreach (range(1, 25) as $n) {
+        foreach (array_merge(TaskSubject::part1($this->subject), TaskSubject::part2($this->subject)) as $n) {
             $rows = $progress->where('number', (string) $n);
             $numbers[$n] = [
                 'n' => $n,
-                'title' => config('task_trainer.numbers.'.$n),
+                'title' => ($this->setting('numbers')[$n] ?? null),
                 'total' => (int) ($totals[(string) $n] ?? 0),
                 'solved' => $rows->count(),
                 'due' => $rows->filter(fn ($r) => $r->due_on && $r->due_on->toDateString() <= $today)->count(),
@@ -100,6 +112,8 @@ class TaskTrainer
     {
         return TaskRound::query()
             ->where('user_id', $user->id)
+            ->where('subject', $this->subject)
+            ->where('kind', '!=', TaskRound::KIND_BOOK)
             ->where('status', TaskRound::IN_PROGRESS)
             ->latest('id')
             ->first();
@@ -121,8 +135,8 @@ class TaskTrainer
      */
     public function start(User $user, array $numbers, array $blocks = []): ?TaskRound
     {
-        $numbers = array_values(array_intersect(self::part1Numbers(), array_map('intval', $numbers)));
-        $blocks = array_values(array_intersect(array_keys(config('statements.blocks')), $blocks));
+        $numbers = array_values(array_intersect(TaskSubject::part1($this->subject), array_map('intval', $numbers)));
+        $blocks = array_values(array_intersect(array_map('strval', array_keys(TaskSubject::blocks($this->subject))), array_map('strval', $blocks)));
         if (! $numbers) {
             return null;
         }
@@ -132,7 +146,7 @@ class TaskTrainer
             $today = $this->today();
             $size = $this->sessionSize($user);
 
-            $base = fn () => Task::forTrainer()
+            $base = fn () => Task::forTrainer($this->subject)
                 ->whereIn('tasks.number', array_map('strval', $numbers))
                 ->when($blocks, fn ($q) => $q->whereIn('tasks.block', $blocks));
             $mine = fn () => $base()->join('user_tasks', function ($join) use ($user) {
@@ -164,6 +178,7 @@ class TaskTrainer
 
             return TaskRound::create([
                 'user_id' => $user->id,
+                'subject' => $this->subject,
                 'kind' => TaskRound::KIND_REGULAR,
                 'numbers' => $numbers,
                 'blocks' => $blocks,
@@ -228,7 +243,7 @@ class TaskTrainer
     /** «Повторить ошибки»: задания раунда, где набран не максимум. Без корма и расписания. */
     public function startMistakes(User $user, TaskRound $parent): ?TaskRound
     {
-        if ((int) $parent->user_id !== (int) $user->id || ! $parent->isFinished()) {
+        if ((int) $parent->user_id !== (int) $user->id || $parent->subject !== $this->subject || ! $parent->isFinished()) {
             return null;
         }
         $ids = [];
@@ -249,6 +264,7 @@ class TaskTrainer
 
             return TaskRound::create([
                 'user_id' => $user->id,
+                'subject' => $this->subject,
                 'kind' => TaskRound::KIND_MISTAKES,
                 'numbers' => $parent->numbers,
                 'blocks' => $parent->blocks,
@@ -265,6 +281,9 @@ class TaskTrainer
     {
         TaskRound::query()
             ->where('user_id', $user->id)
+            ->where('subject', $this->subject)
+            // Финал книги из библиотеки живёт отдельно — раунд станции его не бросает.
+            ->where('kind', '!=', TaskRound::KIND_BOOK)
             ->where('status', TaskRound::IN_PROGRESS)
             ->update(['status' => TaskRound::ABANDONED, 'updated_at' => now()]);
     }
@@ -293,6 +312,9 @@ class TaskTrainer
                 'question' => $t->question_text,
                 'options' => $t->options ?: [],
                 'matches' => $t->type === 'matching' ? $t->matches : null,
+                'table' => $t->type === 'table' ? $t->table_content : null,
+                // Хронология: порядок цифр — сам ответ.
+                'ordered' => $t->type === 'test' && (bool) $t->order_matters,
                 'left_title' => $t->left_title,
                 'right_title' => $t->right_title,
                 'image' => $t->image_path ? asset('storage/'.$t->image_path) : null,
@@ -377,10 +399,13 @@ class TaskTrainer
     /** Проверка одной попытки + запись в task_attempts. */
     private function attempt(TaskRound $round, Task $task, int $position, ?string $answer, ?int $ms): array
     {
-        $answer = preg_replace('/\D/', '', (string) $answer);
+        // Ответ словом (история, 8–11) — как написан; остальное — цифры.
+        $answer = $task->type === AutoGrader::WORD
+            ? trim(preg_replace('/\s+/u', ' ', (string) $answer))
+            : preg_replace('/\D/', '', (string) $answer);
         $graded = $this->grader->scoreOne($task, $answer);
-        $score = (int) $graded['score'];
         $max = (int) $graded['max'];
+        $score = $task->subject === TaskSubject::HISTORY ? self::historyScore($task, $answer, $graded) : (int) $graded['score'];
 
         TaskAttempt::create([
             'task_id' => $task->id,
@@ -394,6 +419,33 @@ class TaskTrainer
         ]);
 
         return ['answer' => $answer, 'score' => $score, 'max' => $max, 'full' => $max > 0 && $score >= $max];
+    }
+
+    /**
+     * Отличия истории от общей проверки («Система оценивания», ЕГЭ 2027):
+     * лишняя цифра в соответствии, хронологии и таблице — 0 баллов; таблица
+     * (№ 4) — одна ошибка 2 балла, две-три — 1; в № 6 и 12 одна заменённая
+     * цифра — тоже одна ошибка.
+     */
+    private static function historyScore(Task $task, string $answer, array $graded): int
+    {
+        $ordered = in_array($task->type, ['matching', 'table'], true) || ($task->type === 'test' && $task->order_matters);
+        if ($ordered && strlen($answer) > strlen((string) $task->answer)) {
+            return 0;
+        }
+        if ($task->type === 'table' && (int) $graded['max'] === 3) {
+            return [3, 2, 1, 1][(int) $graded['errors']] ?? 0;
+        }
+        // № 6 и 12: одна не та, одна лишняя или одна пропущенная цифра — 1 балл.
+        if ($task->type === 'test' && ! $ordered && (int) $graded['max'] === 2) {
+            $mine = array_unique(str_split($answer));
+            $key = str_split((string) $task->answer);
+            $errors = $answer === '' ? 9 : max(count(array_diff($mine, $key)), count(array_diff($key, $mine)));
+
+            return max(0, 2 - $errors);
+        }
+
+        return (int) $graded['score'];
     }
 
     /** Закрыть задание: расписание, баллы раунда, переход дальше. full — верно с первой попытки. */
@@ -476,6 +528,12 @@ class TaskTrainer
         $round->status = TaskRound::FINISHED;
         $round->finished_at = now();
 
+        if ($round->kind === TaskRound::KIND_BOOK) {
+            $round->corm_awarded = app(Library::class)->settleFinal($round);
+
+            return;
+        }
+
         if ($round->kind !== TaskRound::KIND_REGULAR || $round->day->toDateString() !== $this->today()) {
             return;
         }
@@ -508,6 +566,7 @@ class TaskTrainer
     {
         $paid = TaskRound::query()
             ->where('user_id', $userId)
+            ->where('subject', $this->subject)
             ->where('kind', TaskRound::KIND_REGULAR)
             ->whereDate('day', $this->today())
             ->where('corm_awarded', '>', 0)
@@ -524,7 +583,10 @@ class TaskTrainer
 
     private function cormNote(TaskRound $round): ?string
     {
-        $texts = config('task_trainer.texts');
+        $texts = TaskSubject::texts($this->subject);
+        if ($round->kind === TaskRound::KIND_BOOK) {
+            return null;
+        }
         if ($round->kind !== TaskRound::KIND_REGULAR) {
             return $texts['corm_mistakes'];
         }
@@ -562,8 +624,8 @@ class TaskTrainer
                 'score' => (int) $res['score'],
                 'max' => (int) $res['max'],
                 'answer' => $res['answer'],
-                'correct' => (string) $task->answer,
-                'order_matters' => $task->type === 'matching',
+                'correct' => (string) AutoGrader::primaryAnswer($task->answer),
+                'order_matters' => (bool) $task->order_matters,
                 'explanation' => $task->explanation,
                 'say' => Arr::random(config('task_trainer.mascot.'.$status)),
                 'task_id' => $task->id,
@@ -591,7 +653,7 @@ class TaskTrainer
                 continue;
             }
             $n = (int) $t->number;
-            $numbers[$n] ??= ['n' => $n, 'title' => config('task_trainer.numbers.'.$n), 'score' => 0, 'max' => 0];
+            $numbers[$n] ??= ['n' => $n, 'title' => ($this->setting('numbers')[$n] ?? null), 'score' => 0, 'max' => 0];
             $numbers[$n]['score'] += (int) $res['score'];
             $numbers[$n]['max'] += (int) $res['max'];
             if ((int) $res['score'] < (int) $res['max']) {
@@ -600,7 +662,8 @@ class TaskTrainer
                     'type' => $t->type,
                     'question' => $t->question_text,
                     'answer' => $res['answer'],
-                    'correct' => (string) $t->answer,
+                    'ordered' => (bool) $t->order_matters,
+                    'correct' => (string) AutoGrader::primaryAnswer($t->answer),
                     'score' => (int) $res['score'],
                     'max' => (int) $res['max'],
                     'explanation' => $t->explanation,
@@ -627,6 +690,7 @@ class TaskTrainer
             'say' => Arr::random(config('task_trainer.mascot.'.$key)),
             'numbers' => array_values($numbers),
             'mistakes' => $mistakes,
+            'passed' => $round->kind === TaskRound::KIND_BOOK ? app(Library::class)->passed($round) : null,
         ];
     }
 
@@ -646,7 +710,7 @@ class TaskTrainer
      */
     private function planCap(User $user, string $kind, int $limit): int
     {
-        $quota = app(\App\Service\Trainers\DailyPlanService::class)->quota($user, \App\Service\Trainers\TasksTrainerCard::class, $kind);
+        $quota = app(\App\Service\Trainers\DailyPlanService::class)->quota($user, $this->setting('card'), $kind);
 
         return $quota === null ? $limit : min($limit, $quota);
     }

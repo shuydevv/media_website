@@ -39,27 +39,31 @@ class TrainersPageTest extends TestCase
         $user = $this->studentWith(['term_trainer_users', 'hist_trainer_users']);
 
         // Доступ к обществознанию открывает термины, «Верные суждения» и «Задания»,
-        // к истории — даты, личности, культура и «Верные суждения» по истории.
+        // к истории — даты, личности, культура, карты, «Верные суждения» и «Задания» по истории.
         $hub = app(TrainerHub::class)->forUser($user);
-        $this->assertCount(8, $hub['trainers']);
+        $this->assertCount(9, $hub['trainers']);
         $this->assertSame(route('student.trainers.index'), $hub['url']);
 
         $this->actingAs($user)->get(route('student.trainers.index'))
-            ->assertOk()->assertSee('Термины')->assertSee('Даты')->assertSee('Верные суждения');
+            ->assertOk()->assertSee('Термины')->assertSee('Даты')->assertSee('Верные суждения')
+            // Два предмета — переключатель залов есть.
+            ->assertSee('role="tablist" aria-label="Залы"', false);
     }
 
     /** @test */
-    public function with_one_trainer_the_gym_shows_it_and_locks_the_other_hall()
+    public function with_one_subject_the_gym_shows_only_its_hall_without_tabs()
     {
         $this->importBoth();
         $user = $this->studentWith(['term_trainer_users']);
 
         $this->assertSame(route('student.trainers.index'), app(TrainerHub::class)->forUser($user)['url']);
-        $this->actingAs($user)->get(route('student.trainers.index'))
+        $response = $this->actingAs($user)->get(route('student.trainers.index'))
             ->assertOk()
             ->assertSee(route('student.terms.index'))
             ->assertDontSee(route('student.dates.index'))
-            ->assertSee('Зал историков закрыт');
+            ->assertDontSee('role="tablist" aria-label="Залы"', false);
+        // Зал предмета, который ученик не сдаёт, не показывается (решение автора 22.12.2026).
+        $this->assertSame(['social'], array_keys($response->viewData('halls')));
     }
 
     /** @test */

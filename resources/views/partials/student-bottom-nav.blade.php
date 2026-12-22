@@ -25,6 +25,8 @@
         || request()->routeIs('student.dates.session')
         || request()->routeIs('student.ege.round')
         || request()->routeIs('student.ege.written')
+        || request()->routeIs('student.history-ege.round')
+        || request()->routeIs('student.history-ege.written')
         // Страница урока: чат трансляции под видео, меню мешает ленте и полю ввода.
         || request()->routeIs('student.lessons.show')
         || request()->routeIs('live-chat.sandbox');

@@ -8,6 +8,7 @@ use App\Models\Task;
 use App\Models\TaskAttempt;
 use App\Service\FishFoodService;
 use App\Service\Homework\AutoGrader;
+use App\Support\Exam;
 use Illuminate\Http\Request;
 
 /**
@@ -21,7 +22,10 @@ class TaskPracticeController extends Controller
 {
     public function index(Request $request)
     {
-        $q = Task::query()->whereNotNull('type')->with('category');
+        // Только банк экзаменов ученика: ученик ОГЭ не видит задания ЕГЭ и наоборот.
+        $mine = Category::whereIn('exam', Exam::forUser($request->user()));
+        $q = Task::query()->whereNotNull('type')->with('category')
+            ->where(fn ($w) => $w->whereNull('category_id')->orWhereIn('category_id', (clone $mine)->select('id')));
 
         if ($cid = $request->get('category_id')) {
             $q->where('category_id', (int) $cid);
@@ -32,7 +36,7 @@ class TaskPracticeController extends Controller
         }
 
         $tasks = $q->orderByDesc('id')->paginate(20)->withQueryString();
-        $categories = Category::orderBy('title')->get(['id', 'title']);
+        $categories = $mine->orderBy('title')->get(['id', 'title']);
 
         $userId = $request->user()->id;
         $attemptedTaskIds = TaskAttempt::where('user_id', $userId)
@@ -47,9 +51,16 @@ class TaskPracticeController extends Controller
         ]);
     }
 
-    public function show(Request $request, Task $task)
+    private function guard(Request $request, Task $task): void
     {
         abort_if(!$task->type, 404);
+        // Задание чужого экзамена — как будто его нет.
+        abort_if($task->category && !Exam::allows($request->user(), Exam::ofCategory($task->category)), 404);
+    }
+
+    public function show(Request $request, Task $task)
+    {
+        $this->guard($request, $task);
 
         $lastAttempt = TaskAttempt::where('task_id', $task->id)
             ->where('user_id', $request->user()->id)
@@ -66,7 +77,7 @@ class TaskPracticeController extends Controller
 
     public function check(Request $request, Task $task)
     {
-        abort_if(!$task->type, 404);
+        $this->guard($request, $task);
 
         $data = $request->validate(['answer' => 'nullable|string']);
         $answer = $data['answer'] ?? null;

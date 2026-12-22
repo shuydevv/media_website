@@ -36,7 +36,7 @@ class TrainerGym
      *   plan — «План на сегодня» из хаба (null — норма не выбрана).
      */
     /**
-     * $exams — экзамены ученика (App\Support\Exam::forUser): залы чужого
+     * $exams — чьи тренажёры видит ученик (App\Support\Exam::trainerExams): залы чужого
      * экзамена не показываются вовсе, даже закрытыми.
      */
     public function build(array $hub, ?string $requested = null, array $exams = Exam::ALL): array
@@ -60,6 +60,10 @@ class TrainerGym
                 $class = $station['trainer'] ?? null;
                 // Снаряды «в разработке» скрыты, пока выключен trainers.show_soon.
                 if ($class === null && !config('trainers.show_soon', true)) {
+                    continue;
+                }
+                // Неготовый раздел (config/features.php) — снаряда нет вовсе.
+                if (!empty($station['feature']) && !\App\Support\Feature::on($station['feature'])) {
                     continue;
                 }
                 $hasTrainers = $hasTrainers || $class !== null;
@@ -123,6 +127,14 @@ class TrainerGym
                 // Станции — рядами в порядке из конфига.
                 'stations' => $stations,
             ];
+        }
+
+        // Зал предмета, который ученик не сдаёт (закрыт), не показываем: один
+        // предмет — один зал и нет переключателя залов (решение автора
+        // 22.12.2026). Закрыты все — оставляем как есть, чтобы было что показать.
+        $openHalls = array_filter($halls, fn ($h) => !$h['locked']);
+        if ($openHalls) {
+            $halls = $openHalls;
         }
 
         usort($quests, fn ($a, $b) => self::URGENCY[$b['situation']] <=> self::URGENCY[$a['situation']]);

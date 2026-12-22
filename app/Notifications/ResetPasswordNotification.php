@@ -26,7 +26,7 @@ class ResetPasswordNotification extends Notification /* implements ShouldQueue *
         ], false));
 
         return (new NotificationMail(
-            'Сброс пароля на платформе ЕГЭ',
+            'Сброс пароля — Школа Полтавского',
             'mail.auth.password_reset',
             ['url' => $url]
         ))->to($notifiable->email);

@@ -163,6 +163,24 @@ class FishFoodService
         });
     }
 
+    /**
+     * Радость за просмотр урока — доля от joy_per_lesson_10min за $seconds
+     * секунд видео. Вызывается на каждую отметку плеера (~30 с), поэтому
+     * начисляем плавно и остаток нигде не храним. Корма за это нет.
+     */
+    public function addLessonJoy(User $user, int $seconds): void
+    {
+        $joy = $seconds / 600 * (float) config('fish.mood.joy_per_lesson_10min', 10);
+        if ($joy <= 0) {
+            return;
+        }
+
+        $this->withLockedUser($user, function (User $locked) use ($joy) {
+            $this->addJoy($locked, $joy);
+            $locked->save();
+        });
+    }
+
     /** Взнос на ролик в чате трансляции (ChatClips). false — корма не хватает, ничего не списано. */
     public function spendOnClip(User $user, int $corm): bool
     {

@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Платёж через ЮKassa (App\Service\Payments\OnlinePayments). Доступ
+ * продлевается один раз — при первом подтверждении (applied_at), сколько бы
+ * раз ни пришли webhook, возврат со страницы оплаты и опрос.
+ */
+class OnlinePayment extends Model
+{
+    public const STATUS_NEW = 'new';           // строка есть, в ЮKassa ещё не создан
+
+    public const STATUS_PENDING = 'pending';   // ждёт оплаты
+
+    public const STATUS_SUCCEEDED = 'succeeded';
+
+    public const STATUS_CANCELED = 'canceled';
+
+    public const STATUS_ERROR = 'error';       // ЮKassa не приняла запрос
+
+    public const PAYER_STUDENT = 'student';
+
+    public const PAYER_PARENT = 'parent';
+
+    protected $guarded = ['id'];
+
+    protected $casts = [
+        'course_ids' => 'array',
+        'payment_ids' => 'array',
+        'amount_cents' => 'integer',
+        'is_test' => 'boolean',
+        'paid_at' => 'datetime',
+        'applied_at' => 'datetime',
+        'checked_at' => 'datetime',
+        'receipt_done_at' => 'datetime',
+    ];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function tariff()
+    {
+        return $this->belongsTo(StudentTariff::class, 'tariff_id');
+    }
+
+    public function courses()
+    {
+        return Course::whereIn('id', $this->course_ids ?? [])->get();
+    }
+
+    public function isFinal(): bool
+    {
+        return in_array($this->status, [self::STATUS_SUCCEEDED, self::STATUS_CANCELED, self::STATUS_ERROR], true);
+    }
+}

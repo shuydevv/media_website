@@ -407,3 +407,53 @@ cd /var/www/poltav/current && php artisan queue:retry all
    Проверка перед коммитом включается на каждом компьютере один раз:
    `git config core.hooksPath .githooks`. То же проверяет тест `StaticImagesTest`.
    Исключения (превью ссылок, картинки бота) — `App\Service\StaticImages::EXCEPT`.
+
+## 13. Онлайн-оплата ЮKassa и страница родителя
+
+Код: `app/Service/Payments/` (`OnlinePayments`, `YooKassaClient`, `Tariffs`), страница
+родителя — `/p/<токен>` (`Parent\ParentPageController`), webhook — `/api/yookassa/webhook`.
+
+1. Выкладка: `php artisan migrate` (таблицы `student_tariffs`, `online_payments`,
+   поля `users.parent_token*`, `course_user.tariff_id`).
+2. Цены старым ученикам по их последней оплате — сначала посмотреть, потом записать:
+   ```bash
+   php artisan tariffs:from-payments          # только показать
+   php artisan tariffs:from-payments --apply  # завести
+   ```
+   Дальше цены правятся на странице ученика, блок «Родителям и оплата».
+3. ЮKassa, личный кабинет:
+   - «Интеграция → Ключи API» — секретный ключ; shopId — «Настройки → Магазин»;
+   - «Интеграция → HTTP-уведомления» — адрес `https://<домен>/api/yookassa/webhook`,
+     события `payment.succeeded` и `payment.canceled`.
+   Для проверки до запуска — тестовый магазин (свои shopId/ключ и свой адрес уведомлений),
+   тестовая карта `5555 5555 5555 4444`, срок любой будущий, CVC любой.
+4. `.env`:
+   ```
+   YOOKASSA_ENABLED=true
+   YOOKASSA_SHOP_ID=...
+   YOOKASSA_SECRET_KEY=...
+   ```
+   затем `php artisan config:cache`. Пока `YOOKASSA_ENABLED=false`, кнопок «Оплатить» нет нигде.
+5. Планировщик уже вызывает `payments:sync-pending` каждые 5 минут — страховка, если
+   уведомление ЮKassa потерялось. Нужен работающий `schedule:run` в cron (он уже есть).
+6. Webhook принимается только с адресов ЮKassa (`config/yookassa.php`, `webhook_ips`).
+   Если nginx стоит за другим прокси и PHP видит не настоящий IP — настроить
+   `TrustProxies`, иначе все уведомления получат 403 (временно можно
+   `YOOKASSA_WEBHOOK_CHECK_IP=false` — статус всё равно перепроверяется в API).
+7. Чеки: самозанятому ЮKassa чеки в «Мой налог» не формирует (с 29.12.2025). Каждая
+   оплата приходит в тему «💳 Оплаты» админ-группы; чек выбивается в «Мой налог»
+   вручную и отмечается в админке «Онлайн-оплаты» (вкладка «Нужен чек»).
+
+## 14. Неготовые разделы — выключатели
+
+Код карт, библиотеки и страницы родителя уже в main, но выключен (`config/features.php`): страницы отдают 404, ссылок и станций нет.
+Включить — в `.env` и `php artisan config:cache`:
+
+```
+FEATURE_MAPS=true          # тренажёр карт (перед этим: php artisan maps:import)
+FEATURE_LIBRARY=true       # библиотека (перед этим: php artisan library:import)
+FEATURE_PARENT_PAGE=true   # страница родителя /p/<токен>
+YOOKASSA_ENABLED=true      # онлайн-оплата, см. раздел 13
+```
+
+Миграции этих разделов накатываются обычным `php artisan migrate` и при выключенном разделе ничего не меняют для учеников.

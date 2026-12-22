@@ -29,5 +29,9 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
+        <!-- Неготовые разделы в тестах включены; выключенные проверяет FeatureFlagsTest. -->
+        <env name="FEATURE_MAPS" value="true"/>
+        <env name="FEATURE_LIBRARY" value="true"/>
+        <env name="FEATURE_PARENT_PAGE" value="true"/>
     </php>
 </phpunit>

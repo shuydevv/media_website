@@ -41,5 +41,7 @@ class Kernel extends ConsoleKernel
         // Корм за незакрытый сбор на ролик, если чат уже никто не открывает.
         $schedule->command('live-chat:settle-clips')->everyMinute();
         $schedule->command('avito:check')->dailyAt('10:00');
+        // Страховка к webhook ЮKassa: потерянное уведомление не оставит оплату без доступа.
+        $schedule->command('payments:sync-pending')->everyFiveMinutes()->withoutOverlapping();
     }
 }

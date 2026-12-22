@@ -35,9 +35,13 @@ return [
         App\Service\Trainers\DatesTrainerCard::class,
         App\Service\Trainers\PersonsTrainerCard::class,
         App\Service\Trainers\CultureTrainerCard::class,
+        App\Service\Trainers\MapsTrainerCard::class,
         App\Service\Trainers\StatementsTrainerCard::class,
         App\Service\Trainers\HistoryStatementsTrainerCard::class,
+        App\Service\Trainers\OgeStatementsTrainerCard::class,
         App\Service\Trainers\TasksTrainerCard::class,
+        App\Service\Trainers\HistoryTasksTrainerCard::class,
+        App\Service\Trainers\OgeTasksTrainerCard::class,
     ],
 
     // Показывать ли снаряды «в разработке» (станции без 'trainer'). Пока
@@ -78,7 +82,11 @@ return [
                     'size' => 1.4, 'msize' => 1.15,
                 ],
                 [
-                    'title' => 'Карты',
+                    // Станция открыта 11.12.2026 (docs/maps/Тренажёр карт — механика.md).
+                    // Своей картинки (Штурман со штангой-глобусом) пока нет.
+                    'trainer' => App\Service\Trainers\MapsTrainerCard::class,
+                    // Пока FEATURE_MAPS выключен — станции нет (config/features.php).
+                    'feature' => 'maps',
                     'emoji' => '🗺️',
                     'tagline' => 'Штанга-глобус',
                     'about' => 'Находим события и сражения на карте.',
@@ -108,11 +116,14 @@ return [
                     'size' => 1.2, 'msize' => 1.0,
                 ],
                 [
-                    'title' => 'Задания',
+                    // Станция открыта 18.12.2026: та же механика, что у
+                    // обществоведов (docs/bank/Задания — механика.md). Своего
+                    // героя пока нет — Кеша с грушей оттуда же.
+                    'trainer' => App\Service\Trainers\HistoryTasksTrainerCard::class,
                     'emoji' => '🥊',
                     'tagline' => 'Боксёрская груша',
                     'about' => 'Решаем задания ЕГЭ по истории из банка и разбираем накопившиеся ошибки.',
-                    'image' => null,
+                    'image' => 'img/trainers/stations/tasks.webp',
                     'size' => 1.2, 'msize' => 1.0,
                 ],
             ],
@@ -176,6 +187,40 @@ return [
                     'tagline' => 'Боксёрская груша',
                     'about' => 'Задания ЕГЭ: первая часть раундами, вторая — с проверкой куратора.',
                     // Кеша с грушей (из img/characters/kesha_boxer.png).
+                    'image' => 'img/trainers/stations/tasks.webp',
+                    'size' => 1.2, 'msize' => 1.0,
+                ],
+            ],
+        ],
+
+        // Зал ОГЭ: ученику ЕГЭ не виден, ученику ОГЭ — единственный. Фон —
+        // пока общий с обществоведами ЕГЭ.
+        'oge_social' => [
+            'exam' => 'oge',
+            'title' => 'Зал обществоведов',
+            'tab' => 'Обществоведы ОГЭ',
+            'short' => 'ОГЭ',
+            'accent' => '#0369A1',
+            'wall' => 'img/trainers/halls/social_wall.webp',
+            'wall_line' => 0.92,
+            'floor' => 'img/trainers/halls/social_floor.webp',
+            'floor_color' => '#C1A26B',
+            'locked_note' => 'Откроется вместе с курсом ОГЭ по обществознанию.',
+            'stations' => [
+                [
+                    'trainer' => App\Service\Trainers\OgeStatementsTrainerCard::class,
+                    'emoji' => '🃏',
+                    'tagline' => 'Скакалка «верно — неверно»',
+                    'about' => 'Решаем, верно суждение или нет, и сразу видим, почему.',
+                    'image' => 'img/trainers/stations/statements.webp',
+                    'size' => 1.4, 'msize' => 1.15,
+                ],
+                [
+                    // Станция открыта 22.12.2026 — банк ОГЭ (docs/bank_oge/tasks.json).
+                    'trainer' => App\Service\Trainers\OgeTasksTrainerCard::class,
+                    'emoji' => '🥊',
+                    'tagline' => 'Боксёрская груша',
+                    'about' => 'Задания экзамена: первая часть раундами, вторая — с проверкой куратора.',
                     'image' => 'img/trainers/stations/tasks.webp',
                     'size' => 1.2, 'msize' => 1.0,
                 ],

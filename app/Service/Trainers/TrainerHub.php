@@ -3,6 +3,7 @@
 namespace App\Service\Trainers;
 
 use App\Models\User;
+use App\Support\Exam;
 
 /**
  * Все тренажёры, открытые ученику, — для блока с рыбой на дашборде: общий
@@ -21,8 +22,24 @@ class TrainerHub
      */
     public function forUser(User $user): array
     {
+        // Тренажёры чужого экзамена не показываются нигде — ни в зале, ни в
+        // «Плане на сегодня», ни у рыбы (Exam::trainerExams): даже если доступ
+        // к ним выдан вручную.
+        $exams = Exam::trainerExams($user);
+        $examOf = [];
+        foreach (config('trainers.halls', []) as $hall) {
+            foreach ($hall['stations'] as $station) {
+                if (!empty($station['trainer'])) {
+                    $examOf[$station['trainer']] = $hall['exam'] ?? Exam::EGE;
+                }
+            }
+        }
+
         $trainers = [];
         foreach (config('trainers.list', []) as $class) {
+            if (!in_array($examOf[$class] ?? Exam::EGE, $exams, true)) {
+                continue;
+            }
             /** @var Trainer $trainer */
             $trainer = app($class);
             if (!$trainer->availableFor($user)) {

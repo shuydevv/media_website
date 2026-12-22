@@ -12,6 +12,13 @@ class CourseCheckoutController extends Controller
 {
     public function show(Request $request, Course $course)
     {
+        // Ученик курса продлевает его онлайн-оплатой (ЮKassa) — там его цена
+        // и пакет; эта страница — только предпросмотр цены для новых.
+        if (\App\Service\Payments\OnlinePayments::enabled()
+            && $request->user()?->courses()->where('courses.id', $course->id)->exists()) {
+            return redirect()->route('student.pay.show', ['course' => $course->id]);
+        }
+
         [$baseCents, $baseCurrency] = $this->basePriceCents($course);
 
         return view('checkout.course', [

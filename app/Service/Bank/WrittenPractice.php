@@ -29,6 +29,23 @@ class WrittenPractice
     {
     }
 
+    private string $subject = TaskSubject::SOCIAL;
+
+    public function forSubject(string $subject): static
+    {
+        $copy = clone $this;
+        $copy->subject = TaskSubject::check($subject);
+
+        return $copy;
+    }
+
+    /** Подходы ученика по предмету станции. */
+    private function mine(User $user)
+    {
+        return TaskReview::where('task_reviews.user_id', $user->id)
+            ->whereHas('task', fn ($q) => $q->where('tasks.subject', $this->subject));
+    }
+
     public function today(): string
     {
         return now()->toDateString();
@@ -46,6 +63,7 @@ class WrittenPractice
         $solved = TaskReview::query()
             ->join('tasks', 'tasks.id', '=', 'task_reviews.task_id')
             ->where('task_reviews.user_id', $user->id)
+            ->where('tasks.subject', $this->subject)
             ->where('task_reviews.status', '!=', TaskReview::DRAFT)
             ->selectRaw('tasks.number, count(*) as n')
             ->groupBy('tasks.number')
@@ -53,8 +71,7 @@ class WrittenPractice
 
         return [
             'draft' => $this->draft($user),
-            'reviews' => TaskReview::with('task')
-                ->where('user_id', $user->id)
+            'reviews' => $this->mine($user)->with('task')
                 ->whereIn('status', [TaskReview::SENT, TaskReview::CHECKED])
                 ->orderByRaw('case when status = ? and seen_at is null then 0 else 1 end', [TaskReview::CHECKED])
                 ->latest('sent_at')
@@ -67,7 +84,7 @@ class WrittenPractice
 
     public function draft(User $user): ?TaskReview
     {
-        return TaskReview::with('task')->where('user_id', $user->id)->where('status', TaskReview::DRAFT)->latest('id')->first();
+        return $this->mine($user)->with('task')->where('status', TaskReview::DRAFT)->latest('id')->first();
     }
 
     public function sendsLeft(User $user): int
@@ -84,10 +101,10 @@ class WrittenPractice
      */
     public function start(User $user, int $number, array $blocks = []): ?TaskReview
     {
-        if (! in_array($number, TaskTrainer::part2Numbers(), true)) {
+        if (! in_array($number, TaskSubject::part2($this->subject), true)) {
             return null;
         }
-        $blocks = array_values(array_intersect(array_keys(config('statements.blocks')), $blocks));
+        $blocks = array_values(array_intersect(array_map('strval', array_keys(TaskSubject::blocks($this->subject))), array_map('strval', $blocks)));
 
         return DB::transaction(function () use ($user, $number, $blocks) {
             User::whereKey($user->id)->lockForUpdate()->first();
@@ -97,7 +114,7 @@ class WrittenPractice
                 return $draft;
             }
 
-            $base = fn () => Task::forTrainer()
+            $base = fn () => Task::forTrainer($this->subject)
                 ->where('number', (string) $number)
                 ->when($blocks, fn ($q) => $q->whereIn('block', $blocks));
             $done = TaskReview::where('user_id', $user->id)->pluck('items')->flatten()->map(fn ($id) => (int) $id)->unique()->all();
@@ -109,8 +126,8 @@ class WrittenPractice
             }
 
             $items = collect([$task]);
-            if ($task->group_key && in_array($number, [17, 18], true)) {
-                $items = Task::forTrainer()->where('group_key', $task->group_key)->whereIn('number', ['17', '18'])
+            if ($this->subject === TaskSubject::SOCIAL && $task->group_key && in_array($number, [17, 18], true)) {
+                $items = Task::forTrainer($this->subject)->where('group_key', $task->group_key)->whereIn('number', ['17', '18'])
                     ->get()->sortBy(fn (Task $t) => (int) $t->number)->unique('number')->values();
             }
 
@@ -214,7 +231,7 @@ class WrittenPractice
             $items = array_map('intval', array_values((array) ($m['items'] ?? [])));
             $penalty = (int) ($m['penalty'] ?? 0);
             $clean[(string) $id] = ['items' => $items, 'penalty' => $penalty];
-            $total += self::scoreFor((int) $task->number, $items, $penalty, (int) $task->max_score);
+            $total += self::scoreFor((int) $task->number, $items, $penalty, (int) $task->max_score, $task->subject ?? TaskSubject::SOCIAL);
         }
         $review->self_marks = $clean;
         $review->self_score = $total;
@@ -222,9 +239,9 @@ class WrittenPractice
     }
 
     /** Балл по отметкам чек-листа номера (config task_selfcheck). */
-    public static function scoreFor(int $number, array $items, int $penalty, int $max): int
+    public static function scoreFor(int $number, array $items, int $penalty, int $max, string $subject = TaskSubject::SOCIAL): int
     {
-        $spec = config('task_selfcheck.'.$number);
+        $spec = TaskSubject::selfCheck($subject, $number);
         if (! $spec) {
             return 0;
         }

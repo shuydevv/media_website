@@ -40,7 +40,7 @@ class User extends Authenticatable implements MustVerifyEmail
                 'status', 'enrolled_at', 'expires_at', 'source', 'payment_id', 'promo_code',
                 'billing_interval_days', 'billing_anchor_day', 'next_payment_due_at', 'autopay_enabled',
                 'promised_payment_expires_at', 'promised_payment_used_at', 'reminder_sent_at',
-                'target_score', 'entry_score', 'admin_reminded_at', 'admin_reminded_by',
+                'target_score', 'entry_score', 'admin_reminded_at', 'admin_reminded_by', 'tariff_id',
             ])
             ->withTimestamps();
     }
@@ -631,6 +631,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'remember_token',
         'login_token',
         'login_token_hash',
+        'parent_token',
     ];
 
     /**
@@ -658,6 +659,8 @@ class User extends Authenticatable implements MustVerifyEmail
         'fish_joy_at' => 'datetime',
         'login_token' => 'encrypted',
         'login_token_used_at' => 'datetime',
+        'parent_token_at' => 'datetime',
+        'parent_seen_at' => 'datetime',
     ];
 
     public function sendEmailVerificationNotification()

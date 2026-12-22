@@ -57,6 +57,10 @@ class LessonWatchController extends Controller
 
         LessonView::whereKey($view->id)->update($update);
 
+        if ((int) $request->user()->role === User::ROLE_READER) {
+            app(FishFoodService::class)->addLessonJoy($request->user(), $seconds);
+        }
+
         $corm = $data['kind'] === LessonView::KIND_LIVE ? $this->liveCorm($request->user(), $lesson, $view, $seconds) : 0;
 
         return response()->json(['ok' => true, 'corm' => $corm]);

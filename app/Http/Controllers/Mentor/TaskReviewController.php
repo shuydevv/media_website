@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Mentor;
 use App\Http\Controllers\Controller;
 use App\Models\Task;
 use App\Models\TaskReview;
+use App\Service\Bank\TaskSubject;
 use App\Service\Bank\WrittenPractice;
 use Illuminate\Http\Request;
 
@@ -33,7 +34,7 @@ class TaskReviewController extends Controller
             'tasks' => $tasks,
             'criteria' => $tasks->mapWithKeys(fn (Task $t) => [$t->id => $t->resolved_criteria]),
             'lockedByOther' => $lockedByOther,
-            'numberTitles' => config('task_trainer.numbers'),
+            'numberTitles' => TaskSubject::get($tasks->first()?->subject ?? TaskSubject::SOCIAL, 'numbers'),
         ]);
     }
 

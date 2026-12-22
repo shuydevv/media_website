@@ -8,7 +8,10 @@
 
 @section('title', 'Задание '.(int) $tasks->first()?->number.' — Школа Полтавского')
 
-@section('back_url', route('student.ege.index', ['part' => 2]))
+@php
+  $to = fn (string $name, mixed $params = []) => route(\App\Service\Bank\TaskSubject::route($subject, $name), $params);
+@endphp
+@section('back_url', $to('index', ['part' => 2]))
 
 @php
   $t = $texts;
@@ -24,7 +27,7 @@
 @endphp
 
 @section('content')
-<div class="eg-page" id="egw" data-draft-url="{{ route('student.ege.written.draft', $review) }}" data-marks-url="{{ route('student.ege.written.marks', $review) }}">
+<div class="eg-page" id="egw" data-draft-url="{{ $to('written.draft', $review) }}" data-marks-url="{{ $to('written.marks', $review) }}">
   <div class="egw-head">
     <span class="eg-badge">№ {{ $number }}@if($tasks->count() > 1)–{{ (int) $tasks->last()->number }}@endif · {{ $numberTitle }}</span>
     <span class="eg-muted">{{ strtr($t['max_points'], [':n' => $review->max_score]) }}</span>
@@ -54,7 +57,7 @@
     </details>
   @endif
 
-  <form method="POST" action="{{ route('student.ege.written.self', $review) }}" id="egw-form">
+  <form method="POST" action="{{ $to('written.self', $review) }}" id="egw-form">
     @csrf
     @foreach($tasks as $task)
       @php
@@ -137,11 +140,11 @@
       <div class="egw-saved" id="egw-saved" aria-live="polite"></div>
       <div class="egw-actions">
         <div>
-          <button type="submit" class="eg-btn eg-btn-ghost eg-btn-big" formaction="{{ route('student.ege.written.self', $review) }}">{{ $t['self_check'] }}</button>
+          <button type="submit" class="eg-btn eg-btn-ghost eg-btn-big" formaction="{{ $to('written.self', $review) }}">{{ $t['self_check'] }}</button>
           <p class="egw-note">{{ $t['self_check_note'] }}</p>
         </div>
         <div>
-          <button type="submit" class="eg-btn eg-btn-big" id="egw-send" formaction="{{ route('student.ege.written.send', $review) }}"
+          <button type="submit" class="eg-btn eg-btn-big" id="egw-send" formaction="{{ $to('written.send', $review) }}"
                   @disabled($sendsLeft <= 0) data-confirm="{{ $t['send_confirm'] }}">{{ $t['send'] }}</button>
           <p class="egw-note">{{ $sendsLeft > 0 ? strtr($t['send_note'], [':n' => $sendsLeft]) : $t['send_limit'] }}</p>
         </div>
@@ -156,12 +159,12 @@
       </div>
     @endif
     <div class="egw-actions">
-      <form method="POST" action="{{ route('student.ege.written.start') }}">
+      <form method="POST" action="{{ $to('written.start') }}">
         @csrf
         <input type="hidden" name="number" value="{{ $number }}">
         <button type="submit" class="eg-btn eg-btn-big">{{ $t['next_task'] }}</button>
       </form>
-      <a class="eg-btn eg-btn-ghost eg-btn-big" href="{{ route('student.ege.index', ['part' => 2]) }}">К заданиям</a>
+      <a class="eg-btn eg-btn-ghost eg-btn-big" href="{{ $to('index', ['part' => 2]) }}">К заданиям</a>
     </div>
   @endunless
 </div>

@@ -9,7 +9,7 @@
      скриптом, и новые классы не должны зависеть от пересборки CSS. --}}
 @extends('layouts.main')
 
-@section('title', 'Верные суждения — Школа Полтавского')
+@section('title', $station['title'].' — Школа Полтавского')
 
 @section('back_url', route($station['route'].'.index'))
 
@@ -26,6 +26,7 @@
 @endsection
 
 @push('page-scripts')
+@include('student.statements.partials.card-styles')
 <style>
   .st { max-width: 640px; margin: 0 auto; padding: 16px 16px 40px; color: rgb(var(--d-gray-900, 24 24 27)); }
   .st-top { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
@@ -34,60 +35,6 @@
   .st-count { display: inline-block; font-size: 14px; color: rgb(var(--d-gray-500, 113 113 122)); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .st-note { padding: 16px; text-align: center; color: rgb(var(--d-gray-500, 113 113 122)); }
 
-  .st-speaker { display: flex; align-items: flex-end; gap: 10px; margin-bottom: 10px; }
-  .st-avatar { width: 64px; height: 64px; flex: none; object-fit: contain; }
-  .st-avatar-emoji { width: 64px; height: 64px; flex: none; font-size: 44px; line-height: 64px; text-align: center; }
-  .st-bubble { position: relative; background: rgb(var(--d-surface, 255 255 255)); border: 1px solid rgb(var(--d-gray-200, 228 228 231)); border-radius: 16px 16px 16px 4px; padding: 8px 12px; font-size: 14px; color: rgb(var(--d-gray-700, 63 63 70)); box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
-  .st-bubble b { display: block; font-size: 12px; font-weight: 600; margin-bottom: 2px; }
-
-  .st-card { position: relative; background: rgb(var(--d-surface, 255 255 255)); border: 1px solid rgb(var(--d-gray-200, 228 228 231)); border-radius: 20px; padding: 20px; box-shadow: 0 6px 24px rgba(37, 99, 235, .08); touch-action: pan-y; user-select: none; overflow: hidden; transition: border-color .3s, background-color .3s; }
-  /* transform и высоту карточки двигает GSAP — CSS-переходов на них нет, иначе дёргается. */
-  .st-card.dragging { transition: none; cursor: grabbing; }
-  .st-card.is-right { border-color: rgb(var(--d-green-300, 134 239 172)); background: rgb(var(--d-green-50, 240 253 244)); }
-  .st-card.is-wrong { border-color: rgb(var(--d-amber-300, 252 211 77)); background: rgb(var(--d-amber-50, 255 251 235)); }
-  .st-about { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: rgb(var(--d-gray-400, 161 161 170)); margin-bottom: 8px; }
-  .st-text { font-size: 19px; line-height: 1.45; }
-  .st-hint { position: absolute; top: 14px; padding: 2px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; opacity: 0; }
-  .st-hint.yes { right: 14px; background: rgb(var(--d-green-100, 220 252 231)); color: rgb(var(--d-green-700, 21 128 61)); }
-  .st-hint.no { left: 14px; background: rgb(var(--d-red-100, 254 226 226)); color: rgb(var(--d-red-700, 185 28 28)); }
-
-  .st-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
-  /* Вид кнопок — «игровой», общий для тренажёров: partials/game-buttons. Здесь — только размер. */
-  .st-btn { min-height: 52px; padding: 10px 16px; }
-  .st-btn-main { width: 100%; }
-  .st-btn-ghost { width: 100%; }
-  .st-skip { display: block; margin: 10px auto 0; background: none; border: 0; color: rgb(var(--d-gray-500, 113 113 122)); font-size: 15px; padding: 8px 12px; cursor: pointer; }
-  .st-skip:hover { color: rgb(var(--d-gray-900, 24 24 27)); }
-  /* Выбранный ответ — заливка цветом кнопки (вместо наклона карточки). */
-  .st-btn-yes.is-chosen { background: rgb(var(--d-green-600, 22 163 74)); border-color: rgb(var(--d-green-600, 22 163 74)); color: #fff; }
-  .st-btn-no.is-chosen { background: rgb(var(--d-red-600, 220 38 38)); border-color: rgb(var(--d-red-600, 220 38 38)); color: #fff; }
-  .st-skip.is-chosen { color: rgb(var(--d-gray-900, 24 24 27)); font-weight: 600; }
-  .st-btn.is-chosen:disabled, .st-skip.is-chosen:disabled { opacity: 1; }
-  .st-keys { margin-top: 10px; text-align: center; font-size: 12px; color: rgb(var(--d-gray-400, 161 161 170)); }
-  .st-keys kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border: 1px solid rgb(var(--d-gray-300, 212 212 216)); border-bottom-width: 2px; border-radius: 6px; background: rgb(var(--d-surface, 255 255 255)); font-family: inherit; color: rgb(var(--d-gray-600, 82 82 91)); }
-  @media (hover: none) { .st-keys { display: none; } }
-
-  .st-verdict { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-weight: 600; }
-  .st-verdict-icon { display: inline-block; }
-  .st-verdict.ok { color: rgb(var(--d-green-700, 21 128 61)); }
-  .st-verdict.bad { color: rgb(var(--d-amber-700, 180 83 9)); }
-  .st-explain { margin-top: 10px; font-size: 15px; line-height: 1.5; color: rgb(var(--d-gray-700, 63 63 70)); white-space: pre-wrap; }
-  .st-correction { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgb(var(--d-blue-50, 239 246 255)); color: rgb(var(--d-blue-900, 30 58 138)); font-size: 15px; }
-  .st-correction b { display: block; font-size: 12px; margin-bottom: 2px; }
-  /* Картинка памятника (суждения о культуре). Высота задана заранее: карточка
-     растёт анимацией до своей высоты, а картинка грузится уже после. */
-  .st-pic { display: block; width: 100%; height: 200px; margin-top: 10px; object-fit: contain; border-radius: 12px; background: rgb(var(--d-gray-50, 250 250 250)); }
-  .st-mistake .st-pic { height: 120px; margin-top: 6px; }
-  .st-shark { display: flex; align-items: flex-end; gap: 10px; margin-top: 14px; }
-  .st-shark img { width: 56px; height: 56px; object-fit: contain; flex: none; }
-  /* Серия верных ответов — оранжево-красная плашка с бликом. */
-  .st-combo { position: relative; overflow: hidden; display: table; margin-top: 6px; padding: 3px 11px; border-radius: 99px; background: linear-gradient(90deg, rgb(var(--d-orange-500, 249 115 22)), rgb(var(--d-red-500, 239 68 68))); color: #fff; font-size: 13px; font-weight: 600; }
-  .st-combo span { position: relative; }
-  .st-combo-shine { position: absolute; top: 0; left: 0; width: 40%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); transform: translateX(-120%) skewX(-20deg); pointer-events: none; } /* theme:keep — блик */
-  /* Маскот с репликой слева, «Дальше» — справа в той же строке. */
-  .st-after { display: flex; align-items: flex-end; gap: 12px; margin-top: 14px; }
-  .st-after .st-shark { flex: 1; min-width: 0; margin-top: 0; }
-  .st-next { flex: none; width: auto; min-width: 150px; padding: 0 28px; }
   .st-report { display: block; margin: 12px auto 0; background: none; border: 0; color: rgb(var(--d-gray-400, 161 161 170)); font-size: 13px; cursor: pointer; text-decoration: underline; }
 
   /* Итог — «стекло»: полупрозрачная заливка, лёгкое размытие узора под ним,
@@ -141,7 +88,6 @@
   /* ПК — кнопки итога в один ряд, телефон — столбиком. */
   @media (min-width: 640px) { .st-actions { grid-auto-flow: column; grid-auto-columns: 1fr; } }
   .st-actions .st-btn { width: 100%; }
-  @media (prefers-reduced-motion: reduce) { .st-card { transition: none; } }
 </style>
 <script>
 /*
@@ -162,26 +108,9 @@
 
   var position = boot.position;
   var total = boot.total;
-  var busy = false;
-  var shownAt = 0;
-  var onKey = null;
-  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function gs() { return !reduced && typeof window.gsap !== 'undefined' ? window.gsap : null; }
-
-  function el(tag, attrs, children) {
-    var node = document.createElement(tag);
-    Object.keys(attrs || {}).forEach(function (k) {
-      if (k === 'text') node.textContent = attrs[k];
-      else if (k === 'class') node.className = attrs[k];
-      else if (k.indexOf('on') === 0) node.addEventListener(k.slice(2), attrs[k]);
-      else node.setAttribute(k, attrs[k]);
-    });
-    (children || []).forEach(function (c) { if (c) node.appendChild(c); });
-    return node;
-  }
-
-  function vibrate(ms) { if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
+  // Карточка, персонаж, разбор и клавиши — общие с библиотекой.
+  var S = window.PTStatementCard, gs = S.gs, el = S.el, setKeys = S.setKeys;
 
   /* ---------- прогресс ---------- */
 
@@ -199,29 +128,6 @@
     shownDone = done;
   }
 
-  /* ---------- персонаж ---------- */
-
-  function avatar(who, mood) {
-    var c = boot.characters[who];
-    if (c && c.avatar) return el('img', { class: 'st-avatar', src: c.avatar + '-' + mood + '.webp', alt: c.name });
-    return el('div', { class: 'st-avatar-emoji', text: c ? c.emoji : '🐟' });
-  }
-
-  // Эмоции персонажа заранее — чтобы смена лица после ответа не мигала.
-  function preloadMoods(who) {
-    var c = boot.characters[who];
-    if (!c || !c.avatar) return;
-    ['happy', 'sad'].forEach(function (m) { var i = new Image(); i.src = c.avatar + '-' + m + '.webp'; });
-  }
-
-  function speaker(card, mood, line) {
-    var c = boot.characters[card.who] || { name: '', color: '#71717a' };
-    var name = el('b', { text: c.name });
-    name.style.color = c.color;
-    var bubble = el('div', { class: 'st-bubble' }, [name, el('span', { class: 'st-line', text: line })]);
-    return el('div', { class: 'st-speaker' }, [avatar(card.who, mood), bubble]);
-  }
-
   /* ---------- сеть, клавиши ---------- */
 
   function post(url, data) {
@@ -237,275 +143,28 @@
     });
   }
 
-  function setKeys(handler) { onKey = handler; }
-  document.addEventListener('keydown', function (e) {
-    if (!onKey || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
-    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-    if (onKey(e.key)) e.preventDefault();
-  });
-
-  /* ---------- переход между карточками ---------- */
-
-  // Старая карточка улетает влево копией поверх страницы, а новая уже
-  // въезжает на её место — как смена карточки в тренажёре терминов.
-  function throwAway(node) {
-    var g = gs();
-    if (!g || !node || !node.isConnected) return;
-    var rect = node.getBoundingClientRect();
-    var ghost = node.cloneNode(true);
-    ghost.style.cssText = 'position:fixed;margin:0;z-index:60;pointer-events:none;left:' + rect.left + 'px;top:' + rect.top
-      + 'px;width:' + rect.width + 'px;height:' + rect.height + 'px;';
-    document.body.appendChild(ghost);
-    g.timeline({ onComplete: function () { ghost.remove(); } })
-      .to(ghost, { x: -window.innerWidth * 0.9, y: -30, rotation: -14, duration: 0.45, ease: 'power2.in' })
-      .to(ghost, { opacity: 0, duration: 0.15, ease: 'power1.in' }, 0.3);
-  }
-
-  function enterCard(parts) {
-    var g = gs();
-    if (!g) return;
-    var tl = g.timeline();
-    tl.fromTo(parts.avatar, { scale: 0.4, y: 12, opacity: 0 }, { scale: 1, y: 0, opacity: 1, duration: 0.5, ease: 'back.out(2.2)', clearProps: 'transform,opacity' }, 0.05)
-      .fromTo(parts.bubble, { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: 'back.out(2.5)', transformOrigin: '0% 100%', clearProps: 'transform,opacity' }, 0.18)
-      .fromTo(parts.card, { y: 26, scale: 0.96, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.45, ease: 'power3.out', clearProps: 'transform,opacity' }, 0)
-      .fromTo(parts.controls, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, stagger: 0.05, ease: 'power2.out', clearProps: 'transform,opacity' }, 0.2);
-  }
-
   /* ---------- карточка ---------- */
 
   function showCard() {
     var card = boot.cards[position];
     progress(position);
-    preloadMoods(card.who);
-    stage.innerHTML = '';
-
-    var cardNode = el('div', { class: 'st-card' }, [
-      el('div', { class: 'st-hint no', text: 'Неверно' }),
-      el('div', { class: 'st-hint yes', text: 'Верно' }),
-      el('div', { class: 'st-about', text: card.about ? 'Суждение ' + card.about : (boot.blockTitles[card.block] || 'Суждение') }),
-      el('div', { class: 'st-text', text: card.text })
-    ]);
-    var no = el('button', { class: 'st-btn st-btn-no', type: 'button', text: 'Неверно', onclick: function () { send('false', no); } });
-    var yes = el('button', { class: 'st-btn st-btn-yes', type: 'button', text: 'Верно', onclick: function () { send('true', yes); } });
-    var skip = el('button', { class: 'st-skip', type: 'button', text: '🤷 Не знаю', onclick: function () { send('unknown', skip); } });
-    var answers = el('div', { class: 'st-answers' }, [no, yes]);
-    var keys = el('div', { class: 'st-keys' });
-    keys.innerHTML = '<kbd>←</kbd> неверно · <kbd>→</kbd> верно · <kbd>↓</kbd> не знаю';
-    var who = speaker(card, 'idle', card.intro);
-
-    stage.appendChild(who);
-    stage.appendChild(cardNode);
-    stage.appendChild(answers);
-    stage.appendChild(skip);
-    stage.appendChild(keys);
-
-    enterCard({ avatar: who.firstChild, bubble: who.lastChild, card: cardNode, controls: [no, yes, skip, keys] });
-
-    var drag = swipe(cardNode);
-    shownAt = Date.now();
-    busy = false;
-    var keyHandler = function (key) {
-      if (key === 'ArrowLeft') { send('false', no); return true; }
-      if (key === 'ArrowRight') { send('true', yes); return true; }
-      if (key === 'ArrowDown') { send('unknown', skip); return true; }
-      return false;
-    };
-    setKeys(keyHandler);
-
-    function send(answer, button) {
-      if (busy) return;
-      busy = true;
-      setKeys(null);
-      [no, yes, skip].forEach(function (b) { b.disabled = true; });
-
-      // Отклик сразу, не дожидаясь сервера: выбранная кнопка заливается своим
-      // цветом и проминается, остальные бледнеют. Карточку не наклоняем
-      // (автор: наклон при клике не нравится); при свайпе она и так у пальца.
-      var others = [no, yes, skip].filter(function (b) { return b !== button; });
-      button.classList.add('is-chosen');
-      var g = gs();
-      if (g) {
-        g.fromTo(button, { scale: 1 }, { scale: 0.95, duration: 0.09, yoyo: true, repeat: 1, ease: 'power1.inOut', clearProps: 'transform' });
-        g.to(others, { opacity: 0.35, duration: 0.15, ease: 'power1.out' });
-      } else {
-        others.forEach(function (b) { b.style.opacity = 0.35; });
+    S.show({
+      stage: stage,
+      card: card,
+      about: card.about ? 'Суждение ' + card.about : (boot.blockTitles[card.block] || 'Суждение'),
+      characters: boot.characters,
+      shark: boot.shark,
+      correctionLabel: boot.correctionLabel,
+      lastLabel: 'К итогу',
+      answer: function (answer, ms) { return post(boot.answerUrl, { position: position, answer: answer, ms: ms }); },
+      answered: function () { progress(position + 1); },
+      extra: function (res) { return reportButton(res.result.statement_id); },
+      next: function (res) {
+        position += 1;
+        if (res.finished) showSummary(res.summary);
+        else showCard();
       }
-
-      post(boot.answerUrl, { position: position, answer: answer, ms: Date.now() - shownAt })
-        .then(function (res) { feedback(card, { who: who, card: cardNode, answers: answers, skip: skip, keys: keys }, res); })
-        .catch(function (err) {
-          if (err.message === 'stale') return;
-          busy = false;
-          [no, yes, skip].forEach(function (b) { b.disabled = false; b.classList.remove('is-chosen'); b.style.opacity = ''; });
-          setKeys(keyHandler);
-          drag.reset();
-          alert('Не получилось отправить ответ. Проверь интернет и попробуй ещё раз.');
-        });
-    }
-
-    // Свайп: тянем карточку, дальше порога — ответ; не дотянул — пружиной назад.
-    function swipe(node) {
-      var startX = null, dx = 0, hintYes = node.querySelector('.st-hint.yes'), hintNo = node.querySelector('.st-hint.no');
-      function place(x) {
-        var g = gs();
-        if (g) g.set(node, { x: x, rotation: x / 25 });
-        else node.style.transform = 'translateX(' + x + 'px) rotate(' + (x / 25) + 'deg)';
-      }
-      function reset() {
-        var g = gs();
-        if (g) g.to(node, { x: 0, y: 0, rotation: 0, duration: 0.6, ease: 'elastic.out(1, 0.55)' });
-        else node.style.transform = '';
-      }
-      node.addEventListener('pointerdown', function (e) {
-        if (busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
-        startX = e.clientX; dx = 0;
-        var g = gs();
-        if (g) g.killTweensOf(node);
-        node.classList.add('dragging');
-        node.setPointerCapture(e.pointerId);
-      });
-      node.addEventListener('pointermove', function (e) {
-        if (startX === null) return;
-        dx = e.clientX - startX;
-        place(dx);
-        hintYes.style.opacity = Math.max(0, Math.min(1, dx / 90));
-        hintNo.style.opacity = Math.max(0, Math.min(1, -dx / 90));
-      });
-      function end() {
-        if (startX === null) return;
-        startX = null;
-        node.classList.remove('dragging');
-        hintYes.style.opacity = 0; hintNo.style.opacity = 0;
-        if (Math.abs(dx) > 90) {
-          var side = dx > 0 ? 1 : -1;
-          var g = gs();
-          if (g) g.to(node, { x: side * 40, rotation: side * 4, duration: 0.2, ease: 'power2.out' });
-          send(side > 0 ? 'true' : 'false', side > 0 ? yes : no);
-        } else {
-          reset();
-        }
-      }
-      node.addEventListener('pointerup', end);
-      node.addEventListener('pointercancel', end);
-      return { reset: reset };
-    }
-  }
-
-  /* ---------- разбор ---------- */
-
-  function feedback(card, parts, res) {
-    var r = res.result;
-    var g = gs();
-    var cardNode = parts.card;
-    progress(position + 1);
-    vibrate(r.correct ? 8 : [20, 40, 20]);
-
-    // Убираем кнопки ответа, ниже появятся разбор и «Дальше».
-    var leaving = [parts.answers, parts.skip, parts.keys];
-    if (g) {
-      g.to(leaving, { y: 8, opacity: 0, duration: 0.18, ease: 'power1.in', onComplete: function () { leaving.forEach(function (n) { n.remove(); }); } });
-    } else {
-      leaving.forEach(function (n) { n.remove(); });
-    }
-
-    // Персонаж: прав, если суждение верное — радуется и подпрыгивает;
-    // ошибся — грустит и качает головой. Реплика сменяется «пузырём».
-    var face = parts.who.firstChild;
-    var line = parts.who.querySelector('.st-line');
-    var mood = r.is_true ? 'happy' : 'sad';
-    if (face.tagName === 'IMG') face.src = boot.characters[card.who].avatar + '-' + mood + '.webp';
-    line.textContent = r.reaction;
-    if (g) {
-      if (r.is_true) g.fromTo(face, { y: 0, scale: 1 }, { y: -10, scale: 1.12, duration: 0.18, ease: 'power2.out', yoyo: true, repeat: 1, clearProps: 'transform' });
-      else g.fromTo(face, { rotation: 0 }, { rotation: -10, duration: 0.22, ease: 'power1.inOut', yoyo: true, repeat: 1, clearProps: 'transform' });
-      g.fromTo(parts.who.lastChild, { scale: 0.85 }, { scale: 1, duration: 0.35, ease: 'back.out(3)', transformOrigin: '0% 100%', clearProps: 'transform' });
-    }
-
-    // Разбор дописывается в карточку; высота карточки растёт плавно.
-    var before = cardNode.offsetHeight;
-    var verdict = el('div', { class: 'st-verdict ' + (r.correct ? 'ok' : 'bad') }, [
-      el('span', { class: 'st-verdict-icon', text: r.is_true ? '✅' : '❌' }),
-      document.createTextNode(r.is_true ? 'Суждение верное' : 'Суждение неверное')
-    ]);
-    var added = [verdict];
-    if (r.image) added.push(el('img', { class: 'st-pic', src: r.image, alt: '', loading: 'eager' }));
-    if (r.explanation) added.push(el('div', { class: 'st-explain', text: r.explanation }));
-    if (r.correction) added.push(el('div', { class: 'st-correction' }, [el('b', { text: boot.correctionLabel }), document.createTextNode(r.correction)]));
-    added.forEach(function (n) { cardNode.appendChild(n); });
-    cardNode.classList.add(r.correct ? 'is-right' : 'is-wrong');
-
-    var sharkImg = el('img', { src: boot.shark + '-' + (r.correct ? 'happy' : 'think') + '.webp', alt: '' });
-    var sharkLine = el('div', { class: 'st-bubble' }, [document.createTextNode(r.say)]);
-    var combo = r.combo ? el('div', { class: 'st-combo' }, [el('span', { text: r.combo }), el('i', { class: 'st-combo-shine' })]) : null;
-    if (combo) sharkLine.appendChild(combo);
-    var shark = el('div', { class: 'st-shark' }, [sharkImg, sharkLine]);
-    var next = el('button', { class: 'st-btn st-btn-main st-next', type: 'button', text: res.finished ? 'К итогу' : 'Дальше', onclick: go });
-    var report = reportButton(r.statement_id);
-    stage.appendChild(el('div', { class: 'st-after' }, [shark, next]));
-    stage.appendChild(report);
-
-    if (g) {
-      var after = cardNode.offsetHeight;
-      var tl = g.timeline();
-      // Карточка возвращается на место пружиной (после кивка или свайпа).
-      // Верно — пружиной на место и «вдох»; ошибка — быстро на место и встряска.
-      if (r.correct) {
-        tl.to(cardNode, { x: 0, y: 0, rotation: 0, duration: 0.55, ease: 'elastic.out(1, 0.6)' }, 0)
-          .fromTo(cardNode, { scale: 1 }, { scale: 1.03, duration: 0.16, ease: 'power2.out', yoyo: true, repeat: 1 }, 0.05);
-      } else {
-        tl.to(cardNode, { x: 0, y: 0, rotation: 0, duration: 0.15, ease: 'power2.out' }, 0)
-          .to(cardNode, { keyframes: { x: [0, -10, 9, -7, 5, -2, 0] }, duration: 0.45, ease: 'power1.out' }, 0.15);
-      }
-      tl.fromTo(cardNode, { height: before }, { height: after, duration: 0.35, ease: 'power2.inOut', clearProps: 'height' }, 0.1)
-        .fromTo(verdict.firstChild, { scale: 0, rotation: -45 }, { scale: 1, rotation: 0, duration: 0.45, ease: 'back.out(3)', clearProps: 'transform' }, 0.2)
-        .fromTo(added, { y: 8, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, stagger: 0.08, ease: 'power2.out', clearProps: 'transform,opacity' }, 0.18)
-        .fromTo(sharkImg, { scale: 0.5, y: 10, opacity: 0 }, { scale: 1, y: 0, opacity: 1, duration: 0.5, ease: 'back.out(2.2)', clearProps: 'transform,opacity' }, 0.3)
-        .fromTo(sharkLine, { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: 'back.out(2.5)', transformOrigin: '0% 100%', clearProps: 'transform,opacity' }, 0.4)
-        .fromTo([next, report], { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, stagger: 0.06, ease: 'power2.out', clearProps: 'transform,opacity' }, 0.45);
-      if (combo) {
-        // Серия — «огненная» плашка: влетает пружиной, по ней пробегает
-        // блик, вверх вылетают огоньки.
-        tl.fromTo(combo, { scale: 0, rotation: -8 }, { scale: 1, rotation: 0, duration: 0.7, ease: 'elastic.out(1, 0.5)', transformOrigin: '0% 50%', clearProps: 'transform' }, 0.6)
-          .fromTo(combo.querySelector('.st-combo-shine'), { xPercent: -120 }, { xPercent: 320, duration: 0.6, ease: 'power2.inOut' }, 0.95)
-          .add(function () { sparks(combo); }, 0.85);
-      }
-    }
-    next.focus({ preventScroll: true });
-
-    setKeys(function (key) {
-      if (key === 'Enter' || key === ' ') { go(); return true; }
-      return false;
     });
-
-    function go() {
-      setKeys(null);
-      next.disabled = true;
-      throwAway(cardNode);
-      position += 1;
-      window.scrollTo({ top: 0 });
-      if (res.finished) showSummary(res.summary);
-      else showCard();
-    }
-  }
-
-  // Огоньки над плашкой серии: несколько 🔥 разлетаются вверх и гаснут.
-  function sparks(anchor) {
-    var g = gs();
-    if (!g || !anchor.isConnected) return;
-    var rect = anchor.getBoundingClientRect();
-    for (var i = 0; i < 5; i++) {
-      (function (n) {
-        var spark = el('span', { text: '🔥' });
-        spark.style.cssText = 'position:fixed;z-index:65;pointer-events:none;font-size:' + (14 + Math.random() * 8) + 'px;left:'
-          + (rect.left + rect.width * (0.15 + n * 0.17)) + 'px;top:' + (rect.top - 4) + 'px;';
-        document.body.appendChild(spark);
-        g.fromTo(spark, { y: 0, x: 0, scale: 0.4, opacity: 1 }, {
-          y: -40 - Math.random() * 35, x: (Math.random() - 0.5) * 30, scale: 1, opacity: 0, rotation: (Math.random() - 0.5) * 40,
-          duration: 0.8 + Math.random() * 0.3, delay: n * 0.05, ease: 'power2.out',
-          onComplete: function () { spark.remove(); }
-        });
-      })(i);
-    }
   }
 
   function reportButton(statementId) {

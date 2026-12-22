@@ -7,7 +7,7 @@
      различия приходят в $station (StatementTrainerController::station). --}}
 @extends('layouts.main')
 
-@section('title', 'Верные суждения — Школа Полтавского')
+@section('title', $station['title'].' — Школа Полтавского')
 
 @section('back_url', route('student.trainers.index', ['hall' => $station['hall']]))
 
@@ -54,7 +54,7 @@
 
 @section('content')
 <div class="st-page">
-  <h1 class="sans-medium text-2xl md:text-3xl text-zinc-900 mb-4">Верные суждения</h1>
+  <h1 class="sans-medium text-2xl md:text-3xl text-zinc-900 mb-4">{{ $station['title'] }}</h1>
 
   {{-- Корм сегодня: слоты — раунды с кормом (с иконкой — свободен, с
        галочкой — использован), ниже — сколько заработано и баланс. --}}
