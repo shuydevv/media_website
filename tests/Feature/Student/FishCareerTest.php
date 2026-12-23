@@ -58,7 +58,7 @@ class FishCareerTest extends TestCase
         $this->assertSame('law', $fresh->fish_career);
         $this->assertSame(5, (int) $fresh->fish_corm_balance);
         $this->assertSame($fed, (int) $fresh->fish_total_fed);
-        $this->assertSame('Акула-полицейский', app(\App\Service\FishFoodService::class)->levelName(6, $fresh->fish_career));
+        $this->assertSame('Патрульный', app(\App\Service\FishFoodService::class)->levelName(6, $fresh->fish_career));
     }
 
     public function test_graduate_sees_choice_on_dashboard_and_in_profile(): void
