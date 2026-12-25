@@ -47,7 +47,8 @@ class YooKassaReviewerTest extends TestCase
             ->assertSee('ИНН '.config('legal.inn'))
             ->assertSee(config('legal.phone'))
             ->assertSee(config('legal.email'))
-            ->assertSee(route('rep.offer'))
+            ->assertSee(route('rep.offer').'#refund')
+            ->assertSee('записи уроков, конспекты')
             ->assertDontSee('пока не подключена');
     }
 
@@ -104,5 +105,17 @@ class YooKassaReviewerTest extends TestCase
         $this->assertCount(1, $offers);
         $this->assertSame(640000, $offers[0]['amountCents']);
         $this->assertCount(2, $offers[0]['rows']);
+    }
+
+    /** @test */
+    public function ordinary_student_sees_documents_but_not_the_reviewer_price_list()
+    {
+        config(['yookassa.enabled' => true]);
+
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_READER]))->get('/student/pay')->assertOk()
+            ->assertSee('Условия возврата')
+            ->assertSee('ИНН '.config('legal.inn'))
+            ->assertDontSee('Стоимость за месяц')
+            ->assertDontSee('записи уроков, конспекты');
     }
 }
