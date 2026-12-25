@@ -21,8 +21,7 @@ use Illuminate\Validation\ValidationException;
  * известен: логин не спрашиваем, заявка сразу связывается с контактом,
  * открывается тема, а Александр пишет первым (FunnelBot::leadFromSite).
  *
- * Не LeadController: тот обслуживает формы /repetitor (телефон/WhatsApp) и
- * шлёт в свой старый чат.
+ * Заявки с /rep идут отдельно: Main\RepLeadController → inbound_leads.
  */
 class SiteLeadController extends Controller
 {

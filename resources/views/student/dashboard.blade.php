@@ -1986,7 +1986,7 @@
 document.addEventListener('DOMContentLoaded', function () {
    // defer откладывает выполнение до конца парсинга — без этой обёртки на момент
    // выполнения скрипта window.Swiper ещё не определён (тот же приём, что и в
-   // main/repetitor.blade.php).
+   // main/rep.blade.php).
    if (typeof window.Swiper === 'undefined') return;
 
    // NEW: найдём индекс опорного дня (highlight)
@@ -2064,7 +2064,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <p class="text-base text-zinc-600 line-clamp-2 md:mb-8 mb-6">{{ $course->description }}</p>
                     <div class="mt-auto flex gap-2">
                         @if($isBlocked && Route::has('billing.overdue'))
-                            <x-ui.button href="{{ \App\Service\Payments\OnlinePayments::enabled() ? route('student.pay.show', ['course' => $course->id]) : route('billing.overdue', $course) }}" variant="danger" block>
+                            <x-ui.button href="{{ \App\Service\Payments\OnlinePayments::enabledFor(auth()->user()) ? route('student.pay.show', ['course' => $course->id]) : route('billing.overdue', $course) }}" variant="danger" block>
                                 Оплатить, чтобы продолжить
                             </x-ui.button>
                         @elseif(Route::has('student.courses.show'))

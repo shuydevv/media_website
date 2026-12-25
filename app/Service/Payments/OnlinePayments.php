@@ -46,6 +46,18 @@ class OnlinePayments
         return (bool) config('yookassa.enabled');
     }
 
+    /** Открыта ли оплата этому человеку: включена всем или он — проверяющий ЮKassa. */
+    public static function enabledFor(?User $user): bool
+    {
+        return self::enabled() || self::isReviewer($user);
+    }
+
+    /** Тестовый профиль для проверки сайта ЮKassa (команда yookassa:reviewer). */
+    public static function isReviewer(?User $user): bool
+    {
+        return $user !== null && $user->is_demo && $user->email === config('yookassa.reviewer_login');
+    }
+
     /**
      * Что ученику (или его родителю) можно оплатить сейчас.
      *
@@ -127,8 +139,11 @@ class OnlinePayments
      */
     public function start(User $user, string $offerKey, string $payer): OnlinePayment
     {
-        if (! self::enabled()) {
+        if (! self::enabledFor($user)) {
             throw new \DomainException('Онлайн-оплата пока не подключена.');
+        }
+        if (! self::enabled() && ! $this->api->isConfigured()) {
+            throw new \DomainException('Здесь откроется страница оплаты ЮKassa — как только магазин будет подключён.');
         }
 
         $offer = $this->offers($user)->firstWhere('key', $offerKey);

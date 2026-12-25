@@ -18,6 +18,9 @@
 return [
 
     'sites' => [
+        // Страница /rep этого же сайта (Main\RepLeadController). Ключа нет:
+        // снаружи под этим именем заявку не прислать.
+        'rep' => ['topic' => '🌐 Заявки — p-ege.ru/rep', 'key' => null],
         // 'example' => [ // slug — до 27 символов, латиница
         //     'topic' => '🌐 Заявки — example.ru',
         //     'key' => env('INBOUND_LEAD_KEY_EXAMPLE'),

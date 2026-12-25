@@ -34,7 +34,16 @@ Route::get('/up', fn () => response('OK', 200));
 
 Route::group(['namespace' => 'App\Http\Controllers\Main'], function () {
     Route::get('/', 'IndexController')->name('index');
-    Route::get('/repetitor', 'RepetitorController')->name('main.repetitor');
+    Route::get('/rep', 'RepController')->name('main.rep');
+    // Старый адрес: ссылки в рекламе и поиске; метки (utm) сохраняем.
+    Route::get('/repetitor', fn () => redirect()->route('main.rep', request()->query(), 301));
+    // Документы для ЮKassa и форм заявок; реквизиты — config/legal.php.
+    Route::view('/rep/offer', 'legal.offer')->name('rep.offer');
+    Route::view('/rep/privacy', 'legal.privacy')->name('rep.privacy');
+    Route::view('/rep/consent', 'legal.consent')->name('rep.consent');
+    Route::view('/rep/ads', 'legal.ads')->name('rep.ads');
+    Route::view('/rep/thanks', 'main.rep-thanks')->name('rep.thanks');
+    Route::post('/rep/lead', 'RepLeadController')->middleware('throttle:10,1')->name('rep.lead');
     Route::get('/author', 'AuthorController')->name('main.author');
     // Route::get('/shpargalki', 'ShpargalkiController')->name('main.shpargalki');
 

@@ -22,7 +22,7 @@
         </div>
     @endif
 
-    @if (\App\Service\Payments\OnlinePayments::enabled() && $enrollments->isNotEmpty())
+    @if (\App\Service\Payments\OnlinePayments::enabledFor(auth()->user()) && $enrollments->isNotEmpty())
         <x-ui.card class="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div class="text-sm text-zinc-700">Оплата онлайн через ЮKassa — доступ продлится сразу после оплаты.</div>
             <x-ui.button href="{{ route('student.pay.show') }}">Оплатить онлайн</x-ui.button>

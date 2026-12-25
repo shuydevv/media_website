@@ -221,6 +221,10 @@ row-lock промокодов на SQLite пропускается. Старые
   оплаты. Скрытая страница `/demo` (только из демо-аккаунта): «Наступило завтра», сброс. Новая
   таблица прогресса ученика — добавь её в `DemoMode::PROGRESS_TABLES` (и даты — в `DATED_COLUMNS`).
 
+- Проверяющий ЮKassa — второй демо-ученик (`yookassa:reviewer`, логин — `config/yookassa.php`): оплата
+  открыта ему и до включения. «Включена ли оплата» для вошедшего ученика — `OnlinePayments::enabledFor($user)`,
+  не `enabled()`. Реквизиты и документы — `config/legal.php`, `views/legal`, `payments/partials/legal`.
+
 - Чат трансляций (вместо iframe чата Kinescope) — страница урока, `live-chat/*`. Логика —
   `app/Service/LiveChat/`: чистые `ChatState` (когда открыт: за 15 мин до урока или пока идёт
   эфир; закрытие — по сигналу Kinescope +10 мин, страховка — 4 ч после урока), `FloodGuard`
@@ -342,8 +346,7 @@ row-lock промокодов на SQLite пропускается. Старые
   `telegram:digest` в 21:00. Форма «Записаться» на пробных уроках (`partials/lead-modal` →
   `SiteLeadController` → `site_leads` → тема «📝 Заявки с сайта»): логин или телефон
   (`LeadContact`); со страницы «Спасибо» — `?start=lead_<token>`, чтобы с человеком можно
-  было говорить через бота (бот не пишет первым). `/repetitor` — свои формы и старый
-  `LeadController`, туда `lead-modal` не подключать.
+  было говорить через бота (бот не пишет первым). `/rep` — перенесённый лендинг: свои формы → `RepLeadController` → `inbound_leads` (site `rep`), `lead-modal` туда не подключать.
 - Ботов несколько — `TelegramBots` (`lesson` — воронка выше, `diag` — диагностика,
   ТЗ — `docs/diagnostic/`). Контакт — человек в конкретном боте (`telegram_contacts.bot`,
   уникальность `(telegram_user_id, bot)`): любой поиск контакта — через `forBot()`.

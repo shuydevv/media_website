@@ -135,7 +135,7 @@
             {{-- <div class="md:flex hidden justify-center md:mb-8 mb-4 p-4 border w-full z-10 items-center flex-wrap grow-0"> --}}
                 {{-- <ul class="gap-16 md:flex hidden">
 
-                    <a class="tracking-wide" href="{{route('main.repetitor')}}"><li class="hover:text-amber-700 transition-all tracking-wide">Курсы</li></a>
+                    <a class="tracking-wide" href="{{route('main.rep')}}"><li class="hover:text-amber-700 transition-all tracking-wide">Курсы</li></a>
                     <a class="tracking-wide" href="{{route('exercise.index')}}"><li class="hover:text-amber-700 transition-all tracking-wide">Упражнения</li></a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

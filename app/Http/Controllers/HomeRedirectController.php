@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Service\Payments\OnlinePayments;
 use Illuminate\Http\Request;
 
 class HomeRedirectController extends Controller
@@ -9,6 +10,11 @@ class HomeRedirectController extends Controller
     public function __invoke(Request $request)
     {
         $user = $request->user();
+
+        // Проверяющий ЮKassa — сразу на страницу оплаты.
+        if (OnlinePayments::isReviewer($user)) {
+            return redirect()->route('student.pay.show');
+        }
 
         // Если используешь spatie/permission:
         if (method_exists($user, 'hasRole')) {

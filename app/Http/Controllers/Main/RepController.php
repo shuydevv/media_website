@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 
 use Illuminate\Http\Request;
 
-class RepetitorController extends Controller
+class RepController extends Controller
 {
     public function __invoke() {
-        return view('main.repetitor');
+        return view('main.rep');
     }
 }

@@ -21,10 +21,10 @@ class PayController extends Controller
         $user = $request->user();
 
         return view('payments.pay', [
-            'enabled' => OnlinePayments::enabled(),
+            'enabled' => OnlinePayments::enabledFor($user),
             'courses' => $summary->courses($user),
             'history' => $summary->payments($user),
-            'offers' => OnlinePayments::enabled() ? $payments->offers($user) : collect(),
+            'offers' => OnlinePayments::enabledFor($user) ? $payments->offers($user) : collect(),
         ]);
     }
 

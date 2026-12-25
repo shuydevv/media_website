@@ -19,7 +19,8 @@ class SyncPendingPayments extends Command
 
     public function handle(OnlinePayments $payments): int
     {
-        if (! OnlinePayments::enabled()) {
+        // Выключено всем — платежи могут быть только у проверяющего ЮKassa.
+        if (! OnlinePayments::enabled() && ! OnlinePayment::where('status', OnlinePayment::STATUS_PENDING)->exists()) {
             return self::SUCCESS;
         }
 

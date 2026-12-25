@@ -10,6 +10,10 @@ return [
     // Выключено — кнопок «Оплатить» нет, остаётся ручная оплата через CRM.
     'enabled' => (bool) env('YOOKASSA_ENABLED', false),
 
+    // Логин тестового профиля для проверяющих ЮKassa (yookassa:reviewer):
+    // ему страница оплаты открыта и при enabled=false, остальным — нет.
+    'reviewer_login' => env('YOOKASSA_REVIEWER_LOGIN', 'yookassa@p-ege.ru'),
+
     'shop_id' => env('YOOKASSA_SHOP_ID'),
     'secret_key' => env('YOOKASSA_SECRET_KEY'),
 

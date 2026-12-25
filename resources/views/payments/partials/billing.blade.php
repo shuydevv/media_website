@@ -145,8 +145,10 @@
 </div>
 
 @if($offers->isNotEmpty())
-    <div class="pb-foot">🔒 Оплата на защищённой странице ЮKassa, доступ продлевается сразу</div>
+    <div class="pb-foot">🔒 Оплата на защищённой странице ЮKassa, доступ продлевается сразу. Оплачивая, вы принимаете <a href="{{ route('rep.offer') }}" target="_blank">условия оферты</a></div>
 @endif
+
+@include('payments.partials.legal')
 
 <style>
     .pb { display: flex; flex-direction: column; gap: 12px; }
@@ -226,6 +228,7 @@
     }
 
     .pb-note { margin-top: 12px; font-size: 14px; color: rgb(var(--d-gray-600, 82 82 91)); }
+    .pb-foot a { text-decoration: underline; }
     .pb-foot { margin-top: 6px; font-size: 12px; color: rgb(var(--d-gray-400, 161 161 170)); }
 </style>
 <script>
