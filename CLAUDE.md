@@ -604,7 +604,7 @@ erDiagram
 
 ## Соглашения в коде
 
-- **Неготовые разделы** — выключатели `config/features.php` (`FEATURE_MAPS`, `FEATURE_LIBRARY`, `FEATURE_PARENT_PAGE`;
+- **Неготовые разделы** — выключатели `config/features.php` (`FEATURE_MAPS`, `FEATURE_LIBRARY`; страница родителя включена с 26.12.2026;
   онлайн-оплата — `YOOKASSA_ENABLED`), проверка `App\Support\Feature::on()`, маршруты — middleware `feature:<имя>` (404),
   станция в зале — ключ `'feature'` в `config/trainers.php`. В тестах разделы включены (`phpunit.xml`), выключенные —
   `tests/Feature/FeatureFlagsTest.php`.

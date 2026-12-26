@@ -458,13 +458,12 @@ cd /var/www/poltav/current && php artisan queue:retry all
 
 ## 14. Неготовые разделы — выключатели
 
-Код карт, библиотеки и страницы родителя уже в main, но выключен (`config/features.php`): страницы отдают 404, ссылок и станций нет.
+Код карт и библиотеки уже в main, но выключен (`config/features.php`): страницы отдают 404, ссылок и станций нет.
 Включить — в `.env` и `php artisan config:cache`:
 
 ```
 FEATURE_MAPS=true          # тренажёр карт (перед этим: php artisan maps:import)
 FEATURE_LIBRARY=true       # библиотека (перед этим: php artisan library:import)
-FEATURE_PARENT_PAGE=true   # страница родителя /p/<токен>
 YOOKASSA_ENABLED=true      # онлайн-оплата, см. раздел 13
 ```
 

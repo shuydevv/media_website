@@ -28,7 +28,7 @@
             <h1 class="sans-medium text-xl md:text-2xl text-zinc-900 mb-2">Оплата прошла</h1>
             <p class="text-zinc-600 mb-1">{{ Money::format($payment->amount_cents) }} · {{ $courses->pluck('title')->implode(' + ') }}</p>
             <p class="text-zinc-600">Доступ продлён. Спасибо!</p>
-            @if($payment->corm() > 0)<p class="text-zinc-600 mt-1">Ученику начислено +{{ $payment->corm() }} корма за оплату через СБП.</p>@endif
+            @if($payment->corm() > 0 && $payment->payer !== OnlinePayment::PAYER_LINK)<p class="text-zinc-600 mt-1">Ученику начислено +{{ $payment->corm() }} корма за оплату через СБП.</p>@endif
         @elseif($failed)
             <h1 class="sans-medium text-xl md:text-2xl text-zinc-900 mb-2">Оплата не прошла</h1>
             <p class="text-zinc-600">Деньги не списаны. Попробуйте ещё раз — или другой картой.</p>

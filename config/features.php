@@ -13,5 +13,6 @@ return [
     // Библиотека (/student/library, кнопка в «Качалке»).
     'library' => (bool) env('FEATURE_LIBRARY', false),
     // Страница родителя (/p/<токен>) и выдача ссылки в карточке ученика.
-    'parent_page' => (bool) env('FEATURE_PARENT_PAGE', false),
+    // Включена для всех 26.12.2026, в .env ничего не нужно.
+    'parent_page' => true,
 ];

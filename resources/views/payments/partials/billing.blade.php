@@ -26,8 +26,9 @@
     }
 
     // Корм за СБП. Еда, которую выбрал ученик, — только в его кабинете:
-    // родителю и по ссылке показываем обычную.
-    $corm = (int) config('fish.corm.sbp_payment');
+    // родителю показываем обычную. По ссылке на оплату про корм не пишем
+    // (решение автора 26.12.2026), хотя ученик его получает.
+    $corm = request()->routeIs('pay.link') ? 0 : (int) config('fish.corm.sbp_payment');
     $foodIcon = app(\App\Service\FishFoodService::class)
         ->foodImageUrl(request()->routeIs('student.pay.*') ? auth()->user()?->fish_food : null);
 

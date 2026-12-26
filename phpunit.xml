@@ -32,6 +32,5 @@
         <!-- Неготовые разделы в тестах включены; выключенные проверяет FeatureFlagsTest. -->
         <env name="FEATURE_MAPS" value="true"/>
         <env name="FEATURE_LIBRARY" value="true"/>
-        <env name="FEATURE_PARENT_PAGE" value="true"/>
     </php>
 </phpunit>

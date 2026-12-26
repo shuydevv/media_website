@@ -26,7 +26,7 @@
     </div>
     @endif
 
-    {{-- Ссылка для родителя (выключатель FEATURE_PARENT_PAGE) --}}
+    {{-- Ссылка для родителя (выключатель — config/features.php) --}}
     @if(\App\Support\Feature::on('parent_page'))
     <div class="{{ $label }} mb-1.5">Ссылка для родителя</div>
     @if($user->parent_token)

@@ -95,7 +95,7 @@ class PayLinkTest extends TestCase
     {
         $user = $this->newStudent();
         $url = \App\Service\Payments\PayLink::url($user->fresh());
-        $this->get($url)->assertOk()->assertSee('за оплату');
+        $this->get($url)->assertOk()->assertDontSee('за оплату');
         Http::fake([
             'api.yookassa.ru/v3/payments/p1' => Http::response(['id' => 'p1', 'status' => 'succeeded', 'paid' => true, 'payment_method' => ['type' => 'sbp'],
                 'amount' => ['value' => '4800.00', 'currency' => 'RUB']]),
@@ -105,7 +105,7 @@ class PayLinkTest extends TestCase
         // Нажали «картой», а на странице ЮKassa заплатили через СБП — корм есть.
         $this->post($url.'/t'.CourseUser::where('user_id', $user->id)->sole()->tariff_id, ['method' => 'bank_card']);
         $payment = OnlinePayment::where('provider_payment_id', 'p1')->sole();
-        $this->get('/pay/return/'.$payment->uuid)->assertOk()->assertSee('+5 корма');
+        $this->get('/pay/return/'.$payment->uuid)->assertOk()->assertSee('Оплата прошла')->assertDontSee('корма');
         $this->get('/pay/return/'.$payment->uuid)->assertOk();
         app(\App\Service\Payments\OnlinePayments::class)->apply($payment->fresh(), now());
         $this->assertSame(5, (int) $user->fresh()->fish_corm_balance);
