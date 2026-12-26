@@ -66,6 +66,14 @@ class OnlinePayment extends Model
         };
     }
 
+    /** Способ оплаты словами; null — неизвестен. */
+    public function methodLabel(): ?string
+    {
+        return config('yookassa.methods')[$this->payment_method]
+            ?? ['yoo_money' => 'ЮMoney'][$this->payment_method]
+            ?? $this->payment_method;
+    }
+
     public function isFinal(): bool
     {
         return in_array($this->status, [self::STATUS_SUCCEEDED, self::STATUS_CANCELED, self::STATUS_ERROR], true);

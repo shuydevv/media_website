@@ -46,7 +46,7 @@ class AnnounceOnlinePayment implements ShouldQueue
             '💳 <b>Оплата '.e(Money::format($payment->amount_cents)).'</b>'.($payment->is_test ? ' (тестовая)' : ''),
             'Ученик: <a href="'.e(route('admin.user.show', $payment->user)).'">'.e(OnlinePayments::studentName($payment->user)).'</a>',
             'Курсы: '.e($courses),
-            'Платил: '.$payment->paidBy(),
+            'Платил: '.$payment->paidBy().($payment->methodLabel() ? ' · '.e($payment->methodLabel()) : ''),
             '',
             '🧾 Выбить чек в «Мой налог» и отметить: '.e(route('admin.payments.online')),
         ];

@@ -8,6 +8,7 @@ use App\Models\OnlinePayment;
 use App\Service\Payments\AccessSummary;
 use App\Service\Payments\OnlinePayments;
 use App\Service\Payments\PayLink;
+use Illuminate\Http\Request;
 
 /** Оплата по личной ссылке без входа — /pay/<токен> (см. Payments\PayLink). */
 class PayLinkController extends Controller
@@ -28,12 +29,12 @@ class PayLinkController extends Controller
             ->withHeaders(ParentPageController::privateHeaders());
     }
 
-    public function start(string $token, string $offer, OnlinePayments $payments)
+    public function start(Request $request, string $token, string $offer, OnlinePayments $payments)
     {
         $user = PayLink::find($token) ?? abort(404);
 
         try {
-            $payment = $payments->start($user, $offer, OnlinePayment::PAYER_LINK);
+            $payment = $payments->start($user, $offer, OnlinePayment::PAYER_LINK, $request->string('method')->toString());
         } catch (\DomainException $e) {
             return redirect()->route('pay.link', $token)->withErrors(['pay' => $e->getMessage()]);
         }

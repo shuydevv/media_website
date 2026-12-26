@@ -54,15 +54,16 @@ class PayLinkTest extends TestCase
         $this->artisan('enrollments:expire');
         $this->assertSame('suspended', CourseUser::where('user_id', $user->id)->sole()->status);
         $this->get($url)->assertOk()->assertSee('Маша')->assertDontSee('Секретова')->assertDontSee('masha@example.com')
-            ->assertSee('Обществознание')->assertSee('4 800,00')->assertSee('доступ откроется сразу после оплаты')->assertDontSee('оплачено до')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+            ->assertSee('Обществознание')->assertSee('4 800,00')->assertSee('доступ откроется сразу после оплаты')->assertDontSee('оплачено до')->assertSee('через СБП')->assertSee('T-Pay')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
 
         Http::fake([
             'api.yookassa.ru/v3/payments' => Http::response(['id' => 'p1', 'status' => 'pending', 'paid' => false,
                 'confirmation' => ['type' => 'redirect', 'confirmation_url' => 'https://yoomoney.ru/p1']]),
-            'api.yookassa.ru/v3/payments/p1' => Http::response(['id' => 'p1', 'status' => 'succeeded', 'paid' => true,
+            'api.yookassa.ru/v3/payments/p1' => Http::response(['id' => 'p1', 'status' => 'succeeded', 'paid' => true, 'payment_method' => ['type' => 'sbp'],
                 'amount' => ['value' => '4800.00', 'currency' => 'RUB'], 'captured_at' => now()->toIso8601String()]),
         ]);
-        $this->post($url.'/t'.CourseUser::where('user_id', $user->id)->sole()->tariff_id)->assertRedirect('https://yoomoney.ru/p1');
+        $this->post($url.'/t'.CourseUser::where('user_id', $user->id)->sole()->tariff_id, ['method' => 'sbp'])->assertRedirect('https://yoomoney.ru/p1');
+        Http::assertSent(fn ($r) => $r->method() === 'POST' && $r['payment_method_data'] === ['type' => 'sbp']);
         $this->get('/pay/return/'.OnlinePayment::sole()->uuid)->assertOk()->assertSee('Оплата прошла')->assertSee($url);
 
         $pivot = CourseUser::where('user_id', $user->id)->sole();
@@ -87,5 +88,35 @@ class PayLinkTest extends TestCase
         $this->get(route('pay.link', $user->fresh()->pay_token))->assertNotFound();
         $this->get(route('admin.user.show', $user))->assertOk()->assertDontSee('Ссылка на оплату');
         $this->get(route('admin.user.edit', $user))->assertOk()->assertDontSee('Ссылка на оплату');
+    }
+
+    /** @test */
+    public function actual_method_wins_and_a_rejected_method_opens_the_common_page()
+    {
+        $user = $this->newStudent();
+        $url = \App\Service\Payments\PayLink::url($user->fresh()).'/t'.CourseUser::where('user_id', $user->id)->sole()->tariff_id;
+        Http::fake([
+            'api.yookassa.ru/v3/payments/p2' => Http::response(['id' => 'p2', 'status' => 'succeeded', 'paid' => true, 'payment_method' => ['type' => 'bank_card'],
+                'amount' => ['value' => '4800.00', 'currency' => 'RUB']]),
+            'api.yookassa.ru/v3/payments' => Http::sequence()
+                ->push(['type' => 'error', 'code' => 'invalid_request', 'description' => 'Payment method is not available'], 400)
+                ->push(['id' => 'p2', 'status' => 'pending', 'confirmation' => ['confirmation_url' => 'https://yoomoney.ru/p2']])
+                ->push(['id' => 'p3', 'status' => 'pending', 'confirmation' => ['confirmation_url' => 'https://yoomoney.ru/p3']]),
+        ]);
+
+        $this->post($url, ['method' => 'tinkoff_bank'])->assertRedirect('https://yoomoney.ru/p2');
+        [$first, $second] = Http::recorded()->map(fn ($pair) => $pair[0])->all();
+        $this->assertSame('tinkoff_bank', $first['payment_method_data']['type']);
+        $this->assertArrayNotHasKey('payment_method_data', $second->data());
+        $this->assertNotSame($first->header('Idempotence-Key'), $second->header('Idempotence-Key'));
+
+        // Чужое значение из формы не уходит в API; другой способ — новый платёж.
+        $this->post($url, ['method' => 'evil'])->assertRedirect('https://yoomoney.ru/p2');
+        $this->post($url, ['method' => 'sbp'])->assertRedirect('https://yoomoney.ru/p3');
+
+        $payment = OnlinePayment::where('provider_payment_id', 'p2')->sole();
+        $this->get('/pay/return/'.$payment->uuid)->assertOk();
+        $this->assertSame('Карта', $payment->fresh()->methodLabel());
+        $this->actingAs($this->admin)->get(route('admin.payments.online'))->assertOk()->assertSee('Карта');
     }
 }

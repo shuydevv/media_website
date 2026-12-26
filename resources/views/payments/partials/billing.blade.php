@@ -113,9 +113,17 @@
                     <div class="pb-pay__text">
                         {{ $offer['intervalDays'] === \App\Service\BillingService::HALF_MONTH ? 'Оплата за 2 недели' : 'Оплата за месяц' }} — до <b>{{ $date($newDue) }}</b>
                     </div>
-                    <button type="submit" class="pb-btn pb-btn--{{ $tone === 'bad' ? 'bad' : 'main' }}">
-                        Оплатить {{ Money::format($offer['amountCents']) }}
+                    {{-- Каждая кнопка ведёт сразу на свой способ в ЮKassa (config yookassa.methods). --}}
+                    @php $methods = config('yookassa.methods'); $mainMethod = array_key_first($methods); @endphp
+                    <button type="submit" name="method" value="{{ $mainMethod }}" class="pb-btn pb-btn--{{ $tone === 'bad' ? 'bad' : 'main' }}">
+                        Оплатить {{ Money::format($offer['amountCents']) }} через {{ $methods[$mainMethod] }}
                     </button>
+                    <div class="pb-other">
+                        <span class="pb-other__label">Другой способ:</span>
+                        @foreach(array_slice($methods, 1) as $type => $methodLabel)
+                            <button type="submit" name="method" value="{{ $type }}" class="pb-alt">{{ $methodLabel }}</button>
+                        @endforeach
+                    </div>
                 </form>
             @endif
         </div>
@@ -201,7 +209,15 @@
     .pb-btn--main:hover { background: rgb(var(--d-blue-700, 29 78 216)); }
     .pb-btn--bad { background: #fbbf24; color: #451a03; }
     .pb-btn--bad:hover { background: #f59e0b; }
-    .pb-btn[disabled] { opacity: .6; cursor: wait; }
+    .pb-btn[disabled], .pb-alt[disabled] { opacity: .6; cursor: wait; }
+    .pb-other { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .pb-other__label { font-size: 13px; color: rgb(var(--d-gray-500, 113 113 122)); }
+    .pb-alt {
+        min-height: 40px; padding: 8px 14px; border-radius: 10px; font-size: 14px; color: rgb(var(--d-gray-900, 24 24 27));
+        background: rgb(var(--d-surface, 255 255 255)); box-shadow: inset 0 0 0 1px rgb(var(--d-gray-300, 212 212 216));
+    }
+    .pb-alt:hover { box-shadow: inset 0 0 0 1px rgb(var(--d-gray-500, 113 113 122)); }
+    @media (max-width: 520px) { .pb-other__label { flex-basis: 100%; } .pb-alt { flex: 1; min-height: 44px; } }
     @media (max-width: 520px) { .pb-btn { width: 100%; } .pb-status { font-size: 18px; } }
 
     .pb-hist { margin-top: 12px; border-radius: 14px; background: rgb(var(--d-stone-100, 246 247 248)); }
@@ -233,9 +249,23 @@
 </style>
 <script>
     document.querySelectorAll('.pb [data-pay-form]').forEach(function (form) {
-        form.addEventListener('submit', function () {
-            var btn = form.querySelector('button[type=submit]');
-            if (btn) { btn.disabled = true; btn.textContent = 'Открываем оплату…'; }
+        var buttons = form.querySelectorAll('button[type=submit]');
+        form.addEventListener('submit', function (e) {
+            var pressed = e.submitter || buttons[0];
+            // После отправки: выключенная кнопка не передала бы выбранный способ.
+            setTimeout(function () {
+                buttons.forEach(function (b) { b.disabled = true; });
+                pressed.dataset.text = pressed.textContent;
+                pressed.textContent = 'Открываем…';
+            }, 0);
+        });
+        // Вернулись со страницы ЮKassa кнопкой «назад» — можно выбрать снова.
+        window.addEventListener('pageshow', function (e) {
+            if (!e.persisted) return;
+            buttons.forEach(function (b) {
+                b.disabled = false;
+                if (b.dataset.text) b.textContent = b.dataset.text;
+            });
         });
     });
 </script>

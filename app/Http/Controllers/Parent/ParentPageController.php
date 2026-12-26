@@ -41,7 +41,7 @@ class ParentPageController extends Controller
         $user = $this->student($token);
 
         try {
-            $payment = $payments->start($user, $offer, OnlinePayment::PAYER_PARENT);
+            $payment = $payments->start($user, $offer, OnlinePayment::PAYER_PARENT, $request->string('method')->toString());
         } catch (\DomainException $e) {
             return redirect()->route('parent.show', $token)->withErrors(['pay' => $e->getMessage()]);
         }

@@ -71,7 +71,9 @@
                         @endif
                     </td>
                     <td data-label="Курсы" class="text-sm">{{ $p->courses()->pluck('title')->implode(' + ') }}</td>
-                    <td data-label="Сумма" class="md:text-right md:whitespace-nowrap">{{ Money::format($p->amount_cents) }}</td>
+                    <td data-label="Сумма" class="md:text-right md:whitespace-nowrap">{{ Money::format($p->amount_cents) }}
+                        @if($p->methodLabel())<div class="text-xs text-zinc-500">{{ $p->methodLabel() }}</div>@endif
+                    </td>
                     <td data-label="Статус">
                         <x-ui.badge :tone="$stTone">{{ $stText }}</x-ui.badge>
                         @if($p->is_test)<x-ui.badge>тест</x-ui.badge>@endif

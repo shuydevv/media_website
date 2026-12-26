@@ -31,7 +31,7 @@ class PayController extends Controller
     public function start(Request $request, string $offer, OnlinePayments $payments)
     {
         try {
-            $payment = $payments->start($request->user(), $offer, OnlinePayment::PAYER_STUDENT);
+            $payment = $payments->start($request->user(), $offer, OnlinePayment::PAYER_STUDENT, $request->string('method')->toString());
         } catch (\DomainException $e) {
             return redirect()->route('student.pay.show')->withErrors(['pay' => $e->getMessage()]);
         }

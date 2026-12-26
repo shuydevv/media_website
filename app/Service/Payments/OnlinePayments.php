@@ -136,12 +136,14 @@ class OnlinePayments
 
     /**
      * Создаёт платёж в ЮKassa и возвращает его с confirmation_url — туда
-     * отправляем плательщика.
+     * отправляем плательщика. С $method (ключ yookassa.methods) — сразу на
+     * страницу этого способа, без него — на общий выбор ЮKassa.
      *
      * @throws \DomainException понятное плательщику сообщение
      */
-    public function start(User $user, string $offerKey, string $payer): OnlinePayment
+    public function start(User $user, string $offerKey, string $payer, ?string $method = null): OnlinePayment
     {
+        $method = array_key_exists((string) $method, config('yookassa.methods')) ? $method : null;
         if (! self::enabledFor($user)) {
             throw new \DomainException('Онлайн-оплата пока не подключена.');
         }
@@ -163,6 +165,7 @@ class OnlinePayments
             ->where('amount_cents', $offer['amountCents'])
             ->where('interval_days', $offer['intervalDays'])
             ->where('payer', $payer)
+            ->where('payment_method', $method)
             ->where('created_at', '>=', now()->subMinutes(10))
             ->whereNotNull('confirmation_url')
             ->latest('id')
@@ -182,12 +185,13 @@ class OnlinePayments
             'currency' => 'RUB',
             'payer' => $payer,
             'provider' => 'yookassa',
+            'payment_method' => $method,
             'idempotence_key' => (string) Str::uuid(),
             'status' => OnlinePayment::STATUS_NEW,
         ]);
 
         try {
-            $object = $this->api->createPayment($this->paymentBody($payment, $user, $offer), $payment->idempotence_key);
+            $object = $this->create($payment, $this->paymentBody($payment, $user, $offer));
         } catch (YooKassaException $e) {
             Log::warning('ЮKassa: платёж не создан', ['online_payment' => $payment->id, 'error' => $e->getMessage()]);
             $payment->update(['status' => OnlinePayment::STATUS_ERROR, 'cancel_reason' => 'create_failed']);
@@ -211,6 +215,27 @@ class OnlinePayments
         return $payment;
     }
 
+    /**
+     * Выбранный способ ЮKassa может отклонить (отключён в магазине) — тогда
+     * открываем общую страницу выбора, а не теряем оплату. Тело запроса
+     * другое, поэтому и ключ идемпотентности новый.
+     */
+    private function create(OnlinePayment $payment, array $body): array
+    {
+        try {
+            return $this->api->createPayment($body, $payment->idempotence_key);
+        } catch (YooKassaException $e) {
+            if (! $payment->payment_method || ! in_array($e->getCode(), [400, 403], true)) {
+                throw $e;
+            }
+            Log::warning('ЮKassa: способ оплаты отклонён', ['online_payment' => $payment->id, 'method' => $payment->payment_method, 'error' => $e->getMessage()]);
+            $payment->update(['payment_method' => null, 'idempotence_key' => (string) Str::uuid()]);
+            unset($body['payment_method_data']);
+
+            return $this->api->createPayment($body, $payment->idempotence_key);
+        }
+    }
+
     private function paymentBody(OnlinePayment $payment, User $user, array $offer): array
     {
         $titles = $offer['rows']->map(fn ($r) => $r['course']->title)->implode(', ');
@@ -230,6 +255,10 @@ class OnlinePayments
                 'user_id' => (string) $user->id,
             ],
         ];
+
+        if ($payment->payment_method) {
+            $body['payment_method_data'] = ['type' => $payment->payment_method];
+        }
 
         // Чеки от ЮKassa (54-ФЗ) — только для ИП/ООО; самозанятому выключено
         // (config/yookassa.php), чек выбивается в «Мой налог» вручную.
@@ -306,6 +335,10 @@ class OnlinePayments
 
             return $payment;
         }
+
+        // Чем заплатили на самом деле — на странице ЮKassa способ могли сменить.
+        $payment->payment_method = $object['payment_method']['type'] ?? $payment->payment_method;
+        $payment->save();
 
         if ($status === 'succeeded' && ! empty($object['paid'])) {
             $value = (string) ($object['amount']['value'] ?? '');
