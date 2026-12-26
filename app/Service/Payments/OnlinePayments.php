@@ -347,7 +347,7 @@ class OnlinePayments
 
             $user = $locked->user;
             $courses = Course::whereIn('id', $locked->course_ids)->get()->keyBy('id');
-            $payerLabel = $locked->payer === OnlinePayment::PAYER_PARENT ? 'родитель' : 'ученик';
+            $payerLabel = $locked->paidBy();
 
             $paymentIds = [];
             $first = null;

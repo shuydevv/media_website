@@ -19,6 +19,13 @@
 <div class="{{ $card }} mb-6">
     <h2 class="sans-medium text-lg text-zinc-900 mb-3">Родителям и оплата</h2>
 
+    @if($billing['payUrl'])
+    <div class="mb-5">
+        <div class="{{ $label }} mb-1.5">Ссылка на оплату</div>
+        @include('admin.users.partials.pay-link', ['payUrl' => $billing['payUrl']])
+    </div>
+    @endif
+
     {{-- Ссылка для родителя (выключатель FEATURE_PARENT_PAGE) --}}
     @if(\App\Support\Feature::on('parent_page'))
     <div class="{{ $label }} mb-1.5">Ссылка для родителя</div>
@@ -134,7 +141,7 @@
                     <span class="w-28 text-zinc-500">{{ $op->created_at->format('d.m.Y H:i') }}</span>
                     <span class="text-zinc-900">{{ Money::format($op->amount_cents) }}</span>
                     <x-ui.badge :tone="$stTone">{{ $stText }}</x-ui.badge>
-                    <span class="text-xs text-zinc-500">{{ $op->payer === OnlinePayment::PAYER_PARENT ? 'родитель' : 'ученик' }}@if($op->is_test) · тест@endif</span>
+                    <span class="text-xs text-zinc-500">{{ $op->paidBy() }}@if($op->is_test) · тест@endif</span>
                     @if($op->status === OnlinePayment::STATUS_SUCCEEDED && ! $op->is_test)
                         <span class="text-xs {{ $op->receipt_done_at ? 'text-zinc-500' : 'text-apple-red-650' }}">{{ $op->receipt_done_at ? 'чек выбит' : 'чек не выбит' }}</span>
                     @endif

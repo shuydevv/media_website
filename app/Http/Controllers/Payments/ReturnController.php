@@ -21,9 +21,11 @@ class ReturnController extends Controller
         $payment = $payments->refresh($payment);
 
         $user = $payment->user;
-        $back = $payment->payer === OnlinePayment::PAYER_PARENT
-            ? ($user?->parent_token ? route('parent.show', $user->parent_token) : null)
-            : route('student.pay.show');
+        $back = match ($payment->payer) {
+            OnlinePayment::PAYER_PARENT => $user?->parent_token ? route('parent.show', $user->parent_token) : null,
+            OnlinePayment::PAYER_LINK => $user?->pay_token ? route('pay.link', $user->pay_token) : null,
+            default => route('student.pay.show'),
+        };
 
         return response()
             ->view('payments.return', [

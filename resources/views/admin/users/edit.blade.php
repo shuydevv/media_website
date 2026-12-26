@@ -19,6 +19,13 @@
         </x-ui.form-actions>
     </form>
 
+    @if($payUrl)
+        <x-ui.card class="mt-6">
+            <h2 class="sans-medium text-lg text-zinc-900 mb-2">Ссылка на оплату</h2>
+            @include('admin.users.partials.pay-link')
+        </x-ui.card>
+    @endif
+
     <x-ui.card tone="gray" class="mt-6">
         <h2 class="sans-medium text-lg text-zinc-900 mb-2">Приглашение</h2>
         @if($user->profile_completed_at)

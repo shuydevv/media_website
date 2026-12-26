@@ -7,6 +7,7 @@ use App\Models\CourseUser;
 use App\Models\OnlinePayment;
 use App\Models\StudentTariff;
 use App\Models\User;
+use App\Service\Payments\PayLink;
 use App\Service\Payments\StudentPricing;
 use App\Service\StudentReport;
 
@@ -32,6 +33,7 @@ class ShowController extends Controller
                 ->values();
 
             $billing = [
+                'payUrl' => PayLink::url($user),
                 'enrollments' => $enrollments,
                 'tariffs' => StudentTariff::where('user_id', $user->id)->with('enrollments.course:id,title')->get()
                     ->filter(fn ($t) => $t->enrollments->isNotEmpty())->values(),

@@ -14,7 +14,7 @@ if (!function_exists('ru_plural')) {
 @php
     $payOnline = \App\Service\Payments\OnlinePayments::enabled();
     // На самой странице оплаты плашка с кнопкой «Оплатить» лишняя.
-    $overdue = $payOnline && request()->routeIs('student.pay.*') ? collect() : collect($billingOverdue ?? []);
+    $overdue = $payOnline && request()->routeIs('student.pay.*', 'pay.link') ? collect() : collect($billingOverdue ?? []);
     // Онлайн всё оплачивается на одной странице — одна плашка на все курсы.
     // Вручную у каждого курса своя страница — плашка на каждый.
     $overdueUrls = $payOnline && $overdue->isNotEmpty()

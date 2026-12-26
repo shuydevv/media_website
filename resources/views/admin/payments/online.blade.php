@@ -60,7 +60,7 @@
                 <tr>
                     <td data-primary>
                         {{ ($p->paid_at ?? $p->created_at)->format('d.m.Y H:i') }}
-                        <div class="text-xs font-normal text-zinc-500">платил {{ $p->payer === OnlinePayment::PAYER_PARENT ? 'родитель' : 'ученик' }}</div>
+                        <div class="text-xs font-normal text-zinc-500">платил {{ $p->paidBy() }}</div>
                     </td>
                     <td data-label="Ученик">
                         @if($p->user)

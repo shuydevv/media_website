@@ -25,6 +25,8 @@ class OnlinePayment extends Model
 
     public const PAYER_PARENT = 'parent';
 
+    public const PAYER_LINK = 'link';          // по ссылке на оплату — кто именно, неизвестно
+
     protected $guarded = ['id'];
 
     protected $casts = [
@@ -52,6 +54,16 @@ class OnlinePayment extends Model
     public function courses()
     {
         return Course::whereIn('id', $this->course_ids ?? [])->get();
+    }
+
+    /** «платил …» — для админки, Telegram и пометки в оплате. */
+    public function paidBy(): string
+    {
+        return match ($this->payer) {
+            self::PAYER_PARENT => 'родитель',
+            self::PAYER_LINK => 'по ссылке',
+            default => 'ученик',
+        };
     }
 
     public function isFinal(): bool

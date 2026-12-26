@@ -73,7 +73,7 @@
                     @elseif($worst['state'] === 'promise')
                         открыт в долг до <b>{{ $date($worst['until']) }}</b>
                     @else
-                        оплачено до <b>{{ $date($worst['until']) }}</b>
+                        доступ до <b>{{ $date($worst['until']) }}</b>
                     @endif
                 </div>
                 @if($worst['state'] !== 'closed' && $worst['percentLeft'] !== null)
@@ -89,7 +89,7 @@
                     <div class="pb-hint">{{ $closedHint }}</div>
                 @endif
             @elseif($worst['state'] === 'frozen')
-                <div class="pb-status">обучение на паузе</div>
+                <div class="pb-status">{{ $offer ? 'доступ откроется сразу после оплаты' : 'обучение на паузе' }}</div>
             @else
                 <div class="pb-status">доступ без ограничения срока</div>
             @endif

@@ -295,6 +295,7 @@ Route::group(['namespace' => 'App\Http\Controllers\Admin', 'prefix' => 'admin',
             // Ссылка для родителя; пока раздел выключен (config/features.php) — 404.
             Route::post('/{user}/parent-link', 'ParentLinkController@store')->middleware('feature:parent_page')->name('admin.user.parent-link.store');
             Route::delete('/{user}/parent-link', 'ParentLinkController@destroy')->middleware('feature:parent_page')->name('admin.user.parent-link.destroy');
+            Route::post('/{user}/pay-link', 'PayLinkController@store')->middleware('feature:payments')->name('admin.user.pay-link.store');
             // Цены админ заводит и до включения онлайн-оплаты.
             Route::post('/prices', 'TariffController@storeMany')->name('admin.user.prices.store');
             Route::post('/{user}/tariffs', 'TariffController@store')->name('admin.user.tariffs.store');
@@ -1147,6 +1148,15 @@ Route::middleware('throttle:30,1')->group(function () {
         ->where('offer', '[tc][0-9]+')
         ->middleware(['feature:parent_page', 'feature:payments', 'throttle:10,1'])
         ->name('parent.pay');
+    // Личная ссылка на оплату (Payments\PayLink) — тоже без входа.
+    Route::get('/pay/{token}', [\App\Http\Controllers\Payments\PayLinkController::class, 'show'])
+        ->where('token', '[A-Za-z0-9]{24}')
+        ->middleware('feature:payments')
+        ->name('pay.link');
+    Route::post('/pay/{token}/{offer}', [\App\Http\Controllers\Payments\PayLinkController::class, 'start'])
+        ->where(['token' => '[A-Za-z0-9]{24}', 'offer' => '[tc][0-9]+'])
+        ->middleware(['feature:payments', 'throttle:10,1'])
+        ->name('pay.link.start');
     Route::get('/pay/return/{uuid}', \App\Http\Controllers\Payments\ReturnController::class)
         ->middleware('feature:payments')
         ->whereUuid('uuid')

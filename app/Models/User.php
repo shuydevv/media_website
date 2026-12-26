@@ -632,6 +632,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'login_token',
         'login_token_hash',
         'parent_token',
+        'pay_token',
     ];
 
     /**

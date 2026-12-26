@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin\User;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\User;
+use App\Service\Payments\PayLink;
 use App\Service\Payments\StudentPricing;
 
 class EditController extends Controller
@@ -28,7 +29,7 @@ class EditController extends Controller
 
         $priceForm = $this->priceForm($user, $pricing);
 
-        return view('admin.users.edit', compact('user', 'roles', 'courses', 'enrolledUntil', 'priceForm'));
+        return view('admin.users.edit', compact('user', 'roles', 'courses', 'enrolledUntil', 'priceForm') + ['payUrl' => PayLink::url($user)]);
     }
 
     /**
