@@ -111,7 +111,7 @@
                 <form method="POST" action="{{ $action($offer['key']) }}" class="pb-pay" data-pay-form>
                     @csrf
                     <div class="pb-pay__text">
-                        После оплаты — до <b>{{ $date($newDue) }}</b>
+                        {{ $offer['intervalDays'] === \App\Service\BillingService::HALF_MONTH ? 'Оплата за 2 недели' : 'Оплата за месяц' }} — до <b>{{ $date($newDue) }}</b>
                     </div>
                     <button type="submit" class="pb-btn pb-btn--{{ $tone === 'bad' ? 'bad' : 'main' }}">
                         Оплатить {{ Money::format($offer['amountCents']) }}

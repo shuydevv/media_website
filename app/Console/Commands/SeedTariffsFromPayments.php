@@ -31,6 +31,10 @@ class SeedTariffsFromPayments extends Command
         User::whereIn('id', $userIds)->where('is_demo', false)->orderBy('id')->chunk(200, function ($users) use ($tariffs, &$rows, &$count) {
             foreach ($users as $user) {
                 foreach ($tariffs->suggestions($user) as $s) {
+                    // «Раз в 2 недели»: за какой период была оплата, неизвестно — такие в списке «Без цены».
+                    if (CourseUser::where('user_id', $user->id)->whereIn('course_id', $s['course_ids'])->where('billing_interval_days', 14)->exists()) {
+                        continue;
+                    }
                     $titles = \App\Models\Course::whereIn('id', $s['course_ids'])->pluck('title')->implode(' + ');
                     $rows[] = [$user->id, trim($user->first_name.' '.$user->last_name) ?: $user->name, $titles, Money::format($s['amountCents']), $s['paidAt']->format('d.m.Y')];
                     if ($this->option('apply')) {

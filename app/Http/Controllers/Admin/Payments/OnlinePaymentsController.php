@@ -30,6 +30,7 @@ class OnlinePaymentsController extends Controller
         return view('admin.payments.online', [
             'payments' => $query->paginate(50)->withQueryString(),
             'filter' => $filter,
+            'wrongPeriod' => $pricing->wrongPeriod(),
             'unpriced' => $pricing->unpriced(),
             'enabled' => OnlinePayments::enabled(),
             'receiptsTodo' => OnlinePayment::where('status', OnlinePayment::STATUS_SUCCEEDED)->whereNull('receipt_done_at')->where('is_test', false)->count(),

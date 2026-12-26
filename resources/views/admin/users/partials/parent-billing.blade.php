@@ -74,7 +74,8 @@
                     @csrf
                     @method('PATCH')
                     <div class="flex items-center gap-1.5">
-                        <input type="number" name="amount_rub" min="1" step="1" value="{{ (int) round($tariff->amount_cents / 100) }}" class="ui-input w-28" aria-label="Сумма, ₽"> ₽ {{ StudentPricing::period($tariff->enrollments) }}
+                        <input type="number" name="amount_rub" min="1" step="any" value="{{ $tariff->amount_cents / 100 }}" class="ui-input w-28" aria-label="Сумма, ₽"> ₽
+                        @include('admin.users.partials.tariff-period', ['value' => $tariff->interval_days])
                     </div>
                     @foreach($billing['enrollments'] as $p)
                         <label class="inline-flex items-center gap-1.5 text-zinc-700">
@@ -97,7 +98,8 @@
                 <form method="POST" action="{{ route('admin.user.tariffs.store', $user) }}" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-2 text-sm">
                     @csrf
                     <div class="flex items-center gap-1.5">
-                        <input type="number" name="amount_rub" min="1" step="1" placeholder="Другая" class="ui-input w-28" aria-label="Сумма, ₽"> ₽ {{ StudentPricing::period($untariffed) }}
+                        <input type="number" name="amount_rub" min="1" step="1" placeholder="Другая" class="ui-input w-28" aria-label="Сумма, ₽"> ₽
+                        @include('admin.users.partials.tariff-period', ['value' => 30])
                     </div>
                     @foreach($untariffed as $p)
                         <label class="inline-flex items-center gap-1.5 text-zinc-700">
@@ -109,13 +111,14 @@
                 </form>
                 @endif
             @endif
-            <p class="text-xs text-zinc-500 mt-1">Цена закреплена на весь год: если изменится цена курса, у ученика останется эта. Несколько отмеченных курсов — пакет, одна оплата продлевает все.</p>
+            <p class="text-xs text-zinc-500 mt-1">Цена закреплена на весь год: если изменится цена курса, у ученика останется эта. Несколько отмеченных курсов — пакет, одна оплата продлевает все. «За 2 недели» — ровно полмесяца, например 5-го и 20-го числа; перевести может только преподаватель.</p>
         @endif
     </div>
 
     {{-- Все остальные без цены --}}
     <div class="mt-5 pt-4 border-t border-zinc-100">
         @include('admin.users.partials.unpriced', ['rows' => $othersUnpriced, 'open' => false])
+        @include('admin.users.partials.wrong-period', ['rows' => $billing['wrongPeriod']])
     </div>
 
     {{-- Онлайн-оплаты --}}

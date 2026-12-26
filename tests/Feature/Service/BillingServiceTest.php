@@ -284,7 +284,7 @@ class BillingServiceTest extends TestCase
     }
 
     /** @test */
-    public function two_week_period_stays_exactly_fourteen_days()
+    public function two_week_period_is_exactly_half_a_calendar_month()
     {
         $user = $this->makeUser();
         $course = $this->makeCourse();
@@ -294,7 +294,35 @@ class BillingServiceTest extends TestCase
             'paid_at' => Carbon::parse('2026-11-15 12:00:00'),
         ]);
 
-        $this->assertSame('2026-11-29', $this->pivot($user, $course)->next_payment_due_at->toDateString());
+        $this->assertSame('2026-11-30', $this->pivot($user, $course)->next_payment_due_at->toDateString());
+    }
+
+    /** @test */
+    public function half_months_alternate_two_days_and_give_24_payments_a_year()
+    {
+        $chain = function (string $from, int $times, ?int $anchor = null): array {
+            $date = Carbon::parse($from.' 23:59:59');
+            $anchor ??= $date->day;
+            $out = [];
+            for ($i = 0; $i < $times; $i++) {
+                [$date, $anchor] = BillingService::nextHalfMonth($date, $anchor);
+                $this->assertSame('23:59:59', $date->toTimeString());
+                $out[] = $date->toDateString();
+            }
+
+            return $out;
+        };
+
+        $this->assertSame(['2026-12-20', '2027-01-05', '2027-01-20', '2027-02-05'], $chain('2026-12-05', 4));
+        // Февраль короче: дата прижимается к концу месяца и потом возвращается.
+        $this->assertSame(['2027-01-30', '2027-02-15', '2027-02-28', '2027-03-15', '2027-03-30'], $chain('2027-01-15', 5));
+        $this->assertSame(['2027-02-16', '2027-02-28', '2027-03-16', '2027-03-31'], $chain('2027-01-31', 4));
+        // Дату сдвинули руками — новый график от неё.
+        $this->assertSame(['2026-12-27', '2027-01-12'], $chain('2026-12-12', 2, 5));
+        foreach (range(1, 31) as $day) {
+            $from = Carbon::parse('2026-12-'.$day);
+            $this->assertSame($from->copy()->addYear()->toDateString(), last($chain($from->toDateString(), 24)));
+        }
     }
 
     private static function catchUpThreshold(): int

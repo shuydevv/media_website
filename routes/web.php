@@ -546,8 +546,6 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/student/billing', [\App\Http\Controllers\Student\BillingSettingsController::class, 'show'])
         ->name('student.billing.show');
-    Route::post('/student/billing/{course}', [\App\Http\Controllers\Student\BillingSettingsController::class, 'update'])
-        ->name('student.billing.update');
     Route::post('/student/billing/{course}/promo', [\App\Http\Controllers\Student\BillingSettingsController::class, 'applyPromo'])
         ->middleware('throttle:10,1')
         ->name('student.billing.promo.apply');

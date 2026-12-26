@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\CourseUser;
 use App\Models\StudentTariff;
 use App\Models\User;
+use App\Service\BillingService;
 use App\Service\Payments\StudentPricing;
 use App\Service\Payments\Tariffs;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * Цена обучения ученика (StudentTariff): сумма + курсы, которые она
@@ -20,8 +22,8 @@ class TariffController extends Controller
 {
     public function store(Request $request, User $user, Tariffs $tariffs)
     {
-        [$courseIds, $cents] = $this->validated($request, $user);
-        $tariffs->save($user, $courseIds, $cents, null, auth()->id());
+        [$courseIds, $cents, $interval] = $this->validated($request, $user);
+        $tariffs->save($user, $courseIds, $cents, null, auth()->id(), $interval);
 
         return back()->with('success', 'Цена для ученика сохранена.');
     }
@@ -29,8 +31,8 @@ class TariffController extends Controller
     public function update(Request $request, User $user, StudentTariff $tariff, Tariffs $tariffs)
     {
         abort_unless($tariff->user_id === $user->id, 404);
-        [$courseIds, $cents] = $this->validated($request, $user);
-        $tariffs->save($user, $courseIds, $cents, $tariff, auth()->id());
+        [$courseIds, $cents, $interval] = $this->validated($request, $user);
+        $tariffs->save($user, $courseIds, $cents, $tariff, auth()->id(), $interval);
 
         return back()->with('success', 'Цена для ученика сохранена.');
     }
@@ -58,6 +60,8 @@ class TariffController extends Controller
     {
         $data = $request->validate([
             'amount_rub' => ['required', 'numeric', 'min:1', 'max:1000000'],
+            // За месяц или за полмесяца: вместе с ценой меняется и период оплаты курсов.
+            'interval_days' => ['nullable', Rule::in(BillingService::ALLOWED_INTERVALS)],
             'course_ids' => ['required', 'array', 'min:1', 'max:5'],
             'course_ids.*' => ['integer'],
         ], [
@@ -73,6 +77,6 @@ class TariffController extends Controller
             ->all();
         abort_if($courseIds === [], 422, 'Ученик не записан на эти курсы.');
 
-        return [$courseIds, (int) round($data['amount_rub'] * 100)];
+        return [$courseIds, (int) round($data['amount_rub'] * 100), isset($data['interval_days']) ? (int) $data['interval_days'] : null];
     }
 }

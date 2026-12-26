@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Student\BillingIntervalRequest;
 use App\Http\Requests\Student\BillingPromoRequest;
 use App\Models\Course;
 use App\Models\Payment;
@@ -37,14 +36,6 @@ class BillingSettingsController extends Controller
             ->get();
 
         return view('student.billing.show', compact('enrollments', 'payments'));
-    }
-
-    public function update(BillingIntervalRequest $request, Course $course, BillingService $billing)
-    {
-        $billing->setBillingInterval(auth()->user(), $course, (int) $request->validated('interval_days'));
-
-        return redirect()->route('student.billing.show')
-            ->with('success', 'Периодичность оплаты обновлена. Изменение вступит в силу со следующего платежа.');
     }
 
     public function applyPromo(BillingPromoRequest $request, Course $course, BillingService $billing)

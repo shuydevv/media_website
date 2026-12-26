@@ -7,6 +7,7 @@ use App\Models\CourseUser;
 use App\Models\Payment;
 use App\Models\StudentTariff;
 use App\Models\User;
+use App\Service\BillingService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -29,20 +30,28 @@ class StudentPricing
     }
 
     /**
-     * Обычная цена за месяц: один курс — его цена, два — пакет из
+     * Обычная цена (за месяц, для полумесяца — половина): один курс — его цена, два — пакет из
      * config/legal.php. Для трёх и больше обычной цены нет.
      *
      * @param  Collection<int, Course>  $courses
      */
-    public function standardPrice(Collection $courses): ?int
+    public function standardPrice(Collection $courses, int $intervalDays = BillingService::MONTH): ?int
     {
         $prices = $courses->map(fn (Course $c) => (int) $c->price_cents)->filter(fn (int $cents) => $cents > 0);
 
-        return match ($prices->count()) {
+        $month = match ($prices->count()) {
             1 => $prices->first(),
             2 => min($prices->sum(), $this->packagePrice() ?? PHP_INT_MAX),
             default => null,
         };
+
+        return $month === null ? null : self::forPeriod($month, $intervalDays);
+    }
+
+    /** Месячная сумма за нужный период: полмесяца — ровно половина. */
+    private static function forPeriod(int $monthCents, int $intervalDays): int
+    {
+        return $intervalDays === BillingService::HALF_MONTH ? intdiv($monthCents, 2) : $monthCents;
     }
 
     public function packagePrice(): ?int
@@ -113,8 +122,8 @@ class StudentPricing
                 continue;
             }
 
-            $wasStandard = $tariff->amount_cents === $this->standardPrice($left->concat($gone)->pluck('course')->filter());
-            $amount = $this->standardPrice($left->pluck('course'));
+            $wasStandard = $tariff->amount_cents === $this->standardPrice($left->concat($gone)->pluck('course')->filter(), $tariff->interval_days);
+            $amount = $this->standardPrice($left->pluck('course'), $tariff->interval_days);
             if ($left->isNotEmpty() && $wasStandard && $amount !== null) {
                 $this->tariffs->save($user, $left->pluck('course_id')->all(), $amount, $tariff);
             } else {
@@ -124,7 +133,7 @@ class StudentPricing
     }
 
     /**
-     * Записана оплата за месяц: если у курсов ещё нет цены, закрепляем
+     * Записана оплата: если у курсов ещё нет цены, закрепляем
      * заплаченную сумму. Уже закреплённую цену оплата не меняет.
      *
      * @param  int[]  $courseIds  все курсы, которые продлила эта оплата
@@ -138,7 +147,12 @@ class StudentPricing
         $live = $this->livePivots($user);
         $paid = $live->whereIn('course_id', $courseIds);
         $tariffIds = $paid->pluck('tariff_id')->filter()->unique();
-        if (! $paid->contains(fn (CourseUser $p) => $this->needsPrice($p)) || ! $this->isMonthly($paid)) {
+        if (! $paid->contains(fn (CourseUser $p) => $this->needsPrice($p)) || $paid->contains(fn (CourseUser $p) => (bool) $p->promo_code_id)) {
+            return;
+        }
+        // Период — тот, на который записали оплату; у всех курсов он один.
+        $intervals = $paid->map(fn (CourseUser $p) => $p->billing_interval_days ?? BillingService::MONTH)->unique();
+        if ($intervals->count() > 1) {
             return;
         }
         // Оплата закрыла лишь часть уже заведённого пакета — не разбираем его.
@@ -146,7 +160,7 @@ class StudentPricing
             return;
         }
 
-        $this->tariffs->save($user, $paid->pluck('course_id')->all(), $amountCents);
+        $this->tariffs->save($user, $paid->pluck('course_id')->all(), $amountCents, null, null, $intervals->first());
     }
 
     /** Отменён ошибочный платёж: снимаем цену, закреплённую им же. */
@@ -171,7 +185,7 @@ class StudentPricing
      * списке — только «Активный ученик» по CRM (User::crmStatus()): ушедшие
      * и просрочившие оплату не нужны. Для одного ученика статус не важен.
      *
-     * @return Collection<int, array{key: string, user: User, courseIds: int[], titles: string, amountCents: ?int, fromPayment: bool, hint: string, period: string}>
+     * @return Collection<int, array{key: string, user: User, courseIds: int[], titles: string, amountCents: ?int, interval: int, hint: string, period: string}>
      */
     public function unpriced(?User $only = null): Collection
     {
@@ -201,23 +215,30 @@ class StudentPricing
      */
     public function saveMany(array $rubByKey, ?int $setBy = null): int
     {
-        $rows = $this->unpriced()->filter(fn (array $r) => filled($rubByKey[$r['key']] ?? null));
+        $rows = $this->unpriced()->concat($this->wrongPeriod())->filter(fn (array $r) => filled($rubByKey[$r['key']] ?? null));
         DB::transaction(fn () => $rows->each(fn (array $r) => $this->tariffs->save(
-            $r['user'], $r['courseIds'], (int) round($rubByKey[$r['key']] * 100), null, $setBy,
+            $r['user'], $r['courseIds'], (int) round($rubByKey[$r['key']] * 100), null, $setBy, $r['interval'],
         )));
 
         return $rows->count();
     }
 
+    public static function periodLabel(?int $intervalDays): string
+    {
+        return $intervalDays === BillingService::HALF_MONTH ? 'за 2 недели' : 'за месяц';
+    }
+
     public static function period(iterable $pivots): string
     {
-        return collect($pivots)->contains(fn ($p) => (int) $p->billing_interval_days === 14) ? 'за 2 недели' : 'за месяц';
+        return collect($pivots)->contains(fn ($p) => (int) $p->billing_interval_days === BillingService::HALF_MONTH)
+            ? self::periodLabel(BillingService::HALF_MONTH) : self::periodLabel(BillingService::MONTH);
     }
 
     /** Все ли курсы ученика оплачиваются помесячно и без промокода на скидку. */
     public function isMonthly(Collection $pivots): bool
     {
-        return $pivots->every(fn (CourseUser $p) => in_array($p->billing_interval_days, [null, 30], false) && ! $p->promo_code_id);
+        return $pivots->every(fn (CourseUser $p) => $p->billing_interval_days !== BillingService::HALF_MONTH
+            && $p->tariff?->interval_days !== BillingService::HALF_MONTH && ! $p->promo_code_id);
     }
 
     /** @return Collection<int, CourseUser> */
@@ -227,18 +248,57 @@ class StudentPricing
             ->whereIn('status', self::LIVE)->whereHas('course')->get();
     }
 
+    /**
+     * У ученика стоит один период оплаты, а цена назначена за другой (раньше
+     * период ученик переключал сам). Онлайн платит за период цены, лишнего не
+     * возьмём, но разобраться должен админ. Строки — как в unpriced().
+     */
+    public function wrongPeriod(): Collection
+    {
+        $wrong = fn (CourseUser $p) => $p->status === 'active' && $p->tariff && $p->billing_interval_days !== null
+            && $p->billing_interval_days !== $p->tariff->interval_days;
+
+        return CourseUser::with(['course', 'tariff', 'user.courses'])
+            ->whereIn('status', self::LIVE)->whereNotNull('tariff_id')->whereHas('course')
+            ->whereIn('user_id', User::visibleInCrm()->where('role', User::ROLE_READER)->select('id'))
+            ->get()
+            ->groupBy('tariff_id')
+            ->filter(fn (Collection $g) => $g->contains($wrong) && $g->first()->user->crmStatus()['key'] === 'active')
+            ->map(function (Collection $g) {
+                $tariff = $g->first()->tariff;
+                $toHalf = $tariff->interval_days === BillingService::MONTH;
+                $interval = $toHalf ? BillingService::HALF_MONTH : BillingService::MONTH;
+
+                return [
+                    'key' => $g->first()->user_id.'-'.$g->pluck('course_id')->sort()->implode('_'),
+                    'user' => $g->first()->user,
+                    'courseIds' => $g->pluck('course_id')->values()->all(),
+                    'titles' => $g->pluck('course.title')->implode(' + '),
+                    'amountCents' => $toHalf ? self::forPeriod($tariff->amount_cents, $interval) : $tariff->amount_cents * 2,
+                    'interval' => $interval,
+                    'hint' => 'сейчас цена '.self::rub($tariff->amount_cents).' '.self::periodLabel($tariff->interval_days),
+                    'period' => self::periodLabel($interval),
+                ];
+            })
+            ->values();
+    }
+
     private function proposals(User $user, Collection $pivots, Collection $payments): Collection
     {
-        $row = function (Collection $group, ?int $amount, bool $fromPayment, string $hint) use ($user) {
+        $intervalOf = fn (Collection $group) => $group->contains(fn ($p) => $p->billing_interval_days === BillingService::HALF_MONTH)
+            ? BillingService::HALF_MONTH : BillingService::MONTH;
+        $row = function (Collection $group, ?int $amount, string $hint) use ($user, $intervalOf) {
+            $interval = $intervalOf($group);
+
             return [
                 'key' => $user->id.'-'.$group->pluck('course_id')->sort()->implode('_'),
                 'user' => $user,
                 'courseIds' => $group->pluck('course_id')->values()->all(),
                 'titles' => $group->pluck('course.title')->implode(' + '),
                 'amountCents' => $amount,
-                'fromPayment' => $fromPayment,
+                'interval' => $interval,
                 'hint' => $hint,
-                'period' => self::period($group),
+                'period' => self::periodLabel($interval),
             ];
         };
 
@@ -250,7 +310,15 @@ class StudentPricing
             if (! $group->contains(fn ($p) => $this->needsPrice($p)) || $group->contains(fn ($p) => $p->promo_code_id)) {
                 continue;
             }
-            $rows->push($row($group, $s['amountCents'], true, 'последняя оплата '.$s['paidAt']->format('d.m.Y')));
+            // Стоит «раз в 2 недели», а заплачено похоже на месяц — берём половину.
+            $amount = $s['amountCents'];
+            $hint = 'последняя оплата '.$s['paidAt']->format('d.m.Y');
+            $month = $this->standardPrice($group->pluck('course'));
+            if ($intervalOf($group) === BillingService::HALF_MONTH && $month && $amount > $month * 0.7) {
+                $hint .= ', '.self::rub($amount).' — похоже, за месяц, здесь половина';
+                $amount = self::forPeriod($amount, BillingService::HALF_MONTH);
+            }
+            $rows->push($row($group, $amount, $hint));
             $covered = [...$covered, ...$s['course_ids']];
         }
 
@@ -266,17 +334,17 @@ class StudentPricing
             $all = $priced->concat($rest);
             $standard = $was === $this->standardPrice($priced->pluck('course')) && $this->isMonthly($all);
 
-            return $rows->push($row($all, $standard ? $this->standardPrice($all->pluck('course')) : null, false,
+            return $rows->push($row($all, $standard ? $this->standardPrice($all->pluck('course')) : null,
                 'добавлен курс, раньше платил '.self::rub($was)));
         }
 
-        if ($rows->isNotEmpty() || $priced->isNotEmpty() || ! $this->isMonthly($rest)) {
-            return $rows->push($row($rest, null, false, 'впишите цену'));
+        if ($rows->isNotEmpty() || $priced->isNotEmpty() ) {
+            return $rows->push($row($rest, null, 'впишите цену'));
         }
 
         return $payments->contains(fn ($p) => $p->amount_cents > 0)
-            ? $rows->push($row($rest, null, false, 'платил за другой набор курсов — впишите цену'))
-            : $rows->push($row($rest, $this->standardPrice($rest->pluck('course')), false, 'оплат не было — обычная цена'));
+            ? $rows->push($row($rest, null, 'платил за другой набор курсов — впишите цену'))
+            : $rows->push($row($rest, $this->standardPrice($rest->pluck('course'), $intervalOf($rest)), 'оплат не было — обычная цена'));
     }
 
     /** Нужна ли курсу цена: не нужна бессрочному, бесплатному и промодоступу. */

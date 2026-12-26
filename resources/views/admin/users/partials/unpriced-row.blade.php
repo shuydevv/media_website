@@ -9,7 +9,8 @@
     </div>
     <div class="flex items-center gap-1.5 text-zinc-600">
         <input type="number" name="amount_rub" min="1" step="any" required value="{{ $row['amountCents'] ? $row['amountCents'] / 100 : '' }}"
-               class="ui-input ui-input-sm w-24" aria-label="Цена, ₽"> ₽ {{ $row['period'] }}
+               class="ui-input ui-input-sm w-24" aria-label="Цена, ₽"> ₽
+        @include('admin.users.partials.tariff-period', ['value' => $row['interval'], 'class' => 'ui-input-sm'])
     </div>
     <x-ui.button type="submit" variant="secondary" size="xs">Закрепить</x-ui.button>
 </form>

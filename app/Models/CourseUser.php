@@ -19,6 +19,8 @@ class CourseUser extends Model
         'overdue_notified_at' => 'datetime',
         'promise_expiring_notified_at' => 'datetime',
         'autopay_enabled' => 'boolean',
+        'billing_interval_days' => 'integer',
+        'billing_anchor_day' => 'integer',
         'admin_reminded_at' => 'datetime',
     ];
 

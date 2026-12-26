@@ -27,8 +27,11 @@
     <x-ui.alert tone="orange" class="mb-4">Онлайн-оплата выключена (YOOKASSA_ENABLED=false): кнопки «Оплатить» никто не видит.</x-ui.alert>
 @endunless
 
-@if($unpriced->isNotEmpty())
-    <x-ui.card class="mb-4">@include('admin.users.partials.unpriced', ['rows' => $unpriced, 'open' => false])</x-ui.card>
+@if($unpriced->isNotEmpty() || $wrongPeriod->isNotEmpty())
+    <x-ui.card class="mb-4">
+        @includeWhen($unpriced->isNotEmpty(), 'admin.users.partials.unpriced', ['rows' => $unpriced, 'open' => false])
+        @include('admin.users.partials.wrong-period', ['rows' => $wrongPeriod])
+    </x-ui.card>
 @endif
 
 <div class="flex flex-wrap gap-2 mb-4">

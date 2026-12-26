@@ -4,10 +4,12 @@ namespace Tests\Feature\Payments;
 
 use App\Models\Course;
 use App\Models\CourseUser;
+use App\Models\OnlinePayment;
 use App\Models\StudentTariff;
 use App\Models\User;
 use App\Service\BillingService;
 use App\Service\EnrollmentService;
+use App\Service\Payments\OnlinePayments;
 use App\Service\Payments\StudentPricing;
 use App\Service\Payments\Tariffs;
 use Illuminate\Support\Facades\Notification;
@@ -208,5 +210,88 @@ class StudentPricingTest extends TestCase
         $this->assertSame(['Активная'], app(StudentPricing::class)->unpriced()->pluck('user.first_name')->all());
         // На своей странице цена просроченного всё равно видна и задаётся.
         $this->get(route('admin.user.show', $pastDue))->assertOk()->assertSee('value="4400"', false);
+    }
+
+    private function billing(User $user, int $interval, string $due = '2027-01-05 23:59:59', int $anchor = 5): void
+    {
+        CourseUser::where('user_id', $user->id)->update(['billing_interval_days' => $interval, 'expires_at' => null,
+            'next_payment_due_at' => $due, 'billing_anchor_day' => $anchor]);
+    }
+
+    private function dues(User $user): array
+    {
+        return CourseUser::where('user_id', $user->id)->orderBy('id')->get()
+            ->map(fn ($p) => $p->billing_interval_days.' '.$p->next_payment_due_at?->toDateString())->all();
+    }
+
+    /** @test */
+    public function admin_switches_a_package_to_half_months_and_online_payment_extends_half_a_month()
+    {
+        $this->travelTo('2026-12-26 12:00:00');
+        $user = $this->student([$this->social, $this->history]);
+        $this->billing($user, 30);
+        $ids = [$this->social->id, $this->history->id];
+        $this->post(route('admin.user.tariffs.store', $user), ['amount_rub' => 3400, 'course_ids' => $ids, 'interval_days' => 14])->assertSessionHasNoErrors();
+        $this->assertSame(['14 2027-01-05', '14 2027-01-05'], $this->dues($user));
+
+        $offer = app(OnlinePayments::class)->offers($user)->sole();
+        $this->assertSame(340000, $offer['amountCents']);
+        $this->assertSame('2027-01-20', $offer['rows']->first()['newDueAt']->toDateString());
+        $payment = OnlinePayment::create(['uuid' => (string) \Str::uuid(), 'user_id' => $user->id, 'tariff_id' => $offer['tariff_id'], 'course_ids' => $ids,
+            'amount_cents' => 340000, 'interval_days' => 14, 'payer' => 'student', 'idempotence_key' => 'k', 'status' => 'pending']);
+        app(OnlinePayments::class)->apply($payment, now());
+        $this->assertSame(['14 2027-01-20', '14 2027-01-20'], $this->dues($user));
+
+        // Обратно на месяц — от той же оплаченной даты.
+        $this->patch(route('admin.user.tariffs.update', [$user, StudentTariff::sole()]), ['amount_rub' => 6800, 'course_ids' => $ids, 'interval_days' => 30]);
+        $this->assertSame(['30 2027-01-20', '30 2027-01-20'], $this->dues($user));
+        $this->assertSame('2027-02-20', app(OnlinePayments::class)->offers($user)->sole()['rows']->first()['newDueAt']->toDateString());
+    }
+
+    /** @test */
+    public function monthly_price_never_buys_half_a_month_and_the_mismatch_is_listed()
+    {
+        $this->travelTo('2026-12-26 12:00:00');
+        $user = $this->student([$this->social], 'Двухнедельный');
+        app(Tariffs::class)->save($user, [$this->social->id], 480000);
+        $this->billing($user, 14);
+        $noPrice = $this->student([$this->social], 'Бесценный');
+        $this->billing($noPrice, 14);
+
+        foreach ([$user, $noPrice] as $u) {
+            $offer = app(OnlinePayments::class)->offers($u)->sole();
+            $this->assertSame(480000, $offer['amountCents']);
+            $this->assertSame('2027-02-05', $offer['rows']->first()['newDueAt']->toDateString());
+        }
+
+        $this->get(route('admin.user.show', $noPrice))->assertOk()->assertSee('Проверьте цену')->assertSee('Двухнедельный')->assertSee('value="2400"', false);
+        $key = $user->id.'-'.$this->social->id;
+        $this->post(route('admin.user.prices.store'), ['prices' => [$key => '2400']])->assertSessionHas('success', 'Сохранено цен: 1.');
+        $this->assertCount(0, app(StudentPricing::class)->wrongPeriod());
+        $this->assertSame(14, StudentTariff::where('user_id', $user->id)->sole()->interval_days);
+    }
+
+    /** @test */
+    public function crm_payment_for_half_a_month_pins_the_half_price()
+    {
+        $user = $this->student([$this->social]);
+        $this->postJson(route('admin.crm.payments.store', [$user, $this->social]), [
+            'amount_rub' => 2400, 'paid_at' => now()->toDateString(), 'billing_interval_days' => 14,
+        ])->assertOk();
+        $t = StudentTariff::where('user_id', $user->id)->sole();
+        $this->assertSame([240000, 14], [$t->amount_cents, $t->interval_days]);
+    }
+
+    /** @test */
+    public function student_sees_the_period_but_cannot_change_it()
+    {
+        $user = $this->student([$this->social]);
+        $this->billing($user, 14, now()->addDays(9)->toDateTimeString());
+        app(Tariffs::class)->save($user, [$this->social->id], 240000, null, null, 14);
+        config(['yookassa.enabled' => true]);
+        $this->actingAs($user)->get(route('student.billing.show'))->assertOk()->assertSee('за 2 недели')->assertDontSee('interval_days');
+        $this->get(route('student.pay.show'))->assertOk()->assertSee('Оплата за 2 недели');
+        $this->post('/student/billing/'.$this->social->id, ['interval_days' => 30])->assertStatus(404);
+        $this->assertSame(14, CourseUser::where('user_id', $user->id)->sole()->billing_interval_days);
     }
 }

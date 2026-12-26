@@ -31,6 +31,7 @@ class OnlinePayment extends Model
         'course_ids' => 'array',
         'payment_ids' => 'array',
         'amount_cents' => 'integer',
+        'interval_days' => 'integer',
         'is_test' => 'boolean',
         'paid_at' => 'datetime',
         'applied_at' => 'datetime',

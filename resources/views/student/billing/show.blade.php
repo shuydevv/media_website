@@ -43,13 +43,15 @@
                     @if (!$row['billingEnabled'])
                         <p class="text-sm text-zinc-500">Разовый доступ — не на регулярной оплате.</p>
                     @else
-                        <p class="text-sm text-zinc-500 mb-1">
+                        {{-- Период меняет только преподаватель (страница ученика в админке). --}}
+                        @php $period = \App\Service\Payments\StudentPricing::periodLabel($row['tariff']?->interval_days); @endphp
+                        <p class="text-sm text-zinc-500 mb-3">
                             Следующий платёж:
                             {{ $row['nextDueAt'] ? $row['nextDueAt']->format('d.m.Y') : '—' }}
                             @if ($row['tariff'] && $row['tariff']->enrollments->count() > 1)
-                                — {{ Money::format($row['tariff']->amount_cents) }} за пакет: {{ $row['tariff']->enrollments->pluck('course.title')->filter()->implode(' + ') }}
+                                — {{ Money::format($row['tariff']->amount_cents) }} {{ $period }}, пакет: {{ $row['tariff']->enrollments->pluck('course.title')->filter()->implode(' + ') }}
                             @else
-                                — {{ Money::format($row['tariff']?->amount_cents ?? $row['priceCents']) }}
+                                — {{ Money::format($row['tariff']?->amount_cents ?? $row['priceCents']) }} {{ $period }}
                             @endif
                         </p>
 
@@ -58,22 +60,6 @@
                                 Промокод <span class="font-mono px-1.5 py-0.5 bg-emerald-50 rounded">{{ $row['promoCode']->code }}</span> подключён и учитывается в каждом платеже.
                             </p>
                         @endif
-
-                        <form method="POST" action="{{ route('student.billing.update', $course) }}" class="flex flex-wrap items-center gap-3">
-                            @csrf
-                            <label class="inline-flex items-center gap-2 text-sm text-zinc-700">
-                                <input type="radio" name="interval_days" value="30" {{ $row['intervalDays'] == 30 ? 'checked' : '' }}>
-                                Раз в месяц
-                            </label>
-                            <label class="inline-flex items-center gap-2 text-sm text-zinc-700">
-                                <input type="radio" name="interval_days" value="14" {{ $row['intervalDays'] == 14 ? 'checked' : '' }}>
-                                Раз в 2 недели
-                            </label>
-                            <x-ui.button type="submit" size="sm">
-                                Сохранить
-                            </x-ui.button>
-                        </form>
-                        <p class="text-xs text-zinc-400 mt-2 mb-4">Изменение вступит в силу со следующего платежа.</p>
 
                         @unless ($row['promoCode'])
                             <form method="POST" action="{{ route('student.billing.promo.apply', $course) }}" class="flex flex-wrap items-end gap-2">

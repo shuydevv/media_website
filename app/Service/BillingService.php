@@ -15,7 +15,16 @@ use Illuminate\Support\Facades\DB;
 class BillingService
 {
     public const PROMISE_DAYS = 5;
-    public const ALLOWED_INTERVALS = [14, 30];
+    public const MONTH = 30;
+
+    /**
+     * «Раз в 2 недели» — ровно половина календарного месяца (решение
+     * 26.12.2026: честно, 24 оплаты в год, а не 26). 14 — только обозначение
+     * в billing_interval_days, дни по нему не считаются.
+     */
+    public const HALF_MONTH = 14;
+
+    public const ALLOWED_INTERVALS = [self::HALF_MONTH, self::MONTH];
 
     /**
      * Порог "слишком большого разрыва" для recordPayment() — один и тот же
@@ -164,21 +173,6 @@ class BillingService
     }
 
     /**
-     * Меняет периодичность оплаты. Не трогает next_payment_due_at —
-     * смена интервала вступает в силу только со следующего платежа.
-     */
-    public function setBillingInterval(User $user, Course $course, int $days): void
-    {
-        if (!in_array($days, self::ALLOWED_INTERVALS, true)) {
-            throw new \InvalidArgumentException('Unsupported billing interval');
-        }
-
-        $pivot = $this->pivotOrFail($user, $course);
-        $pivot->billing_interval_days = $days;
-        $pivot->save();
-    }
-
-    /**
      * Единая точка записи успешного платежа — используется и ручной
      * фиксацией администратором, и (в будущем) обработчиком вебхука шлюза.
      *
@@ -301,7 +295,8 @@ class BillingService
      * графика: сохранённое у записи → число первой оплаты с суммой (старые
      * записи) → день оплаты. При возврате после перерыва больше
      * MAX_CATCH_UP_DAYS график начинается заново от дня оплаты.
-     * «2 недели» — ровно 14 дней, число графика не меняется.
+     * Полмесяца (HALF_MONTH) — чередование двух чисел через 15 дней: 5-е и
+     * 20-е (nextHalfMonth()), две такие оплаты всегда дают ровно месяц.
      */
     public function scheduleAfterPayment(CourseUser $pivot, \DateTimeInterface $paidAt, int $intervalDays): array
     {
@@ -314,8 +309,10 @@ class BillingService
             $baseline = $paidAt;
         }
 
-        if ($intervalDays !== 30) {
-            return [$baseline->copy()->addDays($intervalDays), $pivot->billing_anchor_day];
+        if ($intervalDays === self::HALF_MONTH) {
+            $anchorDay = $restart ? $paidAt->day : ($pivot->billing_anchor_day ?? $this->firstPaymentDay($pivot));
+
+            return self::nextHalfMonth($baseline, $anchorDay);
         }
 
         $anchorDay = $restart
@@ -323,6 +320,70 @@ class BillingService
             : ($pivot->billing_anchor_day ?? $this->firstPaymentDay($pivot) ?? $baseline->day);
 
         return [self::snapToAnchorDay($baseline->copy()->addMonthNoOverflow(), $anchorDay), $anchorDay];
+    }
+
+    /**
+     * Следующая дата графика «раз в полмесяца» и число графика. Дата не на
+     * графике (сдвинули вручную) начинает новый график от себя — период
+     * всегда ровно полмесяца. Тот же расчёт — в окне «Оплатил»
+     * (layout.blade.php, nextHalfMonth()), при правке меняй оба места.
+     *
+     * @return array{0: Carbon, 1: int}
+     */
+    public static function nextHalfMonth(Carbon $from, ?int $anchorDay): array
+    {
+        $last = $from->daysInMonth;
+        $onDay = fn (int $day) => $from->day === min($day, $last);
+        if ($anchorDay === null || ! ($onDay(self::halfMonthDays($anchorDay)[0]) || $onDay(self::halfMonthDays($anchorDay)[1]))) {
+            $anchorDay = $from->day;
+        }
+
+        [$first, $second] = self::halfMonthDays($anchorDay);
+        if ($from->day === $first) {
+            return [$from->copy()->day(min($second, $last)), $anchorDay];
+        }
+
+        return [$from->copy()->startOfMonth()->addMonth()->setTimeFrom($from)->day($first), $anchorDay];
+    }
+
+    /** Два числа месяца, по которым идёт оплата: 5 → [5, 20], 20 → [5, 20]. */
+    private static function halfMonthDays(int $anchorDay): array
+    {
+        return $anchorDay <= 15 ? [$anchorDay, $anchorDay + 15] : [$anchorDay - 15, $anchorDay];
+    }
+
+    /**
+     * Перевести запись на оплату раз в месяц или раз в полмесяца (решает
+     * только админ — вместе с ценой, Payments\Tariffs::save()). Оплаченная
+     * дата не меняется, новый период — со следующей оплаты.
+     */
+    public function setPeriod(CourseUser $pivot, int $days): void
+    {
+        if (! in_array($days, self::ALLOWED_INTERVALS, true)) {
+            throw new \InvalidArgumentException('Unsupported billing interval');
+        }
+        $current = $pivot->billing_interval_days;
+        if ($current === $days) {
+            return;
+        }
+
+        if ($current === null) {
+            // Доступ по дате: помесячный остаётся как есть, бессрочный не трогаем.
+            if ($days === self::MONTH || $pivot->expires_at === null) {
+                return;
+            }
+            $pivot->next_payment_due_at = $pivot->expires_at;
+            $pivot->billing_anchor_day = $pivot->expires_at->day;
+            $pivot->expires_at = null;
+        } elseif ($days === self::MONTH && $pivot->next_payment_due_at) {
+            // Месяц идёт от той половины, на которой остановились; для конца
+            // февраля берём настоящее число графика (30-е), а не 28-е.
+            $due = $pivot->next_payment_due_at;
+            $pivot->billing_anchor_day = collect($pivot->billing_anchor_day ? self::halfMonthDays($pivot->billing_anchor_day) : [])
+                ->first(fn (int $day) => min($day, $due->daysInMonth) === $due->day) ?? $due->day;
+        }
+        $pivot->billing_interval_days = $days;
+        $pivot->save();
     }
 
     /** Насколько далеко (в днях) дата может «притянуться» к числу первой оплаты. */

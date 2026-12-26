@@ -739,6 +739,18 @@
             return Math.abs(Math.round((c - d) / 86400000)) <= ANCHOR_SNAP_DAYS ? c : d;
         }
 
+        // Как BillingService::nextHalfMonth(): полмесяца — чередование двух чисел.
+        function nextHalfMonth(d, anchorDay) {
+            const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+            const pair = function (a) { return a <= 15 ? [a, a + 15] : [a - 15, a]; };
+            const on = function (day) { return d.getDate() === Math.min(day, last); };
+            if (!anchorDay || !pair(anchorDay).some(on)) anchorDay = d.getDate();
+            const days = pair(anchorDay);
+            return d.getDate() === days[0]
+                ? new Date(d.getFullYear(), d.getMonth(), Math.min(days[1], last))
+                : new Date(d.getFullYear(), d.getMonth() + 1, days[0]);
+        }
+
         // Повторяет BillingService::nextDueAfterPayment() — только для
         // предпросмотра, итоговую дату считает сервер.
         function updatePaidPreview() {
@@ -749,7 +761,7 @@
             let anchorDay = paidCtx.anchorDay;
             if (!base || addDays(base, MAX_CATCH_UP_DAYS) < paid) { base = paid; anchorDay = paid.getDate(); }
             const days = parseInt(paidInterval.value, 10);
-            const due = days === 30 ? snapToAnchorDay(addMonthNoOverflow(base), anchorDay) : addDays(base, days);
+            const due = days === 30 ? snapToAnchorDay(addMonthNoOverflow(base), anchorDay) : nextHalfMonth(base, anchorDay);
             paidPreview.textContent = String(due.getDate()).padStart(2, '0') + ' ' + MONTHS[due.getMonth()] + ' ' + due.getFullYear();
         }
 

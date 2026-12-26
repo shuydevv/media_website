@@ -11,10 +11,11 @@ use Illuminate\Database\Eloquent\Model;
  */
 class StudentTariff extends Model
 {
-    protected $fillable = ['user_id', 'amount_cents', 'set_by'];
+    protected $fillable = ['user_id', 'amount_cents', 'interval_days', 'set_by'];
 
     protected $casts = [
         'amount_cents' => 'integer',
+        'interval_days' => 'integer',
     ];
 
     public function user()

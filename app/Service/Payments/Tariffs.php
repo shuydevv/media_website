@@ -6,6 +6,7 @@ use App\Models\CourseUser;
 use App\Models\Payment;
 use App\Models\StudentTariff;
 use App\Models\User;
+use App\Service\BillingService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -17,19 +18,26 @@ use Illuminate\Support\Facades\DB;
  */
 class Tariffs
 {
+    public function __construct(private BillingService $billing)
+    {
+    }
+
     /**
      * Создаёт тариф или меняет существующий: сумма + набор курсов. Курс,
      * который был в другом тарифе ученика, переходит в этот; опустевший
      * тариф удаляется.
      *
      * @param  int[]  $courseIds
+     * @param  ?int  $intervalDays  за какой период сумма (BillingService::MONTH | HALF_MONTH):
+     *                              задан — все курсы переводятся на него; null — период не меняется
      */
-    public function save(User $user, array $courseIds, int $amountCents, ?StudentTariff $tariff = null, ?int $setBy = null): StudentTariff
+    public function save(User $user, array $courseIds, int $amountCents, ?StudentTariff $tariff = null, ?int $setBy = null, ?int $intervalDays = null): StudentTariff
     {
-        return DB::transaction(function () use ($user, $courseIds, $amountCents, $tariff, $setBy) {
+        return DB::transaction(function () use ($user, $courseIds, $amountCents, $tariff, $setBy, $intervalDays) {
             $tariff ??= new StudentTariff(['user_id' => $user->id]);
             $tariff->amount_cents = $amountCents;
             $tariff->set_by = $setBy;
+            $tariff->interval_days = $intervalDays ?? $tariff->interval_days ?? BillingService::MONTH;
             $tariff->save();
 
             CourseUser::where('user_id', $user->id)->where('tariff_id', $tariff->id)
@@ -37,6 +45,11 @@ class Tariffs
                 ->update(['tariff_id' => null]);
             CourseUser::where('user_id', $user->id)->whereIn('course_id', $courseIds)
                 ->update(['tariff_id' => $tariff->id]);
+
+            if ($intervalDays !== null) {
+                CourseUser::where('tariff_id', $tariff->id)->get()
+                    ->each(fn (CourseUser $p) => $this->billing->setPeriod($p, $intervalDays));
+            }
 
             $this->dropEmpty($user);
 

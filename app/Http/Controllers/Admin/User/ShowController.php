@@ -36,6 +36,7 @@ class ShowController extends Controller
                 'tariffs' => StudentTariff::where('user_id', $user->id)->with('enrollments.course:id,title')->get()
                     ->filter(fn ($t) => $t->enrollments->isNotEmpty())->values(),
                 'ownUnpriced' => $pricing->unpriced($user),
+                'wrongPeriod' => $pricing->wrongPeriod(),
                 'othersUnpriced' => $pricing->unpriced()->reject(fn ($r) => $r['user']->is($user)),
                 'onlinePayments' => OnlinePayment::where('user_id', $user->id)->latest('id')->limit(5)->get(),
             ];

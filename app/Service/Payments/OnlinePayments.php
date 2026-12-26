@@ -62,7 +62,7 @@ class OnlinePayments
     /**
      * Что ученику (или его родителю) можно оплатить сейчас.
      *
-     * @return Collection<int, array{key: string, tariff_id: ?int, amountCents: int, isPackage: bool,
+     * @return Collection<int, array{key: string, tariff_id: ?int, amountCents: int, intervalDays: int, isPackage: bool,
      *     rows: Collection<int, array{course: Course, pivot: CourseUser, dueAt: ?Carbon, newDueAt: Carbon, pastDue: bool}>}>
      */
     public function offers(User $user): Collection
@@ -81,7 +81,7 @@ class OnlinePayments
             if (! $tariff || $tariff->amount_cents < 100) {
                 continue;
             }
-            $offers->push($this->offer('t'.$tariffId, (int) $tariffId, $tariff->amount_cents, $group));
+            $offers->push($this->offer('t'.$tariffId, (int) $tariffId, $tariff->amount_cents, $group, $tariff->interval_days));
         }
 
         foreach ($pivots->whereNull('tariff_id') as $pivot) {
@@ -97,7 +97,7 @@ class OnlinePayments
             if ($amount < 100) {
                 continue;
             }
-            $offers->push($this->offer('c'.$pivot->course_id, null, $amount, collect([$pivot])));
+            $offers->push($this->offer('c'.$pivot->course_id, null, $amount, collect([$pivot]), BillingService::MONTH));
         }
 
         // Сначала то, что уже просрочено или ближе к сроку.
@@ -106,19 +106,20 @@ class OnlinePayments
             ->values();
     }
 
-    private function offer(string $key, ?int $tariffId, int $amountCents, Collection $pivots): array
+    /** Продлеваем ровно на тот период, за который назначена сумма, а не на период из записи курса. */
+    private function offer(string $key, ?int $tariffId, int $amountCents, Collection $pivots, int $intervalDays): array
     {
         $rows = $pivots
             ->sortBy(fn (CourseUser $p) => $p->course->title)
             ->values()
-            ->map(function (CourseUser $p) {
+            ->map(function (CourseUser $p) use ($intervalDays) {
                 $dueAt = $p->billing_interval_days !== null ? $p->next_payment_due_at : $p->expires_at;
 
                 return [
                     'course' => $p->course,
                     'pivot' => $p,
                     'dueAt' => $dueAt,
-                    'newDueAt' => $this->billing->nextDueAfterPayment($p, now(), $p->billing_interval_days ?? 30),
+                    'newDueAt' => $this->billing->nextDueAfterPayment($p, now(), $intervalDays),
                     'pastDue' => $dueAt !== null && $dueAt->lte(now()),
                 ];
             });
@@ -127,6 +128,7 @@ class OnlinePayments
             'key' => $key,
             'tariff_id' => $tariffId,
             'amountCents' => $amountCents,
+            'intervalDays' => $intervalDays,
             'isPackage' => $rows->count() > 1,
             'rows' => $rows,
         ];
@@ -159,6 +161,7 @@ class OnlinePayments
         $recent = OnlinePayment::where('user_id', $user->id)
             ->where('status', OnlinePayment::STATUS_PENDING)
             ->where('amount_cents', $offer['amountCents'])
+            ->where('interval_days', $offer['intervalDays'])
             ->where('payer', $payer)
             ->where('created_at', '>=', now()->subMinutes(10))
             ->whereNotNull('confirmation_url')
@@ -175,6 +178,7 @@ class OnlinePayments
             'tariff_id' => $offer['tariff_id'],
             'course_ids' => $courseIds,
             'amount_cents' => $offer['amountCents'],
+            'interval_days' => $offer['intervalDays'],
             'currency' => 'RUB',
             'payer' => $payer,
             'provider' => 'yookassa',
@@ -357,6 +361,7 @@ class OnlinePayments
                 $amount = $first === null ? $locked->amount_cents : 0;
                 $record = $this->billing->recordPayment($user, $course, $amount, 'yookassa', [
                     'paid_at' => $paidAt,
+                    'billing_interval_days' => $locked->interval_days ?? $locked->tariff?->interval_days ?? BillingService::MONTH,
                     'note' => $first === null
                         ? 'ЮKassa, платил '.$payerLabel.($locked->is_test ? ' (тест)' : '')
                         : 'ЮKassa: пакет — оплата записана на «'.$first->title.'»',
