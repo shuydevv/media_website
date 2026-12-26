@@ -74,18 +74,37 @@ if (!function_exists('ru_plural')) {
 
 @foreach($billingDueSoon ?? [] as $row)
     @php
-        $days = $row['daysLeft'];
-        $whenText = $days <= 0 ? 'сегодня' : 'через ' . $days . ' ' . ru_plural($days, 'день', 'дня', 'дней');
+        // Автосписания нет — называем дату, до которой оплачено.
+        $dueText = $row['daysLeft'] <= 0
+            ? 'сегодня'
+            : 'до ' . \Illuminate\Support\Carbon::parse($row['course']->pivot->next_payment_due_at)->locale('ru')->isoFormat("D\u{00A0}MMMM");
+        // Закрытая крестиком плашка молчит до конца дня, завтра напомнит снова.
+        $bannerId = 'billing-due-banner-' . $row['course']->id;
+        $dismissKey = 'billing_due_dismissed_' . $row['course']->id . '_' . now()->toDateString();
     @endphp
-    <div class="bill-wrap">
+    <div id="{{ $bannerId }}" class="bill-wrap">
         <div class="bill">
             @include('partials.billing-banner-clock')
             <div class="bill__text">
-                <div class="bill__title">Оплата за обучение спишется {{ $whenText }}</div>
+                <div class="bill__title">Оплатите обучение {{ $dueText }}</div>
             </div>
             <a href="{{ $payOnline ? route('student.pay.show', ['course' => $row['course']->id]) : route('checkout.course.show', $row['course']) }}" class="bill__btn">Оплатить</a>
+            <button type="button" class="bill__close" aria-label="Закрыть"
+                    onclick="(function(el){ try { localStorage.setItem('{{ $dismissKey }}', '1'); } catch (e) {} el.remove(); })(document.getElementById('{{ $bannerId }}'))">
+                <x-icon name="x-close" width="16" height="16" />
+            </button>
         </div>
     </div>
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('{{ $dismissKey }}') === '1') {
+                    var el = document.getElementById('{{ $bannerId }}');
+                    if (el) el.remove();
+                }
+            } catch (e) {}
+        })();
+    </script>
 @endforeach
 
 @if($overdueUrls || count($billingPromised ?? []) || count($billingDueSoon ?? []))
