@@ -214,9 +214,9 @@
     .pb-btn[disabled] { opacity: .6; cursor: wait; }
     .pb-btn--alt { margin-top: 8px; color: rgb(var(--d-gray-900, 24 24 27)); background: rgb(var(--d-stone-100, 246 247 248)); }
     .pb-btn--alt:hover { background: rgb(var(--d-gray-200, 228 228 231)); }
-    .pb-btn__text { display: flex; flex-direction: column; text-align: left; }
+    .pb-btn__text { display: flex; flex-direction: column; gap: 3px; text-align: left; }
     .pb-btn__note { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 400; color: rgb(255 255 255 / .8); }
-    .pb-btn__note img { width: 18px; height: 18px; object-fit: contain; }
+    .pb-btn__note img { width: 17px; height: 17px; object-fit: contain; }
     /* Знак СБП цветной — на синей кнопке ему нужна белая подложка. */
     .pb-btn__logo { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 10px; background: #ffffff; }
     .pb-btn__logo img { height: 26px; width: auto; }
