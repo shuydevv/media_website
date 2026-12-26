@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\StudentTariff;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Цены учеников без ручной работы. Цена закрепляется за учеником
@@ -170,7 +171,7 @@ class StudentPricing
      * списке — только «Активный ученик» по CRM (User::crmStatus()): ушедшие
      * и просрочившие оплату не нужны. Для одного ученика статус не важен.
      *
-     * @return Collection<int, array{user: User, courseIds: int[], titles: string, amountCents: ?int, fromPayment: bool, hint: string, period: string}>
+     * @return Collection<int, array{key: string, user: User, courseIds: int[], titles: string, amountCents: ?int, fromPayment: bool, hint: string, period: string}>
      */
     public function unpriced(?User $only = null): Collection
     {
@@ -192,11 +193,18 @@ class StudentPricing
         ))->values();
     }
 
-    /** Закрепить цены по последним оплатам всем из списка; возвращает число цен. */
-    public function fillFromPayments(?int $setBy = null): int
+    /**
+     * Сохранить цены из общего списка разом. Пишем только тех, кто всё ещё в
+     * списке: страница могла устареть, закреплённую цену не перетираем.
+     *
+     * @param  array<string, mixed>  $rubByKey  key строки unpriced() => ₽, пусто — пропустить
+     */
+    public function saveMany(array $rubByKey, ?int $setBy = null): int
     {
-        $rows = $this->unpriced()->where('fromPayment', true);
-        $rows->each(fn (array $r) => $this->tariffs->save($r['user'], $r['courseIds'], $r['amountCents'], null, $setBy));
+        $rows = $this->unpriced()->filter(fn (array $r) => filled($rubByKey[$r['key']] ?? null));
+        DB::transaction(fn () => $rows->each(fn (array $r) => $this->tariffs->save(
+            $r['user'], $r['courseIds'], (int) round($rubByKey[$r['key']] * 100), null, $setBy,
+        )));
 
         return $rows->count();
     }
@@ -223,6 +231,7 @@ class StudentPricing
     {
         $row = function (Collection $group, ?int $amount, bool $fromPayment, string $hint) use ($user) {
             return [
+                'key' => $user->id.'-'.$group->pluck('course_id')->sort()->implode('_'),
                 'user' => $user,
                 'courseIds' => $group->pluck('course_id')->values()->all(),
                 'titles' => $group->pluck('course.title')->implode(' + '),

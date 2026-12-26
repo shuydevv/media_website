@@ -169,14 +169,21 @@ class StudentPricingTest extends TestCase
 
         $this->get(route('admin.user.show', $priced))->assertOk()
             ->assertSee('Родителям и оплата')->assertSee('ученики без цены')->assertSee('Незаметный')
-            ->assertSee('Закрепить все по последним оплатам (2)')->assertDontSee('Бессрочный')->assertDontSee('нет цены');
+            ->assertSee('Сохранить все')->assertDontSee('Бессрочный')->assertDontSee('нет цены');
         $this->get(route('admin.user.show', $none))->assertOk()->assertSee('нет цены')->assertSee('value="4800"', false);
         $this->get(route('admin.user.create'))->assertOk()->assertSee('price_rub')->assertSee('data-price="480000"', false);
         $this->get(route('admin.user.edit', $priced))->assertOk()->assertSee('value="4800"', false);
 
-        $this->post(route('admin.user.prices.from-payments'))->assertRedirect();
+        // Все суммы одной кнопкой: пустая пропускается, закреплённая не перетирается.
+        $key = fn (User $u) => $u->id.'-'.$this->social->id;
+        $this->post(route('admin.user.prices.store'), ['prices' => [
+            $key($paid) => '4400', $key($second) => '4350', $key($none) => '', $key($priced) => '1',
+        ]])->assertSessionHas('success', 'Сохранено цен: 2.');
         $this->assertSame([$this->social->id => 440000], $this->prices($paid));
+        $this->assertSame([$this->social->id => 435000], $this->prices($second));
+        $this->assertSame([$this->social->id => 480000], $this->prices($priced));
         $this->assertSame([], $this->prices($none));
+        $this->post(route('admin.user.prices.store'), ['prices' => [$key($none) => '-5']])->assertSessionHasErrors();
 
         $this->post(route('admin.user.tariffs.store', $none), ['amount_rub' => 4800, 'course_ids' => [$this->social->id]])->assertRedirect();
         $this->assertCount(0, app(StudentPricing::class)->unpriced());
@@ -199,7 +206,6 @@ class StudentPricingTest extends TestCase
         CourseUser::where('user_id', $frozen->id)->update(['status' => 'suspended']);
 
         $this->assertSame(['Активная'], app(StudentPricing::class)->unpriced()->pluck('user.first_name')->all());
-        $this->assertSame(0, app(StudentPricing::class)->fillFromPayments());
         // На своей странице цена просроченного всё равно видна и задаётся.
         $this->get(route('admin.user.show', $pastDue))->assertOk()->assertSee('value="4400"', false);
     }

@@ -43,10 +43,15 @@ class TariffController extends Controller
         return back()->with('success', 'Цена удалена — ученик теперь в списке «Без цены».');
     }
 
-    /** Список «Без цены»: закрепить суммы последних оплат всем сразу. */
-    public function fromPayments(StudentPricing $pricing)
+    /** Список «Активные ученики без цены»: все вписанные суммы одной кнопкой. */
+    public function storeMany(Request $request, StudentPricing $pricing)
     {
-        return back()->with('success', 'Закреплено цен по последним оплатам: '.$pricing->fillFromPayments(auth()->id()).'.');
+        $data = $request->validate([
+            'prices' => ['required', 'array'],
+            'prices.*' => ['nullable', 'numeric', 'min:1', 'max:1000000'],
+        ], [], ['prices.*' => 'Цена']);
+
+        return back()->with('success', 'Сохранено цен: '.$pricing->saveMany($data['prices'], auth()->id()).'.');
     }
 
     private function validated(Request $request, User $user): array

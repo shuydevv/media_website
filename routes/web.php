@@ -296,7 +296,7 @@ Route::group(['namespace' => 'App\Http\Controllers\Admin', 'prefix' => 'admin',
             Route::post('/{user}/parent-link', 'ParentLinkController@store')->middleware('feature:parent_page')->name('admin.user.parent-link.store');
             Route::delete('/{user}/parent-link', 'ParentLinkController@destroy')->middleware('feature:parent_page')->name('admin.user.parent-link.destroy');
             // Цены админ заводит и до включения онлайн-оплаты.
-            Route::post('/prices/from-payments', 'TariffController@fromPayments')->name('admin.user.prices.from-payments');
+            Route::post('/prices', 'TariffController@storeMany')->name('admin.user.prices.store');
             Route::post('/{user}/tariffs', 'TariffController@store')->name('admin.user.tariffs.store');
             Route::patch('/{user}/tariffs/{tariff}', 'TariffController@update')->name('admin.user.tariffs.update');
             Route::delete('/{user}/tariffs/{tariff}', 'TariffController@destroy')->name('admin.user.tariffs.destroy');

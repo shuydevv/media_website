@@ -90,7 +90,7 @@
             @php $untariffed = $billing['enrollments']->whereNull('tariff_id'); @endphp
             @if($untariffed->isNotEmpty())
                 @foreach($ownUnpriced as $row)
-                    @include('admin.users.partials.unpriced-row', ['row' => $row, 'showName' => false])
+                    @include('admin.users.partials.unpriced-row', ['row' => $row])
                 @endforeach
 
                 @if($ownUnpriced->isEmpty() || $billing['enrollments']->count() > 1)
