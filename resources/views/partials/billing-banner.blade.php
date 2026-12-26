@@ -77,7 +77,7 @@ if (!function_exists('ru_plural')) {
         // Автосписания нет — называем дату, до которой оплачено.
         $dueText = $row['daysLeft'] <= 0
             ? 'сегодня'
-            : 'до ' . \Illuminate\Support\Carbon::parse($row['course']->pivot->next_payment_due_at)->locale('ru')->isoFormat("D\u{00A0}MMMM");
+            : 'до ' . str_replace(' ', "\u{00A0}", \Illuminate\Support\Carbon::parse($row['course']->pivot->next_payment_due_at)->locale('ru')->isoFormat('D MMMM'));
         // Закрытая крестиком плашка молчит до конца дня, завтра напомнит снова.
         $bannerId = 'billing-due-banner-' . $row['course']->id;
         $dismissKey = 'billing_due_dismissed_' . $row['course']->id . '_' . now()->toDateString();
