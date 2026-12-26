@@ -11,16 +11,28 @@ if (!function_exists('ru_plural')) {
 }
 @endphp
 
-@foreach($billingOverdue ?? [] as $course)
-    <div class="w-full bg-rose-50 text-rose-800">
-        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3 text-sm">
-            @if(\App\Service\Payments\OnlinePayments::enabled())
-                <span>Доступ к платформе приостановлен — оплатите курс, и он откроется сразу.</span>
-                <a href="{{ route('student.pay.show', ['course' => $course->id]) }}" class="shrink-0 underline font-medium">Оплатить →</a>
-            @else
-                <span>Доступ к платформе приостановлен. Оплатите курс, затем введите код доступа</span>
-                <a href="{{ route('billing.overdue', $course) }}" class="shrink-0 underline font-medium">Оплатить вручную →</a>
-            @endif
+@php
+    $payOnline = \App\Service\Payments\OnlinePayments::enabled();
+    // На самой странице оплаты плашка с кнопкой «Оплатить» лишняя.
+    $overdue = $payOnline && request()->routeIs('student.pay.*') ? collect() : collect($billingOverdue ?? []);
+    // Онлайн всё оплачивается на одной странице — одна плашка на все курсы.
+    // Вручную у каждого курса своя страница — плашка на каждый.
+    $overdueUrls = $payOnline && $overdue->isNotEmpty()
+        ? [route('student.pay.show', $overdue->count() === 1 ? ['course' => $overdue->first()->id] : [])]
+        : $overdue->map(fn ($course) => route('billing.overdue', $course))->all();
+@endphp
+
+@foreach($overdueUrls as $url)
+    <div class="bill-wrap">
+        <div class="bill bill--closed">
+            <span class="bill__icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg>
+            </span>
+            <div class="bill__text">
+                <div class="bill__title">Доступ к платформе приостановлен</div>
+                <div class="bill__sub">{{ $payOnline ? 'Оплатите курс, и он откроется сразу' : 'Оплатите курс, затем введите код доступа' }}</div>
+            </div>
+            <a href="{{ $url }}" class="bill__btn">{{ $payOnline ? 'Оплатить' : 'Оплатить вручную' }}</a>
         </div>
     </div>
 @endforeach
@@ -32,20 +44,20 @@ if (!function_exists('ru_plural')) {
         $bannerId = 'billing-promise-banner-' . $row['course']->id;
         $dismissKey = 'billing_promise_dismissed_' . $row['course']->id . '_' . now()->toDateString();
     @endphp
-    <div id="{{ $bannerId }}" class="w-full bg-orange-50 text-orange-800">
-        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3 text-sm">
-            <span>Доступ к курсу закроется {{ $whenText }} — оплатите, чтобы не потерять доступ.</span>
-            <div class="flex items-center gap-4 shrink-0">
-                @if(\App\Service\Payments\OnlinePayments::enabled())
-                    <a href="{{ route('student.pay.show', ['course' => $row['course']->id]) }}" class="underline font-medium">Оплатить сейчас →</a>
-                @endif
-                <button type="button"
-                        onclick="(function(el){ try { localStorage.setItem('{{ $dismissKey }}', '1'); } catch (e) {} el.remove(); })(document.getElementById('{{ $bannerId }}'))"
-                        class="text-orange-600 hover:text-orange-900 text-base leading-none"
-                        aria-label="Закрыть">
-                    <x-icon name="x-close" width="16" height="16" />
-                </button>
+    <div id="{{ $bannerId }}" class="bill-wrap">
+        <div class="bill">
+            @include('partials.billing-banner-clock')
+            <div class="bill__text">
+                <div class="bill__title">Доступ к курсу закроется {{ $whenText }}</div>
+                <div class="bill__sub">Оплатите, чтобы не потерять доступ</div>
             </div>
+            @if($payOnline)
+                <a href="{{ route('student.pay.show', ['course' => $row['course']->id]) }}" class="bill__btn">Оплатить</a>
+            @endif
+            <button type="button" class="bill__close" aria-label="Закрыть"
+                    onclick="(function(el){ try { localStorage.setItem('{{ $dismissKey }}', '1'); } catch (e) {} el.remove(); })(document.getElementById('{{ $bannerId }}'))">
+                <x-icon name="x-close" width="16" height="16" />
+            </button>
         </div>
     </div>
     <script>
@@ -65,10 +77,43 @@ if (!function_exists('ru_plural')) {
         $days = $row['daysLeft'];
         $whenText = $days <= 0 ? 'сегодня' : 'через ' . $days . ' ' . ru_plural($days, 'день', 'дня', 'дней');
     @endphp
-    <div class="w-full bg-amber-50 text-amber-800">
-        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3 text-sm">
-            <span>Оплата за обучение спишется {{ $whenText }}.</span>
-            <a href="{{ \App\Service\Payments\OnlinePayments::enabled() ? route('student.pay.show', ['course' => $row['course']->id]) : route('checkout.course.show', $row['course']) }}" class="shrink-0 underline font-medium">Оплатить →</a>
+    <div class="bill-wrap">
+        <div class="bill">
+            @include('partials.billing-banner-clock')
+            <div class="bill__text">
+                <div class="bill__title">Оплата за обучение спишется {{ $whenText }}</div>
+            </div>
+            <a href="{{ $payOnline ? route('student.pay.show', ['course' => $row['course']->id]) : route('checkout.course.show', $row['course']) }}" class="bill__btn">Оплатить</a>
         </div>
     </div>
 @endforeach
+
+@if($overdueUrls || count($billingPromised ?? []) || count($billingDueSoon ?? []))
+<style>
+    .bill-wrap { max-width: 72rem; margin: 12px auto 0; padding: 0 16px; }
+    .bill {
+        position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px;
+        background: rgb(var(--d-amber-50, 255 251 235)); box-shadow: inset 0 0 0 1px rgb(var(--d-amber-200, 253 230 138));
+        color: rgb(var(--d-gray-900, 24 24 27));
+    }
+    .bill--closed { background: rgb(var(--d-amber-100, 254 243 199)); box-shadow: none; }
+    .bill__icon {
+        flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px;
+        background: #fbbf24; color: #451a03;
+    }
+    .bill__text { flex: 1; min-width: 0; }
+    .bill__title { font-size: 15px; line-height: 1.3; font-weight: 500; }
+    .bill__sub { margin-top: 2px; font-size: 13px; line-height: 1.35; color: rgb(var(--d-gray-600, 82 82 91)); }
+    .bill__btn {
+        flex-shrink: 0; padding: 10px 20px; border-radius: 12px; text-align: center; font-size: 15px; font-weight: 500;
+        background: #fbbf24; color: #451a03; transition: background .15s, transform .1s;
+    }
+    .bill__btn:hover { background: #f59e0b; }
+    .bill__btn:active { transform: scale(.98); }
+    .bill__close { flex-shrink: 0; padding: 8px; color: rgb(var(--d-gray-500, 113 113 122)); }
+    @media (max-width: 560px) {
+        .bill { flex-wrap: wrap; }
+        .bill__btn { order: 1; width: 100%; }
+    }
+</style>
+@endif

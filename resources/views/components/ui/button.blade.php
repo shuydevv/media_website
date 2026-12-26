@@ -5,7 +5,7 @@
     переопределяет значение по умолчанию через $attributes->merge()).
 
     Пропы:
-      variant: primary (zinc, по умолчанию) | accent (blue) | danger (rose) | outline (белый фон, обводка+текст zinc)
+      variant: primary (zinc, по умолчанию) | accent (blue) | danger (rose) | pay (жёлтая: доступ закрыт из-за оплаты) | outline (белый фон, обводка+текст zinc)
                | secondary (серая заливка) | ghost (без фона) | danger-soft (красный текст в рамке) —
                последние три нужны плотным экранам админки, где рядом стоит по 3–4 действия разного веса
       size:    md (по умолчанию) | sm ("мини" — profile/show.blade.php) | xs (компактная, админка:
@@ -24,6 +24,7 @@
         'primary' => 'bg-zinc-800 hover:bg-zinc-900 text-white',
         'accent'  => 'bg-blue-600 hover:bg-blue-700 text-white',
         'danger'  => 'bg-rose-600 hover:bg-rose-700 text-white',
+        'pay'     => 'bg-[#fbbf24] hover:bg-[#f59e0b] text-[#451a03]',
         'outline' => 'bg-surface border border-zinc-800 text-zinc-800 hover:bg-zinc-50',
         'secondary' => 'bg-zinc-100 hover:bg-zinc-200 text-zinc-800',
         'ghost' => 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900',

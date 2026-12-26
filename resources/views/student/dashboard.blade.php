@@ -2056,7 +2056,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <div class="flex items-start justify-between gap-2 mb-1 min-w-0">
                         <h3 class="sans-medium text-lg text-zinc-900 truncate min-w-0">{{ $course->title }}</h3>
                         @if($isBlocked)
-                            <span class="shrink-0 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-700">
+                            <span class="shrink-0 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
                                 Доступ приостановлен
                             </span>
                         @endif
@@ -2064,7 +2064,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <p class="text-base text-zinc-600 line-clamp-2 md:mb-8 mb-6">{{ $course->description }}</p>
                     <div class="mt-auto flex gap-2">
                         @if($isBlocked && Route::has('billing.overdue'))
-                            <x-ui.button href="{{ \App\Service\Payments\OnlinePayments::enabledFor(auth()->user()) ? route('student.pay.show', ['course' => $course->id]) : route('billing.overdue', $course) }}" variant="danger" block>
+                            <x-ui.button href="{{ route('billing.overdue', $course) }}" variant="pay" block>
                                 Оплатить, чтобы продолжить
                             </x-ui.button>
                         @elseif(Route::has('student.courses.show'))
