@@ -62,7 +62,7 @@
 
     {{-- ── Как часто заходит ───────────────────────────────────────── --}}
     <section class="pp-card">
-        <h2 class="pp-h2">📅 Заходит на платформу</h2>
+        <h2 class="pp-h2">📅 Активность на платформе</h2>
         <div class="pp-stats">
             <div><div class="pp-stat__num">{{ $data['activeDays7'] }}<span> из 7</span></div><div class="pp-stat__label">дней за неделю</div></div>
             <div><div class="pp-stat__num">{{ $data['activeDays30'] }}<span> из 30</span></div><div class="pp-stat__label">дней за месяц</div></div>
