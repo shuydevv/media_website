@@ -168,7 +168,7 @@ class StudentPricingTest extends TestCase
         CourseUser::where('user_id', $this->student([$this->social], 'Бессрочный')->id)->update(['expires_at' => null]);
 
         $this->get(route('admin.user.show', $priced))->assertOk()
-            ->assertSee('Родителям и оплата')->assertSee('Ученики без цены')->assertSee('Незаметный')
+            ->assertSee('Родителям и оплата')->assertSee('ученики без цены')->assertSee('Незаметный')
             ->assertSee('Закрепить все по последним оплатам (2)')->assertDontSee('Бессрочный')->assertDontSee('нет цены');
         $this->get(route('admin.user.show', $none))->assertOk()->assertSee('нет цены')->assertSee('value="4800"', false);
         $this->get(route('admin.user.create'))->assertOk()->assertSee('price_rub')->assertSee('data-price="480000"', false);
@@ -182,6 +182,25 @@ class StudentPricingTest extends TestCase
         $this->assertCount(0, app(StudentPricing::class)->unpriced());
 
         config(['yookassa.enabled' => true]);
-        $this->get(route('admin.payments.online'))->assertOk()->assertDontSee('Ученики без цены');
+        $this->get(route('admin.payments.online'))->assertOk()->assertDontSee('ученики без цены');
+    }
+
+    /** @test */
+    public function inactive_students_are_not_listed()
+    {
+        $this->student([$this->social], 'Активная');
+        $expired = $this->student([$this->social], 'Истёкший');
+        CourseUser::where('user_id', $expired->id)->update(['expires_at' => now()->subDay()]);
+        $pastDue = $this->student([$this->social], 'Просроченный');
+        app(BillingService::class)->recordPayment($pastDue, $this->social, 440000, 'manual', ['paid_at' => now()->subMonths(3)]);
+        CourseUser::where('user_id', $pastDue->id)->update(['next_payment_due_at' => now()->subDays(2)]);
+        $this->student([$this->social], 'Отказавшийся')->forceFill(['crm_stage' => 'lost'])->save();
+        $frozen = $this->student([$this->social], 'Замороженный');
+        CourseUser::where('user_id', $frozen->id)->update(['status' => 'suspended']);
+
+        $this->assertSame(['Активная'], app(StudentPricing::class)->unpriced()->pluck('user.first_name')->all());
+        $this->assertSame(0, app(StudentPricing::class)->fillFromPayments());
+        // На своей странице цена просроченного всё равно видна и задаётся.
+        $this->get(route('admin.user.show', $pastDue))->assertOk()->assertSee('value="4400"', false);
     }
 }

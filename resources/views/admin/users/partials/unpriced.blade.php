@@ -4,10 +4,10 @@
     $fromPayments = $rows->where('fromPayment', true)->count();
 @endphp
 @if($people === 0)
-    <p class="text-sm text-zinc-500">Больше учеников без цены нет.</p>
+    <p class="text-sm text-zinc-500">Больше активных учеников без цены нет.</p>
 @else
     <details @if($open) open @endif>
-        <summary class="cursor-pointer text-sm text-zinc-900">Ученики без цены <x-ui.badge tone="red" class="ml-1">{{ $people }}</x-ui.badge></summary>
+        <summary class="cursor-pointer text-sm text-zinc-900">Активные ученики без цены <x-ui.badge tone="red" class="ml-1">{{ $people }}</x-ui.badge></summary>
         <p class="text-xs text-zinc-500 mt-2">Пока цена не закреплена, онлайн они платят по текущей цене курса.</p>
         @if($fromPayments > 1)
             <form method="POST" action="{{ route('admin.user.prices.from-payments') }}" class="mt-2"

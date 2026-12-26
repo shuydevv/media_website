@@ -166,7 +166,9 @@ class StudentPricing
 
     /**
      * Ученики с активными курсами без закреплённой цены и предложение, что
-     * записать. amountCents = null — сумму должен вписать админ.
+     * записать. amountCents = null — сумму должен вписать админ. В общем
+     * списке — только «Активный ученик» по CRM (User::crmStatus()): ушедшие
+     * и просрочившие оплату не нужны. Для одного ученика статус не важен.
      *
      * @return Collection<int, array{user: User, courseIds: int[], titles: string, amountCents: ?int, fromPayment: bool, hint: string, period: string}>
      */
@@ -181,7 +183,8 @@ class StudentPricing
             ->groupBy('user_id')
             ->filter(fn (Collection $pivots) => $pivots->contains(fn ($p) => $this->needsPrice($p)));
 
-        $users = User::whereIn('id', $byUser->keys())->orderBy('first_name')->orderBy('last_name')->get();
+        $users = User::with('courses')->whereIn('id', $byUser->keys())->orderBy('first_name')->orderBy('last_name')->get()
+            ->when(! $only, fn ($c) => $c->filter(fn (User $u) => $u->crmStatus()['key'] === 'active'));
         $payments = $this->tariffs->paidPayments($byUser->keys()->all())->groupBy('user_id');
 
         return $users->flatMap(fn (User $user) => $this->proposals(

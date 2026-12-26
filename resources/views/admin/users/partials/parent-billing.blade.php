@@ -56,8 +56,8 @@
 
     {{-- Цена обучения: видна админу всегда, цены заводят до включения онлайн-оплаты --}}
     @php
-        $ownUnpriced = $billing['unpriced']->filter(fn ($r) => $r['user']->is($user));
-        $othersUnpriced = $billing['unpriced']->reject(fn ($r) => $r['user']->is($user));
+        $ownUnpriced = $billing['ownUnpriced'];
+        $othersUnpriced = $billing['othersUnpriced'];
     @endphp
     <div class="@if(\App\Support\Feature::on('parent_page')) mt-5 pt-4 border-t border-zinc-100 @endif">
         <div class="flex flex-wrap items-center gap-2 mb-1.5">
