@@ -54,7 +54,7 @@ class PayLinkTest extends TestCase
         $this->artisan('enrollments:expire');
         $this->assertSame('suspended', CourseUser::where('user_id', $user->id)->sole()->status);
         $this->get($url)->assertOk()->assertSee('Маша')->assertDontSee('Секретова')->assertDontSee('masha@example.com')
-            ->assertSee('Обществознание')->assertSee('4 800,00')->assertSee('доступ откроется сразу после оплаты')->assertDontSee('оплачено до')->assertSee('через СБП')->assertSee('T-Pay')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+            ->assertSee('Обществознание')->assertSee('4 800,00')->assertSee('доступ откроется сразу после оплаты')->assertDontSee('оплачено до')->assertSee('через СБП')->assertSee('банковской картой')->assertDontSee('T-Pay')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
 
         Http::fake([
             'api.yookassa.ru/v3/payments' => Http::response(['id' => 'p1', 'status' => 'pending', 'paid' => false,
@@ -91,6 +91,27 @@ class PayLinkTest extends TestCase
     }
 
     /** @test */
+    public function sbp_payment_gives_corm_once()
+    {
+        $user = $this->newStudent();
+        $url = \App\Service\Payments\PayLink::url($user->fresh());
+        $this->get($url)->assertOk()->assertSee('за оплату');
+        Http::fake([
+            'api.yookassa.ru/v3/payments/p1' => Http::response(['id' => 'p1', 'status' => 'succeeded', 'paid' => true, 'payment_method' => ['type' => 'sbp'],
+                'amount' => ['value' => '4800.00', 'currency' => 'RUB']]),
+            'api.yookassa.ru/v3/payments' => Http::response(['id' => 'p1', 'status' => 'pending', 'confirmation' => ['confirmation_url' => 'https://yoomoney.ru/p1']]),
+        ]);
+
+        // Нажали «картой», а на странице ЮKassa заплатили через СБП — корм есть.
+        $this->post($url.'/t'.CourseUser::where('user_id', $user->id)->sole()->tariff_id, ['method' => 'bank_card']);
+        $payment = OnlinePayment::where('provider_payment_id', 'p1')->sole();
+        $this->get('/pay/return/'.$payment->uuid)->assertOk()->assertSee('+5 корма');
+        $this->get('/pay/return/'.$payment->uuid)->assertOk();
+        app(\App\Service\Payments\OnlinePayments::class)->apply($payment->fresh(), now());
+        $this->assertSame(5, (int) $user->fresh()->fish_corm_balance);
+    }
+
+    /** @test */
     public function actual_method_wins_and_a_rejected_method_opens_the_common_page()
     {
         $user = $this->newStudent();
@@ -104,9 +125,9 @@ class PayLinkTest extends TestCase
                 ->push(['id' => 'p3', 'status' => 'pending', 'confirmation' => ['confirmation_url' => 'https://yoomoney.ru/p3']]),
         ]);
 
-        $this->post($url, ['method' => 'tinkoff_bank'])->assertRedirect('https://yoomoney.ru/p2');
+        $this->post($url, ['method' => 'bank_card'])->assertRedirect('https://yoomoney.ru/p2');
         [$first, $second] = Http::recorded()->map(fn ($pair) => $pair[0])->all();
-        $this->assertSame('tinkoff_bank', $first['payment_method_data']['type']);
+        $this->assertSame('bank_card', $first['payment_method_data']['type']);
         $this->assertArrayNotHasKey('payment_method_data', $second->data());
         $this->assertNotSame($first->header('Idempotence-Key'), $second->header('Idempotence-Key'));
 
@@ -117,6 +138,7 @@ class PayLinkTest extends TestCase
         $payment = OnlinePayment::where('provider_payment_id', 'p2')->sole();
         $this->get('/pay/return/'.$payment->uuid)->assertOk();
         $this->assertSame('Карта', $payment->fresh()->methodLabel());
+        $this->assertSame(0, (int) $user->fresh()->fish_corm_balance);
         $this->actingAs($this->admin)->get(route('admin.payments.online'))->assertOk()->assertSee('Карта');
     }
 }

@@ -66,12 +66,23 @@ class OnlinePayment extends Model
         };
     }
 
+    /** Сколько корма ученик получает за этот платёж (СБП, не тестовый). */
+    public function corm(): int
+    {
+        return $this->payment_method === 'sbp' && ! $this->is_test ? (int) config('fish.corm.sbp_payment') : 0;
+    }
+
     /** Способ оплаты словами; null — неизвестен. */
     public function methodLabel(): ?string
     {
-        return config('yookassa.methods')[$this->payment_method]
-            ?? ['yoo_money' => 'ЮMoney'][$this->payment_method]
-            ?? $this->payment_method;
+        // Не только кнопки сайта: на общей странице ЮKassa могли выбрать другое.
+        return [
+            'sbp' => 'СБП',
+            'bank_card' => 'Карта',
+            'sberbank' => 'SberPay',
+            'tinkoff_bank' => 'T-Pay',
+            'yoo_money' => 'ЮMoney',
+        ][$this->payment_method] ?? $this->payment_method;
     }
 
     public function isFinal(): bool

@@ -408,6 +408,10 @@ class OnlinePayments
                 $this->pricing->pinFromPayment($user, $courses->keys()->all(), $locked->amount_cents);
             }
 
+            if ($locked->corm() > 0) {
+                app(\App\Service\FishFoodService::class)->awardSbpPayment($user);
+            }
+
             $locked->forceFill([
                 'status' => OnlinePayment::STATUS_SUCCEEDED,
                 'paid_at' => $paidAt,

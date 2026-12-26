@@ -217,6 +217,15 @@ class FishFoodService
         });
     }
 
+    /** Оплата обучения через СБП; один раз на платёж следит OnlinePayments::apply(). */
+    public function awardSbpPayment(User $user): void
+    {
+        $this->withLockedUser($user, function (User $locked) {
+            $locked->fish_corm_balance = (int) $locked->fish_corm_balance + (int) config('fish.corm.sbp_payment');
+            $locked->save();
+        });
+    }
+
     public function revokeChatAnswer(User $user, int $corm): void
     {
         if ($corm <= 0) {

@@ -18,15 +18,18 @@
     // Карточки: сначала предложения оплаты (курс или пакет), потом курсы без оплаты.
     $cards = $offers->map(fn ($o) => [
         'offer' => $o,
-        'items' => $o['rows']->map(fn ($r) => ['title' => $r['course']->title, 'access' => $access[$r['course']->id] ?? null]),
+        'items' => $o['rows']->map(fn ($r) => ['title' => $r['course']->title, 'image' => $r['course']->main_image, 'access' => $access[$r['course']->id] ?? null]),
     ]);
     $paid = $offers->flatMap(fn ($o) => $o['rows']->pluck('course.id'))->all();
     foreach ($courses->reject(fn ($c) => in_array($c['course']->id, $paid, true)) as $c) {
-        $cards->push(['offer' => null, 'items' => collect([['title' => $c['course']->title, 'access' => $c['access']]])]);
+        $cards->push(['offer' => null, 'items' => collect([['title' => $c['course']->title, 'image' => $c['course']->main_image, 'access' => $c['access']]])]);
     }
 
-    // Логотипы способов оплаты: public/img/pay.
-    $logos = ['sbp' => 'sbp.svg', 'bank_card' => 'card.svg', 'sberbank' => 'sberpay.webp', 'tinkoff_bank' => 'tpay.svg'];
+    // Корм за СБП. Еда, которую выбрал ученик, — только в его кабинете:
+    // родителю и по ссылке показываем обычную.
+    $corm = (int) config('fish.corm.sbp_payment');
+    $foodIcon = app(\App\Service\FishFoodService::class)
+        ->foodImageUrl(request()->routeIs('student.pay.*') ? auth()->user()?->fish_food : null);
 
     // Тон карточки — по худшему курсу в ней.
     $rank = ['closed' => 0, 'promise' => 1, 'soon' => 2, 'frozen' => 3, 'open' => 4, 'unlimited' => 5];
@@ -50,22 +53,26 @@
             $tone = $toneOf($worst['state']);
             $offer = $card['offer'];
             $isPackage = $card['items']->count() > 1;
+            $covers = $card['items']->filter(fn ($i) => ! empty($i['image']));
         @endphp
         <div class="pb-card pb-card--{{ $tone }}">
+            {{-- Метка доступа — поверх обложек; у курса без обложки — рядом с названием. --}}
+            @if($covers->isNotEmpty())
+                <div class="pb-covers">
+                    @foreach($covers as $it)
+                        <img src="{{ asset('storage/' . $it['image']) }}" alt="{{ $it['title'] }}" decoding="async">
+                    @endforeach
+                    @include('payments.partials.access-pill', ['state' => $worst['state'], 'tone' => $tone])
+                </div>
+            @endif
             <div class="pb-card__head">
                 <div class="pb-card__courses">
                     {{ $card['items']->pluck('title')->implode(' + ') }}
                     @if($isPackage)<span class="pb-tag">пакет</span>@endif
                 </div>
-                <span class="pb-pill pb-pill--{{ $tone }}">
-                    {{ match ($worst['state']) {
-                        'closed' => 'Доступ закрыт',
-                        'promise' => 'Отсрочка оплаты',
-                        'soon' => 'Скоро продление',
-                        'frozen' => 'Приостановлен',
-                        default => 'Доступ открыт',
-                    } }}
-                </span>
+                @if($covers->isEmpty())
+                    @include('payments.partials.access-pill', ['state' => $worst['state'], 'tone' => $tone])
+                @endif
             </div>
 
             {{-- Статус доступа --}}
@@ -109,19 +116,15 @@
                         <span class="pb-sum__what">{{ $offer['intervalDays'] === \App\Service\BillingService::HALF_MONTH ? 'Оплата за 2 недели' : 'Оплата за месяц' }} — до <b>{{ $date($newDue) }}</b></span>
                     </div>
                     {{-- Каждая кнопка ведёт сразу на свой способ в ЮKassa (config yookassa.methods). --}}
-                    @php $methods = config('yookassa.methods'); $mainMethod = array_key_first($methods); @endphp
-                    <button type="submit" name="method" value="{{ $mainMethod }}" class="pb-btn">
-                        @if($logos[$mainMethod] ?? null)<span class="pb-btn__logo"><img src="{{ asset('img/pay/' . $logos[$mainMethod]) }}" alt=""></span>@endif
-                        <span data-label>Оплатить через {{ $methods[$mainMethod] }}</span>
-                    </button>
-                    <div class="pb-other">
-                        @foreach(array_slice($methods, 1) as $type => $methodLabel)
-                            <button type="submit" name="method" value="{{ $type }}" class="pb-alt">
-                                @if($logos[$type] ?? null)<img src="{{ asset('img/pay/' . $logos[$type]) }}" alt="">@endif
-                                <span data-label>{{ $methodLabel }}</span>
-                            </button>
-                        @endforeach
-                    </div>
+                    @foreach(config('yookassa.methods') as $type => $method)
+                        <button type="submit" name="method" value="{{ $type }}" class="pb-btn {{ $loop->first ? '' : 'pb-btn--alt' }}">
+                            <span class="pb-btn__logo"><img src="{{ asset('img/pay/' . $method['logo']) }}" alt=""></span>
+                            <span class="pb-btn__text">
+                                <span data-label>{{ $method['button'] }}</span>
+                                @if($type === 'sbp' && $corm > 0)<span class="pb-btn__note">+{{ $corm }} <img src="{{ $foodIcon }}" alt="корма"> за оплату</span>@endif
+                            </span>
+                        </button>
+                    @endforeach
                 </form>
             @endif
         </div>
@@ -163,6 +166,13 @@
         border: 1px solid rgb(var(--d-gray-200, 228 228 231));
     }
     .pb-card { padding: 20px 22px; }
+    .pb-covers { position: relative; display: flex; gap: 8px; margin-bottom: 16px; }
+    .pb-covers img {
+        flex: 1 1 0; min-width: 0; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px;
+        background: rgb(var(--d-stone-100, 246 247 248));
+    }
+    .pb-covers img:only-of-type { aspect-ratio: 2 / 1; }
+    .pb-covers .pb-pill { position: absolute; top: 10px; right: 10px; padding: 5px 12px; font-size: 13px; box-shadow: 0 1px 6px rgb(0 0 0 / .25); }
 
     .pb-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
     .pb-card__courses { font-size: 17px; line-height: 1.35; font-weight: 500; color: rgb(var(--d-gray-900, 24 24 27)); }
@@ -195,24 +205,23 @@
     .pb-sum__what { font-size: 14px; color: rgb(var(--d-gray-600, 82 82 91)); }
     .pb-sum__what b { font-weight: 500; color: rgb(var(--d-gray-900, 24 24 27)); }
     .pb-btn {
-        display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 54px;
-        padding: 8px 16px; border-radius: 14px; font-size: 16px; font-weight: 500; color: #ffffff;
+        display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 58px;
+        padding: 8px 16px; border-radius: 14px; font-size: 16px; line-height: 1.25; font-weight: 500; color: #ffffff;
         background: rgb(var(--d-blue-600, 37 99 235)); transition: background .15s, transform .1s;
     }
     .pb-btn:hover { background: rgb(var(--d-blue-700, 29 78 216)); }
-    .pb-btn:active, .pb-alt:active { transform: scale(.98); }
-    .pb-btn[disabled], .pb-alt[disabled] { opacity: .6; cursor: wait; }
+    .pb-btn:active { transform: scale(.98); }
+    .pb-btn[disabled] { opacity: .6; cursor: wait; }
+    .pb-btn--alt { margin-top: 8px; color: rgb(var(--d-gray-900, 24 24 27)); background: rgb(var(--d-stone-100, 246 247 248)); }
+    .pb-btn--alt:hover { background: rgb(var(--d-gray-200, 228 228 231)); }
+    .pb-btn__text { display: flex; flex-direction: column; text-align: left; }
+    .pb-btn__note { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 400; color: rgb(255 255 255 / .8); }
+    .pb-btn__note img { width: 18px; height: 18px; object-fit: contain; }
     /* Знак СБП цветной — на синей кнопке ему нужна белая подложка. */
-    .pb-btn__logo { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background: #ffffff; }
+    .pb-btn__logo { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 10px; background: #ffffff; }
     .pb-btn__logo img { height: 26px; width: auto; }
-    .pb-other { display: flex; gap: 8px; margin-top: 8px; }
-    .pb-alt {
-        flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-        min-height: 68px; padding: 10px 6px; border-radius: 14px; font-size: 13px; color: rgb(var(--d-gray-700, 63 63 70));
-        background: rgb(var(--d-stone-100, 246 247 248)); transition: background .15s, transform .1s;
-    }
-    .pb-alt img { height: 24px; width: auto; }
-    .pb-alt:hover { background: rgb(var(--d-gray-200, 228 228 231)); }
+    .pb-btn--alt .pb-btn__logo img { height: 20px; }
+    @media (min-width: 521px) { .pb-btn { min-height: 66px; font-size: 17px; } .pb-btn__note { font-size: 14px; } }
     @media (max-width: 520px) { .pb-card { padding: 16px; } }
 
     .pb-hist { margin-top: 12px; }
