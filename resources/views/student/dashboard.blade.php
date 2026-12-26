@@ -2086,4 +2086,9 @@ document.addEventListener('DOMContentLoaded', function () {
     @endif
 
 </div>
+
+{{-- Снег — только с новогодним фоном за рыбой --}}
+@if(in_array(auth()->user()->fish_background, config('fish.snow_backgrounds', []), true))
+    <script src="{{ asset('js/snow.js') }}?v={{ filemtime(public_path('js/snow.js')) }}" defer></script>
+@endif
 @endsection

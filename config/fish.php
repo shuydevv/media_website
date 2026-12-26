@@ -146,6 +146,9 @@ return [
     // выглядели бы странно. Новый подводный фон — добавить сюда.
     'underwater_backgrounds' => ['pure_ocean', 'ocean_bottom', 'atlantida', 'crystals', 'pirates', 'halloween'],
 
+    // Фоны, с которыми на главной идёт снег (public/js/snow.js).
+    'snow_backgrounds' => ['happy_new_year'],
+
     // Бесплатные фоны — доступны всем сразу, без покупки. Остальные нужно
     // открывать за корм (см. background_prices) — см. FishFoodService::
     // isBackgroundUnlocked()/unlockedBackgroundsFor(). Явный список, а не
