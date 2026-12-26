@@ -15,15 +15,13 @@
         <x-ui.alert tone="gray" class="mb-4">Онлайн-оплата пока не подключена.</x-ui.alert>
     @endunless
 
-    <x-ui.card>
-        @include('payments.partials.billing', [
-            'courses' => $courses,
-            'offers' => $offers,
-            'payments' => $history,
-            'action' => fn ($key) => route('student.pay.start', $key),
-            'closedHint' => 'Уроки и домашки откроются сразу после оплаты.',
-        ])
-    </x-ui.card>
+    @include('payments.partials.billing', [
+        'courses' => $courses,
+        'offers' => $offers,
+        'payments' => $history,
+        'action' => fn ($key) => route('student.pay.start', $key),
+        'closedHint' => 'Уроки и домашки откроются сразу после оплаты.',
+    ])
 
     <div class="mt-4 text-sm">
         <a href="{{ route('student.billing.show') }}" class="text-zinc-500 hover:text-zinc-800 hover:underline">Настройки оплаты: периодичность, промокод</a>

@@ -17,19 +17,17 @@
         <x-ui.alert tone="red" class="mb-4">{{ $errors->first('pay') }}</x-ui.alert>
     @endif
 
-    <x-ui.card>
-        @if($offers->isEmpty())
-            <p class="text-zinc-600">Сейчас оплачивать нечего. Если это не так, напишите преподавателю.</p>
-            @include('payments.partials.legal')
-        @else
-            @include('payments.partials.billing', [
-                'courses' => $courses,
-                'offers' => $offers,
-                'payments' => collect(),
-                'action' => fn ($key) => route('pay.link.start', [$token, $key]),
-                'closedHint' => 'Уроки и домашки откроются сразу после оплаты.',
-            ])
-        @endif
-    </x-ui.card>
+    @if($offers->isEmpty())
+        <x-ui.card><p class="text-zinc-600">Сейчас оплачивать нечего. Если это не так, напишите преподавателю.</p></x-ui.card>
+        @include('payments.partials.legal')
+    @else
+        @include('payments.partials.billing', [
+            'courses' => $courses,
+            'offers' => $offers,
+            'payments' => collect(),
+            'action' => fn ($key) => route('pay.link.start', [$token, $key]),
+            'closedHint' => 'Уроки и домашки откроются сразу после оплаты.',
+        ])
+    @endif
 </div>
 @endsection

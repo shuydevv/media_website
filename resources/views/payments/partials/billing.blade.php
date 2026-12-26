@@ -1,8 +1,8 @@
 {{--
     «Оплата и доступ» — общий блок страницы родителя (parent/show) и страницы
     оплаты ученика (payments/pay). Карточка на каждый курс или пакет: статус
-    доступа крупно, полоска «сколько осталось», внизу — оплата (что продлит и
-    кнопка с суммой). Курсы без оплаты (бессрочный, приостановлен) — та же
+    доступа, полоска «сколько осталось», внизу — оплата (сумма, что продлит,
+    кнопки способов). Карточки сами себе контейнер — в x-ui.card не вкладывать. Курсы без оплаты (бессрочный, приостановлен) — та же
     карточка без нижней части. Ниже — история оплат.
     $courses — AccessSummary::courses() (или ParentReport::build()['courses']),
     $payments — AccessSummary::payments(), $offers — OnlinePayments::offers(),
@@ -24,6 +24,9 @@
     foreach ($courses->reject(fn ($c) => in_array($c['course']->id, $paid, true)) as $c) {
         $cards->push(['offer' => null, 'items' => collect([['title' => $c['course']->title, 'access' => $c['access']]])]);
     }
+
+    // Логотипы способов оплаты: public/img/pay.
+    $logos = ['sbp' => 'sbp.svg', 'bank_card' => 'card.svg', 'sberbank' => 'sberpay.webp', 'tinkoff_bank' => 'tpay.svg'];
 
     // Тон карточки — по худшему курсу в ней.
     $rank = ['closed' => 0, 'promise' => 1, 'soon' => 2, 'frozen' => 3, 'open' => 4, 'unlimited' => 5];
@@ -65,28 +68,19 @@
                 </span>
             </div>
 
-            {{-- Статус крупно --}}
-            @if($worst['until'])
-                <div class="pb-status">
-                    @if($worst['state'] === 'closed')
-                        закрыт с <b>{{ $date($worst['until']) }}</b>
-                    @elseif($worst['state'] === 'promise')
-                        открыт в долг до <b>{{ $date($worst['until']) }}</b>
-                    @else
-                        доступ до <b>{{ $date($worst['until']) }}</b>
-                    @endif
+            {{-- Статус доступа --}}
+            @if($worst['state'] === 'closed')
+                <div class="pb-alert">
+                    @if($worst['until'])<b>Закрыт с {{ $date($worst['until']) }}.</b>@endif
+                    {{ $closedHint }}
                 </div>
-                @if($worst['state'] !== 'closed' && $worst['percentLeft'] !== null)
+            @elseif($worst['until'])
+                <div class="pb-status">
+                    {{ $worst['state'] === 'promise' ? 'открыт в долг до' : 'доступ до' }} <b>{{ $date($worst['until']) }}</b>
+                </div>
+                @if($worst['percentLeft'] !== null)
                     <div class="pb-bar" aria-hidden="true"><span style="width: {{ max(3, $worst['percentLeft']) }}%"></span></div>
-                    <div class="pb-hint">
-                        @if($worst['daysLeft'] <= 0)
-                            заканчивается сегодня
-                        @else
-                            осталось {{ $days($worst['daysLeft']) }}
-                        @endif
-                    </div>
-                @elseif($worst['state'] === 'closed')
-                    <div class="pb-hint">{{ $closedHint }}</div>
+                    <div class="pb-hint">{{ $worst['daysLeft'] <= 0 ? 'заканчивается сегодня' : 'осталось ' . $days($worst['daysLeft']) }}</div>
                 @endif
             @elseif($worst['state'] === 'frozen')
                 <div class="pb-status">{{ $offer ? 'доступ откроется сразу после оплаты' : 'обучение на паузе' }}</div>
@@ -110,18 +104,22 @@
                 @php $newDue = $offer['rows']->min('newDueAt'); @endphp
                 <form method="POST" action="{{ $action($offer['key']) }}" class="pb-pay" data-pay-form>
                     @csrf
-                    <div class="pb-pay__text">
-                        {{ $offer['intervalDays'] === \App\Service\BillingService::HALF_MONTH ? 'Оплата за 2 недели' : 'Оплата за месяц' }} — до <b>{{ $date($newDue) }}</b>
+                    <div class="pb-sum">
+                        <span class="pb-sum__value">{{ Money::format($offer['amountCents']) }}</span>
+                        <span class="pb-sum__what">{{ $offer['intervalDays'] === \App\Service\BillingService::HALF_MONTH ? 'Оплата за 2 недели' : 'Оплата за месяц' }} — до <b>{{ $date($newDue) }}</b></span>
                     </div>
                     {{-- Каждая кнопка ведёт сразу на свой способ в ЮKassa (config yookassa.methods). --}}
                     @php $methods = config('yookassa.methods'); $mainMethod = array_key_first($methods); @endphp
-                    <button type="submit" name="method" value="{{ $mainMethod }}" class="pb-btn pb-btn--{{ $tone === 'bad' ? 'bad' : 'main' }}">
-                        Оплатить {{ Money::format($offer['amountCents']) }} через {{ $methods[$mainMethod] }}
+                    <button type="submit" name="method" value="{{ $mainMethod }}" class="pb-btn">
+                        @if($logos[$mainMethod] ?? null)<span class="pb-btn__logo"><img src="{{ asset('img/pay/' . $logos[$mainMethod]) }}" alt=""></span>@endif
+                        <span data-label>Оплатить через {{ $methods[$mainMethod] }}</span>
                     </button>
                     <div class="pb-other">
-                        <span class="pb-other__label">Другой способ:</span>
                         @foreach(array_slice($methods, 1) as $type => $methodLabel)
-                            <button type="submit" name="method" value="{{ $type }}" class="pb-alt">{{ $methodLabel }}</button>
+                            <button type="submit" name="method" value="{{ $type }}" class="pb-alt">
+                                @if($logos[$type] ?? null)<img src="{{ asset('img/pay/' . $logos[$type]) }}" alt="">@endif
+                                <span data-label>{{ $methodLabel }}</span>
+                            </button>
                         @endforeach
                     </div>
                 </form>
@@ -160,20 +158,14 @@
 
 <style>
     .pb { display: flex; flex-direction: column; gap: 12px; }
-    .pb-card {
-        position: relative; overflow: hidden;
-        border-radius: 16px; padding: 16px 18px 16px 22px;
-        background: rgb(var(--d-stone-100, 246 247 248));
+    .pb-card, .pb-hist {
+        border-radius: 18px; background: rgb(var(--d-surface, 255 255 255));
+        border: 1px solid rgb(var(--d-gray-200, 228 228 231));
     }
-    .pb-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; }
-    .pb-card--ok::before { background: rgb(var(--d-green-500, 34 197 94)); }
-    .pb-card--warn::before { background: rgb(var(--d-orange-500, 249 115 22)); }
-    .pb-card--bad { background: rgb(var(--d-amber-100, 254 243 199)); }
-    .pb-card--bad::before { background: #fbbf24; }
-    .pb-card--muted::before { background: rgb(var(--d-gray-400, 161 161 170)); }
+    .pb-card { padding: 20px 22px; }
 
-    .pb-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
-    .pb-card__courses { font-size: 15px; font-weight: 500; color: rgb(var(--d-gray-700, 63 63 70)); }
+    .pb-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .pb-card__courses { font-size: 17px; line-height: 1.35; font-weight: 500; color: rgb(var(--d-gray-900, 24 24 27)); }
     .pb-tag {
         display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; vertical-align: 1px;
         font-size: 12px; font-weight: 500; background: rgb(var(--d-blue-100, 219 234 254)); color: rgb(var(--d-blue-700, 29 78 216));
@@ -184,43 +176,46 @@
     .pb-pill--bad { background: #fbbf24; color: #451a03; }
     .pb-pill--muted { background: rgb(var(--d-gray-200, 228 228 231)); color: rgb(var(--d-gray-600, 82 82 91)); }
 
-    .pb-status { font-size: 20px; line-height: 1.3; color: rgb(var(--d-gray-600, 82 82 91)); }
+    .pb-status { font-size: 15px; line-height: 1.4; color: rgb(var(--d-gray-600, 82 82 91)); }
     .pb-status b { font-weight: 600; color: rgb(var(--d-gray-900, 24 24 27)); }
-    .pb-card--bad .pb-hint { color: rgb(var(--d-gray-600, 82 82 91)); }
-    .pb-bar { height: 6px; border-radius: 999px; background: rgb(var(--d-gray-200, 228 228 231)); overflow: hidden; margin-top: 10px; max-width: 420px; }
+    .pb-alert {
+        padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.45;
+        background: rgb(var(--d-amber-100, 254 243 199)); color: rgb(var(--d-gray-700, 63 63 70));
+    }
+    .pb-alert b { font-weight: 600; color: rgb(var(--d-gray-900, 24 24 27)); }
+    .pb-bar { height: 6px; border-radius: 999px; background: rgb(var(--d-gray-200, 228 228 231)); overflow: hidden; margin-top: 10px; }
     .pb-bar span { display: block; height: 100%; border-radius: 999px; background: rgb(var(--d-green-500, 34 197 94)); }
     .pb-card--warn .pb-bar span { background: rgb(var(--d-orange-500, 249 115 22)); }
     .pb-hint { font-size: 13px; color: rgb(var(--d-gray-500, 113 113 122)); margin-top: 6px; }
     .pb-sub { font-size: 13px; color: rgb(var(--d-gray-600, 82 82 91)); margin-top: 8px; display: flex; flex-direction: column; gap: 2px; }
 
-    .pb-pay {
-        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
-        margin-top: 14px; padding-top: 14px; border-top: 1px solid rgb(var(--d-gray-200, 228 228 231));
-    }
-    .pb-card--bad .pb-pay { border-top-color: rgb(var(--d-amber-300, 252 211 77)); }
-    .pb-pay__text { font-size: 14px; color: rgb(var(--d-gray-600, 82 82 91)); }
-    .pb-pay__text b { font-weight: 600; color: rgb(var(--d-gray-900, 24 24 27)); }
+    .pb-pay { margin-top: 18px; padding-top: 18px; border-top: 1px solid rgb(var(--d-gray-200, 228 228 231)); }
+    .pb-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-bottom: 14px; }
+    .pb-sum__value { font-size: 28px; line-height: 1.2; font-weight: 600; color: rgb(var(--d-gray-900, 24 24 27)); white-space: nowrap; }
+    .pb-sum__what { font-size: 14px; color: rgb(var(--d-gray-600, 82 82 91)); }
+    .pb-sum__what b { font-weight: 500; color: rgb(var(--d-gray-900, 24 24 27)); }
     .pb-btn {
-        padding: 11px 22px; border-radius: 12px; font-size: 15px; font-weight: 500; color: #ffffff;
-        transition: background .15s, transform .1s;
+        display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 54px;
+        padding: 8px 16px; border-radius: 14px; font-size: 16px; font-weight: 500; color: #ffffff;
+        background: rgb(var(--d-blue-600, 37 99 235)); transition: background .15s, transform .1s;
     }
-    .pb-btn:active { transform: scale(.98); }
-    .pb-btn--main { background: rgb(var(--d-blue-600, 37 99 235)); }
-    .pb-btn--main:hover { background: rgb(var(--d-blue-700, 29 78 216)); }
-    .pb-btn--bad { background: #fbbf24; color: #451a03; }
-    .pb-btn--bad:hover { background: #f59e0b; }
+    .pb-btn:hover { background: rgb(var(--d-blue-700, 29 78 216)); }
+    .pb-btn:active, .pb-alt:active { transform: scale(.98); }
     .pb-btn[disabled], .pb-alt[disabled] { opacity: .6; cursor: wait; }
-    .pb-other { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .pb-other__label { font-size: 13px; color: rgb(var(--d-gray-500, 113 113 122)); }
+    /* Знак СБП цветной — на синей кнопке ему нужна белая подложка. */
+    .pb-btn__logo { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background: #ffffff; }
+    .pb-btn__logo img { height: 26px; width: auto; }
+    .pb-other { display: flex; gap: 8px; margin-top: 8px; }
     .pb-alt {
-        min-height: 40px; padding: 8px 14px; border-radius: 10px; font-size: 14px; color: rgb(var(--d-gray-900, 24 24 27));
-        background: rgb(var(--d-surface, 255 255 255)); box-shadow: inset 0 0 0 1px rgb(var(--d-gray-300, 212 212 216));
+        flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+        min-height: 68px; padding: 10px 6px; border-radius: 14px; font-size: 13px; color: rgb(var(--d-gray-700, 63 63 70));
+        background: rgb(var(--d-stone-100, 246 247 248)); transition: background .15s, transform .1s;
     }
-    .pb-alt:hover { box-shadow: inset 0 0 0 1px rgb(var(--d-gray-500, 113 113 122)); }
-    @media (max-width: 520px) { .pb-other__label { flex-basis: 100%; } .pb-alt { flex: 1; min-height: 44px; } }
-    @media (max-width: 520px) { .pb-btn { width: 100%; } .pb-status { font-size: 18px; } }
+    .pb-alt img { height: 24px; width: auto; }
+    .pb-alt:hover { background: rgb(var(--d-gray-200, 228 228 231)); }
+    @media (max-width: 520px) { .pb-card { padding: 16px; } }
 
-    .pb-hist { margin-top: 12px; border-radius: 14px; background: rgb(var(--d-stone-100, 246 247 248)); }
+    .pb-hist { margin-top: 12px; }
     .pb-hist summary {
         display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px;
         padding: 12px 16px; cursor: pointer; list-style: none;
@@ -255,8 +250,10 @@
             // После отправки: выключенная кнопка не передала бы выбранный способ.
             setTimeout(function () {
                 buttons.forEach(function (b) { b.disabled = true; });
-                pressed.dataset.text = pressed.textContent;
-                pressed.textContent = 'Открываем…';
+                // Меняем только подпись: логотип в кнопке остаётся.
+                var label = pressed.querySelector('[data-label]');
+                label.dataset.text = label.textContent;
+                label.textContent = 'Открываем…';
             }, 0);
         });
         // Вернулись со страницы ЮKassa кнопкой «назад» — можно выбрать снова.
@@ -264,7 +261,8 @@
             if (!e.persisted) return;
             buttons.forEach(function (b) {
                 b.disabled = false;
-                if (b.dataset.text) b.textContent = b.dataset.text;
+                var label = b.querySelector('[data-label]');
+                if (label.dataset.text) label.textContent = label.dataset.text;
             });
         });
     });

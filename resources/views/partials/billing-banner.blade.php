@@ -13,8 +13,11 @@ if (!function_exists('ru_plural')) {
 
 @php
     $payOnline = \App\Service\Payments\OnlinePayments::enabled();
-    // На самой странице оплаты плашка с кнопкой «Оплатить» лишняя.
-    $overdue = $payOnline && request()->routeIs('student.pay.*', 'pay.link') ? collect() : collect($billingOverdue ?? []);
+    // На самой странице оплаты плашки с кнопкой «Оплатить» лишние: срок и кнопки там в карточке.
+    $onPayPage = $payOnline && request()->routeIs('student.pay.*', 'pay.link', 'parent.show');
+    $overdue = collect($onPayPage ? [] : $billingOverdue ?? []);
+    $promised = $onPayPage ? [] : $billingPromised ?? [];
+    $dueSoon = $onPayPage ? [] : $billingDueSoon ?? [];
     // Онлайн всё оплачивается на одной странице — одна плашка на все курсы.
     // Вручную у каждого курса своя страница — плашка на каждый.
     $overdueUrls = $payOnline && $overdue->isNotEmpty()
@@ -37,7 +40,7 @@ if (!function_exists('ru_plural')) {
     </div>
 @endforeach
 
-@foreach($billingPromised ?? [] as $row)
+@foreach($promised as $row)
     @php
         $days = $row['daysLeft'];
         $whenText = $days <= 0 ? 'сегодня' : 'через ' . $days . ' ' . ru_plural($days, 'день', 'дня', 'дней');
@@ -72,7 +75,7 @@ if (!function_exists('ru_plural')) {
     </script>
 @endforeach
 
-@foreach($billingDueSoon ?? [] as $row)
+@foreach($dueSoon as $row)
     @php
         // Автосписания нет — называем дату, до которой оплачено.
         $dueText = $row['daysLeft'] <= 0
@@ -107,7 +110,7 @@ if (!function_exists('ru_plural')) {
     </script>
 @endforeach
 
-@if($overdueUrls || count($billingPromised ?? []) || count($billingDueSoon ?? []))
+@if($overdueUrls || count($promised) || count($dueSoon))
 <style>
     .bill-wrap { max-width: 72rem; margin: 12px auto 0; padding: 0 16px; }
     .bill {

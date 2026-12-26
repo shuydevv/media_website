@@ -47,7 +47,7 @@
     @endif
 
     {{-- ── Оплата и доступ ─────────────────────────────────────────── --}}
-    <section class="pp-card">
+    <section class="pp-pay">
         <h2 class="pp-h2">💳 Оплата и доступ</h2>
 
         @include('payments.partials.billing', [
@@ -174,6 +174,7 @@
         padding: 18px; margin-bottom: 16px;
     }
     @media (min-width: 640px) { .pp-card { padding: 22px 24px; } }
+    .pp-pay { margin-bottom: 28px; }
     .pp-h2 { font-family: "sans", sans-serif; font-size: 18px; font-weight: 600; color: rgb(var(--d-gray-900, 24 24 27)); margin-bottom: 14px; }
     .pp-h3 { font-size: 15px; font-weight: 600; color: rgb(var(--d-gray-900, 24 24 27)); margin: 20px 0 8px; }
 

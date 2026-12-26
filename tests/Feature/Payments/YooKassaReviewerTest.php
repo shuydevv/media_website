@@ -42,7 +42,7 @@ class YooKassaReviewerTest extends TestCase
         $this->get('/home')->assertRedirect(route('student.pay.show'));
         $this->get('/student/pay')->assertOk()
             ->assertSee('Обществознание')
-            ->assertSee('Оплатить 4 800')
+            ->assertSee('4 800,00')
             ->assertSee('Два курса — 6 800 ₽')
             ->assertSee('ИНН '.config('legal.inn'))
             ->assertSee(config('legal.phone'))
