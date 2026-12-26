@@ -27,6 +27,10 @@
     <x-ui.alert tone="orange" class="mb-4">Онлайн-оплата выключена (YOOKASSA_ENABLED=false): кнопки «Оплатить» никто не видит.</x-ui.alert>
 @endunless
 
+@if($unpriced->isNotEmpty())
+    <x-ui.card class="mb-4">@include('admin.users.partials.unpriced', ['rows' => $unpriced, 'open' => false])</x-ui.card>
+@endif
+
 <div class="flex flex-wrap gap-2 mb-4">
     @foreach($tabs as $key => $tabLabel)
         <x-ui.button href="{{ route('admin.payments.online', ['show' => $key]) }}" size="xs" :variant="$filter === $key ? 'primary' : 'secondary'">{{ $tabLabel }}</x-ui.button>

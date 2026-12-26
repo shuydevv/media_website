@@ -1,0 +1,187 @@
+<?php
+
+namespace Tests\Feature\Payments;
+
+use App\Models\Course;
+use App\Models\CourseUser;
+use App\Models\StudentTariff;
+use App\Models\User;
+use App\Service\BillingService;
+use App\Service\EnrollmentService;
+use App\Service\Payments\StudentPricing;
+use App\Service\Payments\Tariffs;
+use Illuminate\Support\Facades\Notification;
+use Tests\TestCase;
+
+/** Цена закрепляется за учеником сама; кого не удалось — в списке «Без цены». */
+class StudentPricingTest extends TestCase
+{
+    private User $admin;
+
+    private Course $social;
+
+    private Course $history;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Notification::fake();
+        config(['yookassa.enabled' => false, 'legal.prices' => [1 => 4800, 2 => 6800]]);
+        $this->admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'email_verified_at' => now()]);
+        $this->social = Course::create(['title' => 'Обществознание', 'description' => 'т', 'price_cents' => 480000]);
+        $this->history = Course::create(['title' => 'История', 'description' => 'т', 'price_cents' => 480000]);
+        $this->actingAs($this->admin);
+    }
+
+    private function student(array $courses = [], string $name = 'Маша'): User
+    {
+        $user = User::factory()->create(['role' => User::ROLE_READER, 'first_name' => $name, 'email_verified_at' => now()]);
+        foreach ($courses as $course) {
+            app(EnrollmentService::class)->enrollUser($user, $course, ['source' => 'manual', 'expires_at' => now()->addMonth()]);
+        }
+
+        return $user;
+    }
+
+    private function form(array $courses, array $extra = []): array
+    {
+        $ids = array_map(fn ($c) => $c->id, $courses);
+
+        return $extra + [
+            'first_name' => 'Маша', 'last_name' => '', 'name' => '', 'email' => 'masha@example.com', 'role' => User::ROLE_READER,
+            'course_ids' => $ids, 'access_until' => array_fill_keys($ids, now()->addMonth()->toDateString()), 'skip_invite' => 1,
+        ];
+    }
+
+    private function edit(User $user, array $courses, array $extra = []): void
+    {
+        $this->patch(route('admin.user.update', $user), $this->form($courses, $extra + ['user_id' => $user->id, 'email' => $user->email]))
+            ->assertSessionHasNoErrors()->assertRedirect();
+    }
+
+    /** @return array<string, int> «id+id» => сумма */
+    private function prices(User $user): array
+    {
+        return StudentTariff::where('user_id', $user->id)->with('enrollments')->get()
+            ->mapWithKeys(fn ($t) => [$t->enrollments->pluck('course_id')->sort()->implode('+') => $t->amount_cents])->all();
+    }
+
+    private function both(): string
+    {
+        return $this->social->id.'+'.$this->history->id;
+    }
+
+    /** @test */
+    public function new_student_gets_the_standard_price_and_it_stays_when_the_course_price_changes()
+    {
+        $this->post(route('admin.user.store'), $this->form([$this->social]))->assertSessionHasNoErrors();
+        $user = User::where('email', 'masha@example.com')->firstOrFail();
+        $this->assertSame([(string) $this->social->id => 480000], $this->normalize($user));
+
+        $this->social->update(['price_cents' => 550000]);
+        $this->edit($user, [$this->social]);
+        $this->assertSame([(string) $this->social->id => 480000], $this->normalize($user));
+    }
+
+    private function normalize(User $user): array
+    {
+        return collect($this->prices($user))->mapWithKeys(fn ($v, $k) => [(string) $k => $v])->all();
+    }
+
+    /** @test */
+    public function two_courses_are_a_package_and_a_typed_price_wins()
+    {
+        $this->post(route('admin.user.store'), $this->form([$this->social, $this->history]));
+        $this->assertSame([$this->both() => 680000], $this->prices(User::where('email', 'masha@example.com')->first()));
+
+        $this->post(route('admin.user.store'), $this->form([$this->social, $this->history], ['email' => 'b@example.com', 'price_rub' => 6400]));
+        $this->assertSame([$this->both() => 640000], $this->prices(User::where('email', 'b@example.com')->first()));
+    }
+
+    /** @test */
+    public function adding_and_removing_a_course_recalculates_only_the_standard_price()
+    {
+        $user = $this->student([$this->social]);
+        app(Tariffs::class)->save($user, [$this->social->id], 480000);
+        $this->edit($user, [$this->social, $this->history]);
+        $this->assertSame([$this->both() => 680000], $this->prices($user));
+
+        $this->patch(route('admin.crm.course.remove', [$user, $this->history]))->assertOk();
+        $this->assertSame([$this->social->id => 480000], $this->prices($user));
+
+        // Своя цена: новую не угадываем, ученик виден в списке без суммы.
+        $old = $this->student([$this->social], 'Петя');
+        app(Tariffs::class)->save($old, [$this->social->id], 440000);
+        $this->edit($old, [$this->social, $this->history]);
+        $this->assertSame([$this->social->id => 440000], $this->prices($old));
+        $rows = app(StudentPricing::class)->unpriced();
+        $this->assertCount(1, $rows);
+        $this->assertNull($rows[0]['amountCents']);
+        $this->assertEqualsCanonicalizing([$this->social->id, $this->history->id], $rows[0]['courseIds']);
+    }
+
+    /** @test */
+    public function an_old_package_price_is_not_kept_for_one_course()
+    {
+        $user = $this->student([$this->social, $this->history]);
+        $this->pay($user, 6400, [$this->history->id]);
+        $this->assertSame([$this->both() => 640000], $this->prices($user));
+
+        $this->edit($user, [$this->social]);
+        $this->assertSame([], $this->prices($user));
+        $this->assertNull(app(StudentPricing::class)->unpriced()->sole()['amountCents']);
+    }
+
+    private function pay(User $user, int $rub, array $also = [])
+    {
+        return $this->postJson(route('admin.crm.payments.store', [$user, $this->social]), [
+            'amount_rub' => $rub, 'paid_at' => now()->toDateString(), 'billing_interval_days' => 30, 'also_course_ids' => $also,
+        ])->assertOk();
+    }
+
+    /** @test */
+    public function first_recorded_payment_pins_the_price_and_undo_unpins_it()
+    {
+        $user = $this->student([$this->social]);
+        $this->pay($user, 44000);
+        $this->assertSame([$this->social->id => 4400000], $this->prices($user));
+        $this->delete(route('admin.crm.payments.destroy', $user->payments()->latest('id')->first()))->assertOk();
+        $this->assertSame([], $this->prices($user));
+
+        $this->pay($user, 4400);
+        $this->travel(5)->minutes();
+        $this->pay($user, 4800); // закреплённую цену оплата не поднимает
+        $this->assertSame([$this->social->id => 440000], $this->prices($user));
+    }
+
+    /** @test */
+    public function pages_show_students_without_a_price_even_while_online_payment_is_off()
+    {
+        $priced = $this->student([$this->social], 'Света');
+        app(Tariffs::class)->save($priced, [$this->social->id], 480000);
+        $none = $this->student([$this->social], 'Незаметный');
+        $paid = $this->student([$this->social], 'Старичок');
+        app(BillingService::class)->recordPayment($paid, $this->social, 440000, 'manual');
+        $second = $this->student([$this->social], 'Старичок2');
+        app(BillingService::class)->recordPayment($second, $this->social, 430000, 'manual');
+        // Бессрочный доступ цены не требует.
+        CourseUser::where('user_id', $this->student([$this->social], 'Бессрочный')->id)->update(['expires_at' => null]);
+
+        $this->get(route('admin.user.show', $priced))->assertOk()
+            ->assertSee('Родителям и оплата')->assertSee('Ученики без цены')->assertSee('Незаметный')
+            ->assertSee('Закрепить все по последним оплатам (2)')->assertDontSee('Бессрочный')->assertDontSee('нет цены');
+        $this->get(route('admin.user.show', $none))->assertOk()->assertSee('нет цены')->assertSee('value="4800"', false);
+        $this->get(route('admin.user.create'))->assertOk()->assertSee('price_rub')->assertSee('data-price="480000"', false);
+        $this->get(route('admin.user.edit', $priced))->assertOk()->assertSee('value="4800"', false);
+
+        $this->post(route('admin.user.prices.from-payments'))->assertRedirect();
+        $this->assertSame([$this->social->id => 440000], $this->prices($paid));
+        $this->assertSame([], $this->prices($none));
+
+        $this->post(route('admin.user.tariffs.store', $none), ['amount_rub' => 4800, 'course_ids' => [$this->social->id]])->assertRedirect();
+        $this->assertCount(0, app(StudentPricing::class)->unpriced());
+
+        config(['yookassa.enabled' => true]);
+        $this->get(route('admin.payments.online'))->assertOk()->assertDontSee('Ученики без цены');
+    }
+}

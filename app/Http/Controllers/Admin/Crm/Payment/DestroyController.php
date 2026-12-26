@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CrmEvent;
 use App\Models\Payment;
 use App\Service\BillingService;
+use App\Service\Payments\StudentPricing;
 use App\Support\CrmCourseState;
 
 /**
@@ -14,7 +15,7 @@ use App\Support\CrmCourseState;
  */
 class DestroyController extends Controller
 {
-    public function __invoke(Payment $payment, BillingService $billing)
+    public function __invoke(Payment $payment, BillingService $billing, StudentPricing $pricing)
     {
         $user = $payment->user;
         $course = $payment->course;
@@ -25,6 +26,7 @@ class DestroyController extends Controller
 
         try {
             $billing->rollbackPayment($payment);
+            $pricing->undoPaymentPin($payment);
             CrmEvent::log($user, 'payment_undo', 'Отменён платёж: '.$label, $course?->id);
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);

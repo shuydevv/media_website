@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CourseUser;
 use App\Models\StudentTariff;
 use App\Models\User;
+use App\Service\Payments\StudentPricing;
 use App\Service\Payments\Tariffs;
 use Illuminate\Http\Request;
 
@@ -13,6 +14,7 @@ use Illuminate\Http\Request;
  * Цена обучения ученика (StudentTariff): сумма + курсы, которые она
  * продлевает. По ней ученик и родитель платят онлайн. Курс без тарифа
  * оплачивается по цене курса (с промокодом на скидку, если подключён).
+ * Сами цены закрепляет Service\Payments\StudentPricing.
  */
 class TariffController extends Controller
 {
@@ -38,7 +40,13 @@ class TariffController extends Controller
         abort_unless($tariff->user_id === $user->id, 404);
         $tariffs->delete($tariff);
 
-        return back()->with('success', 'Цена удалена — курсы оплачиваются по цене курса.');
+        return back()->with('success', 'Цена удалена — ученик теперь в списке «Без цены».');
+    }
+
+    /** Список «Без цены»: закрепить суммы последних оплат всем сразу. */
+    public function fromPayments(StudentPricing $pricing)
+    {
+        return back()->with('success', 'Закреплено цен по последним оплатам: '.$pricing->fillFromPayments(auth()->id()).'.');
     }
 
     private function validated(Request $request, User $user): array

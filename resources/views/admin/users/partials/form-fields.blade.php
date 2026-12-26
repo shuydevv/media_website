@@ -2,6 +2,8 @@
     Общие поля формы пользователя — create.blade.php и edit.blade.php.
     $user       — редактируемый пользователь или null при создании
     $enrolledUntil — [course_id => 'Y-m-d'] уже выданных доступов (только edit)
+    $priceForm  — цена за месяц (Admin\User\EditController::priceForm()) или null,
+                  если её правят только на странице ученика
 --}}
 @php
     $user = $user ?? null;
@@ -42,7 +44,7 @@
             @endphp
             <div class="course-row flex flex-wrap items-center gap-x-3 gap-y-2 border border-zinc-200 rounded-xl px-3 py-2.5">
                 <div class="flex-1 min-w-[200px]">
-                    <x-ui.checkbox name="course_ids[]" :value="$course->id" :checked="$isChecked" class="course-toggle">{{ $course->title }}</x-ui.checkbox>
+                    <x-ui.checkbox name="course_ids[]" :value="$course->id" :checked="$isChecked" class="course-toggle" data-price="{{ (int) $course->price_cents }}">{{ $course->title }}</x-ui.checkbox>
                 </div>
                 <input type="date" name="access_until[{{ $course->id }}]"
                        value="{{ old('access_until.'.$course->id, $currentUntil) }}"
@@ -52,6 +54,16 @@
             </div>
         @endforeach
     </div>
+
+    @if($priceForm)
+        <div class="mt-4 pt-4 border-t border-zinc-100" id="price-block" data-form='@json($priceForm)'>
+            <x-ui.input name="price_rub" type="number" min="1" step="any" label="Цена за месяц, ₽" note="за все отмеченные курсы" inputmode="decimal" class="sm:max-w-[200px]"
+                        value="{{ old('price_rub', $priceForm['amountCents'] ? $priceForm['amountCents'] / 100 : null) }}" />
+            <p class="ui-hint" id="price-hint"></p>
+        </div>
+    @elseif($user?->isStudent())
+        <p class="text-xs text-zinc-500 mt-4">Цена этого ученика меняется <a href="{{ route('admin.user.show', $user) }}" class="text-apple-blue-700 hover:underline">на его странице</a>.</p>
+    @endif
 </x-ui.card>
 
 @push('page-scripts')
@@ -64,5 +76,41 @@ document.querySelectorAll('.course-toggle').forEach(function (checkbox) {
     checkbox.addEventListener('change', sync);
     sync(); // сразу применить при отрисовке (в т.ч. после ошибки валидации с old())
 });
+
+// Цена за месяц подставляется по отмеченным курсам: один — цена курса, два —
+// пакет (то же считает StudentPricing::standardPrice()). Вписанную руками
+// и старую цену ученика не трогаем.
+(function () {
+    var block = document.getElementById('price-block');
+    if (!block) return;
+    var form = JSON.parse(block.dataset.form);
+    var input = block.querySelector('input');
+    var hint = document.getElementById('price-hint');
+    var typed = @json(old('price_rub') !== null);
+    var initial = form.courseIds.map(String).sort().join();
+
+    var checked = function () { return Array.from(document.querySelectorAll('.course-toggle')).filter(function (c) { return c.checked; }); };
+    var standard = function (boxes) {
+        var prices = boxes.map(function (c) { return +c.dataset.price; }).filter(function (p) { return p > 0; });
+        if (prices.length === 1) return prices[0];
+        if (prices.length === 2) return Math.min(prices[0] + prices[1], form.package || Infinity);
+        return null;
+    };
+    var sync = function () {
+        var boxes = checked();
+        var same = boxes.map(function (c) { return c.value; }).sort().join() === initial;
+        var cents = same ? form.amountCents : (form.guess ? standard(boxes) : null);
+        if (!typed) input.value = cents ? cents / 100 : '';
+        block.hidden = boxes.length === 0;
+        hint.textContent = input.value
+            ? 'Закрепится за учеником на весь год. Меняется только вручную.'
+            : (form.amountCents && !same
+                ? 'Сейчас своя цена ' + form.amountCents / 100 + ' ₽ — впишите новую за отмеченные курсы.'
+                : 'Цены нет — впишите, иначе ученик попадёт в список «Без цены».');
+    };
+    input.addEventListener('input', function () { typed = input.value !== ''; sync(); });
+    document.querySelectorAll('.course-toggle').forEach(function (c) { c.addEventListener('change', sync); });
+    sync();
+})();
 </script>
 @endpush

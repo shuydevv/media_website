@@ -8,6 +8,7 @@ use App\Models\CourseUser;
 use App\Models\CrmEvent;
 use App\Models\User;
 use App\Service\EnrollmentService;
+use App\Service\Payments\StudentPricing;
 
 /**
  * Кнопка «Убрать курс» в строке курса CRM: админ сам снял ученика с курса
@@ -19,13 +20,14 @@ use App\Service\EnrollmentService;
  */
 class RemoveCourseController extends Controller
 {
-    public function __invoke(User $user, Course $course, EnrollmentService $enroll)
+    public function __invoke(User $user, Course $course, EnrollmentService $enroll, StudentPricing $pricing)
     {
         CourseUser::where('user_id', $user->id)
             ->where('course_id', $course->id)
             ->firstOrFail();
 
         $enroll->complete($user, $course);
+        $pricing->coursesRemoved($user, [$course->id]);
         CrmEvent::log($user, 'course_removed', 'Убрал с курса', $course->id);
 
         $user->load('courses');

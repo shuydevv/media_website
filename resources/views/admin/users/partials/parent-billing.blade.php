@@ -5,8 +5,8 @@
 --}}
 @php
     use App\Models\OnlinePayment;
+    use App\Service\Payments\StudentPricing;
     use App\Support\Money;
-    $courseTitles = $billing['enrollments']->mapWithKeys(fn ($p) => [$p->course_id => $p->course->title]);
     $statusLabels = [
         OnlinePayment::STATUS_NEW => ['создаётся', 'gray'],
         OnlinePayment::STATUS_PENDING => ['не оплачен', 'gray'],
@@ -54,13 +54,16 @@
 
     @endif
 
-    {{-- Цена обучения (выключатель YOOKASSA_ENABLED) --}}
-    @if(\App\Support\Feature::on('payments'))
-    <div class="mt-5 pt-4 border-t border-zinc-100">
-        <div class="{{ $label }} mb-1.5">Цена для ученика</div>
-        @if(! \App\Service\Payments\OnlinePayments::enabled())
-            <p class="text-xs text-apple-orange-800 mb-2">Онлайн-оплата пока выключена (YOOKASSA_ENABLED) — кнопки «Оплатить» никто не видит.</p>
-        @endif
+    {{-- Цена обучения: видна админу всегда, цены заводят до включения онлайн-оплаты --}}
+    @php
+        $ownUnpriced = $billing['unpriced']->filter(fn ($r) => $r['user']->is($user));
+        $othersUnpriced = $billing['unpriced']->reject(fn ($r) => $r['user']->is($user));
+    @endphp
+    <div class="@if(\App\Support\Feature::on('parent_page')) mt-5 pt-4 border-t border-zinc-100 @endif">
+        <div class="flex flex-wrap items-center gap-2 mb-1.5">
+            <div class="{{ $label }}">Цена для ученика</div>
+            @if($ownUnpriced->isNotEmpty())<x-ui.badge tone="red">нет цены</x-ui.badge>@endif
+        </div>
 
         @if($billing['enrollments']->isEmpty())
             <p class="text-sm text-zinc-500">Нет активных курсов.</p>
@@ -71,7 +74,7 @@
                     @csrf
                     @method('PATCH')
                     <div class="flex items-center gap-1.5">
-                        <input type="number" name="amount_rub" min="1" step="1" value="{{ (int) round($tariff->amount_cents / 100) }}" class="ui-input w-28" aria-label="Сумма, ₽"> ₽
+                        <input type="number" name="amount_rub" min="1" step="1" value="{{ (int) round($tariff->amount_cents / 100) }}" class="ui-input w-28" aria-label="Сумма, ₽"> ₽ {{ StudentPricing::period($tariff->enrollments) }}
                     </div>
                     @foreach($billing['enrollments'] as $p)
                         <label class="inline-flex items-center gap-1.5 text-zinc-700">
@@ -86,26 +89,15 @@
 
             @php $untariffed = $billing['enrollments']->whereNull('tariff_id'); @endphp
             @if($untariffed->isNotEmpty())
-                @foreach($billing['suggestions'] as $s)
-                    <form method="POST" action="{{ route('admin.user.tariffs.store', $user) }}" class="flex flex-wrap items-center gap-2 py-2 text-sm">
-                        @csrf
-                        <input type="hidden" name="amount_rub" value="{{ $s['amountCents'] / 100 }}">
-                        @foreach($s['course_ids'] as $id)
-                            <input type="hidden" name="course_ids[]" value="{{ $id }}">
-                        @endforeach
-                        <span class="text-zinc-600">
-                            По последней оплате ({{ $s['paidAt']->format('d.m.Y') }}):
-                            <span class="text-zinc-900">{{ Money::format($s['amountCents']) }}</span> за
-                            {{ collect($s['course_ids'])->map(fn ($id) => $courseTitles[$id] ?? '#'.$id)->implode(' + ') }}
-                        </span>
-                        <x-ui.button type="submit" variant="secondary" size="xs">Взять эту цену</x-ui.button>
-                    </form>
+                @foreach($ownUnpriced as $row)
+                    @include('admin.users.partials.unpriced-row', ['row' => $row, 'showName' => false])
                 @endforeach
 
+                @if($ownUnpriced->isEmpty() || $billing['enrollments']->count() > 1)
                 <form method="POST" action="{{ route('admin.user.tariffs.store', $user) }}" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-2 text-sm">
                     @csrf
                     <div class="flex items-center gap-1.5">
-                        <input type="number" name="amount_rub" min="1" step="1" placeholder="Сумма" class="ui-input w-28" aria-label="Сумма, ₽"> ₽
+                        <input type="number" name="amount_rub" min="1" step="1" placeholder="Другая" class="ui-input w-28" aria-label="Сумма, ₽"> ₽ {{ StudentPricing::period($untariffed) }}
                     </div>
                     @foreach($untariffed as $p)
                         <label class="inline-flex items-center gap-1.5 text-zinc-700">
@@ -115,15 +107,16 @@
                     @endforeach
                     <x-ui.button type="submit" size="xs">Задать цену</x-ui.button>
                 </form>
-                <p class="text-xs text-zinc-500">
-                    Без своей цены курс оплачивается по цене курса
-                    ({{ $untariffed->map(fn ($p) => $p->course->title.' — '.Money::format((int) $p->course->price_cents))->implode(', ') }}).
-                    Отметьте несколько курсов — получится пакет: одна оплата продлит все.
-                </p>
+                @endif
             @endif
+            <p class="text-xs text-zinc-500 mt-1">Цена закреплена на весь год: если изменится цена курса, у ученика останется эта. Несколько отмеченных курсов — пакет, одна оплата продлевает все.</p>
         @endif
     </div>
-    @endif
+
+    {{-- Все остальные без цены --}}
+    <div class="mt-5 pt-4 border-t border-zinc-100">
+        @include('admin.users.partials.unpriced', ['rows' => $othersUnpriced, 'open' => false])
+    </div>
 
     {{-- Онлайн-оплаты --}}
     @if(\App\Support\Feature::on('payments') && $billing['onlinePayments']->isNotEmpty())

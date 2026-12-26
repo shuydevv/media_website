@@ -1,0 +1,289 @@
+<?php
+
+namespace App\Service\Payments;
+
+use App\Models\Course;
+use App\Models\CourseUser;
+use App\Models\Payment;
+use App\Models\StudentTariff;
+use App\Models\User;
+use Illuminate\Support\Collection;
+
+/**
+ * Цены учеников без ручной работы. Цена закрепляется за учеником
+ * (StudentTariff) при выдаче курса или при первой записанной оплате и
+ * дальше сама не меняется: новая цена курса на закреплённых не влияет,
+ * поднять можно только руками (решение 26.12.2026).
+ *
+ * Если цену нельзя определить наверняка (старый ученик со своей ценой
+ * добавил или убрал курс, цена за две недели), она не угадывается — ученик
+ * попадает в список «Без цены» (unpriced()).
+ */
+class StudentPricing
+{
+    private const LIVE = ['active', 'suspended'];
+
+    public function __construct(private Tariffs $tariffs)
+    {
+    }
+
+    /**
+     * Обычная цена за месяц: один курс — его цена, два — пакет из
+     * config/legal.php. Для трёх и больше обычной цены нет.
+     *
+     * @param  Collection<int, Course>  $courses
+     */
+    public function standardPrice(Collection $courses): ?int
+    {
+        $prices = $courses->map(fn (Course $c) => (int) $c->price_cents)->filter(fn (int $cents) => $cents > 0);
+
+        return match ($prices->count()) {
+            1 => $prices->first(),
+            2 => min($prices->sum(), $this->packagePrice() ?? PHP_INT_MAX),
+            default => null,
+        };
+    }
+
+    public function packagePrice(): ?int
+    {
+        $rub = config('legal.prices.2');
+
+        return $rub ? (int) $rub * 100 : null;
+    }
+
+    /** Платил ли ученик раньше: тогда у него могла быть своя, старая цена. */
+    public function hasPaidBefore(User $user): bool
+    {
+        return Payment::where('user_id', $user->id)
+            ->where('status', 'succeeded')->where('is_promise', false)->where('amount_cents', '>', 0)
+            ->exists();
+    }
+
+    /**
+     * Ученику только что выдали курсы, цену не ввели: закрепляем обычную.
+     *
+     * @param  int[]  $newCourseIds
+     */
+    public function assignForNewCourses(User $user, array $newCourseIds): void
+    {
+        if (! $this->isPriceable($user) || $newCourseIds === []) {
+            return;
+        }
+
+        $live = $this->livePivots($user);
+        $priced = $live->whereNotNull('tariff_id');
+        $new = $live->whereNull('tariff_id')->whereIn('course_id', $newCourseIds);
+        $unpricedBefore = $live->filter(fn (CourseUser $p) => $this->needsPrice($p))->whereNotIn('course_id', $newCourseIds);
+        if ($new->isEmpty() || $unpricedBefore->isNotEmpty() || ! $this->isMonthly($new->concat($priced))) {
+            return;
+        }
+
+        $tariffIds = $priced->pluck('tariff_id')->unique();
+        if ($tariffIds->count() > 1) {
+            return;
+        }
+
+        $tariff = $tariffIds->isEmpty() ? null : StudentTariff::find($tariffIds->first());
+        $guessable = $tariff
+            ? $tariff->amount_cents === $this->standardPrice($priced->pluck('course'))
+            : ! $this->hasPaidBefore($user);
+        $all = $priced->concat($new);
+        $amount = $this->standardPrice($all->pluck('course'));
+        if ($guessable && $amount !== null) {
+            $this->tariffs->save($user, $all->pluck('course_id')->all(), $amount, $tariff);
+        }
+    }
+
+    /**
+     * Курсы закрыты. Цена пакета за оставшийся курс уже не верна: обычная —
+     * пересчитывается, своя — снимается (ученик уйдёт в «Без цены»).
+     *
+     * @param  int[]  $courseIds
+     */
+    public function coursesRemoved(User $user, array $courseIds): void
+    {
+        $removed = CourseUser::with('course')->where('user_id', $user->id)
+            ->whereIn('course_id', $courseIds)->whereNotNull('tariff_id')->get();
+
+        foreach ($removed->groupBy('tariff_id') as $tariffId => $gone) {
+            $tariff = StudentTariff::find($tariffId);
+            $left = $this->livePivots($user)->where('tariff_id', $tariffId)->whereNotIn('course_id', $courseIds);
+            if (! $tariff) {
+                continue;
+            }
+
+            $wasStandard = $tariff->amount_cents === $this->standardPrice($left->concat($gone)->pluck('course')->filter());
+            $amount = $this->standardPrice($left->pluck('course'));
+            if ($left->isNotEmpty() && $wasStandard && $amount !== null) {
+                $this->tariffs->save($user, $left->pluck('course_id')->all(), $amount, $tariff);
+            } else {
+                $this->tariffs->delete($tariff);
+            }
+        }
+    }
+
+    /**
+     * Записана оплата за месяц: если у курсов ещё нет цены, закрепляем
+     * заплаченную сумму. Уже закреплённую цену оплата не меняет.
+     *
+     * @param  int[]  $courseIds  все курсы, которые продлила эта оплата
+     */
+    public function pinFromPayment(User $user, array $courseIds, int $amountCents): void
+    {
+        if (! $this->isPriceable($user) || $amountCents < 100) {
+            return;
+        }
+
+        $live = $this->livePivots($user);
+        $paid = $live->whereIn('course_id', $courseIds);
+        $tariffIds = $paid->pluck('tariff_id')->filter()->unique();
+        if (! $paid->contains(fn (CourseUser $p) => $this->needsPrice($p)) || ! $this->isMonthly($paid)) {
+            return;
+        }
+        // Оплата закрыла лишь часть уже заведённого пакета — не разбираем его.
+        if ($live->whereIn('tariff_id', $tariffIds)->whereNotIn('course_id', $courseIds)->isNotEmpty()) {
+            return;
+        }
+
+        $this->tariffs->save($user, $paid->pluck('course_id')->all(), $amountCents);
+    }
+
+    /** Отменён ошибочный платёж: снимаем цену, закреплённую им же. */
+    public function undoPaymentPin(Payment $payment): void
+    {
+        if ($payment->amount_cents <= 0 || ! $payment->created_at) {
+            return;
+        }
+
+        StudentTariff::where('user_id', $payment->user_id)
+            ->whereNull('set_by')
+            ->where('amount_cents', $payment->amount_cents)
+            ->whereBetween('created_at', [$payment->created_at, $payment->created_at->copy()->addMinute()])
+            ->whereHas('enrollments', fn ($q) => $q->where('course_id', $payment->course_id))
+            ->get()
+            ->each(fn (StudentTariff $t) => $this->tariffs->delete($t));
+    }
+
+    /**
+     * Ученики с активными курсами без закреплённой цены и предложение, что
+     * записать. amountCents = null — сумму должен вписать админ.
+     *
+     * @return Collection<int, array{user: User, courseIds: int[], titles: string, amountCents: ?int, fromPayment: bool, hint: string, period: string}>
+     */
+    public function unpriced(?User $only = null): Collection
+    {
+        $byUser = CourseUser::with(['course', 'tariff'])
+            ->whereIn('status', self::LIVE)
+            ->whereHas('course')
+            ->whereIn('user_id', User::visibleInCrm()->where('role', User::ROLE_READER)
+                ->when($only, fn ($q) => $q->whereKey($only->id))->select('id'))
+            ->get()
+            ->groupBy('user_id')
+            ->filter(fn (Collection $pivots) => $pivots->contains(fn ($p) => $this->needsPrice($p)));
+
+        $users = User::whereIn('id', $byUser->keys())->orderBy('first_name')->orderBy('last_name')->get();
+        $payments = $this->tariffs->paidPayments($byUser->keys()->all())->groupBy('user_id');
+
+        return $users->flatMap(fn (User $user) => $this->proposals(
+            $user, $byUser[$user->id], $payments->get($user->id, collect()),
+        ))->values();
+    }
+
+    /** Закрепить цены по последним оплатам всем из списка; возвращает число цен. */
+    public function fillFromPayments(?int $setBy = null): int
+    {
+        $rows = $this->unpriced()->where('fromPayment', true);
+        $rows->each(fn (array $r) => $this->tariffs->save($r['user'], $r['courseIds'], $r['amountCents'], null, $setBy));
+
+        return $rows->count();
+    }
+
+    public static function period(iterable $pivots): string
+    {
+        return collect($pivots)->contains(fn ($p) => (int) $p->billing_interval_days === 14) ? 'за 2 недели' : 'за месяц';
+    }
+
+    /** Все ли курсы ученика оплачиваются помесячно и без промокода на скидку. */
+    public function isMonthly(Collection $pivots): bool
+    {
+        return $pivots->every(fn (CourseUser $p) => in_array($p->billing_interval_days, [null, 30], false) && ! $p->promo_code_id);
+    }
+
+    /** @return Collection<int, CourseUser> */
+    public function livePivots(User $user): Collection
+    {
+        return CourseUser::with('course')->where('user_id', $user->id)
+            ->whereIn('status', self::LIVE)->whereHas('course')->get();
+    }
+
+    private function proposals(User $user, Collection $pivots, Collection $payments): Collection
+    {
+        $row = function (Collection $group, ?int $amount, bool $fromPayment, string $hint) use ($user) {
+            return [
+                'user' => $user,
+                'courseIds' => $group->pluck('course_id')->values()->all(),
+                'titles' => $group->pluck('course.title')->implode(' + '),
+                'amountCents' => $amount,
+                'fromPayment' => $fromPayment,
+                'hint' => $hint,
+                'period' => self::period($group),
+            ];
+        };
+
+        $unpriced = $pivots->whereNull('tariff_id');
+        $rows = collect();
+        $covered = [];
+        foreach ($this->tariffs->suggestionsFrom($unpriced->pluck('course_id'), $payments) as $s) {
+            $group = $unpriced->whereIn('course_id', $s['course_ids']);
+            if (! $group->contains(fn ($p) => $this->needsPrice($p)) || $group->contains(fn ($p) => $p->promo_code_id)) {
+                continue;
+            }
+            $rows->push($row($group, $s['amountCents'], true, 'последняя оплата '.$s['paidAt']->format('d.m.Y')));
+            $covered = [...$covered, ...$s['course_ids']];
+        }
+
+        $rest = $unpriced->whereNotIn('course_id', $covered)->filter(fn ($p) => $this->needsPrice($p));
+        if ($rest->isEmpty()) {
+            return $rows;
+        }
+
+        // Один тариф уже есть — предлагаем общую цену за все курсы.
+        $priced = $pivots->whereNotNull('tariff_id');
+        if ($rows->isEmpty() && $priced->pluck('tariff_id')->unique()->count() === 1) {
+            $was = (int) $priced->first()->tariff?->amount_cents;
+            $all = $priced->concat($rest);
+            $standard = $was === $this->standardPrice($priced->pluck('course')) && $this->isMonthly($all);
+
+            return $rows->push($row($all, $standard ? $this->standardPrice($all->pluck('course')) : null, false,
+                'добавлен курс, раньше платил '.self::rub($was)));
+        }
+
+        if ($rows->isNotEmpty() || $priced->isNotEmpty() || ! $this->isMonthly($rest)) {
+            return $rows->push($row($rest, null, false, 'впишите цену'));
+        }
+
+        return $payments->contains(fn ($p) => $p->amount_cents > 0)
+            ? $rows->push($row($rest, null, false, 'платил за другой набор курсов — впишите цену'))
+            : $rows->push($row($rest, $this->standardPrice($rest->pluck('course')), false, 'оплат не было — обычная цена'));
+    }
+
+    /** Нужна ли курсу цена: не нужна бессрочному, бесплатному и промодоступу. */
+    private function needsPrice(CourseUser $p): bool
+    {
+        return $p->status === 'active'
+            && $p->tariff_id === null
+            && ! $p->promo_code_id
+            && (int) $p->course?->price_cents > 0
+            && ! ($p->billing_interval_days === null && ($p->expires_at === null || $p->source === 'promo'));
+    }
+
+    private function isPriceable(User $user): bool
+    {
+        return $user->isStudent() && ! $user->is_demo && ! $user->crm_excluded;
+    }
+
+    public static function rub(int $cents): string
+    {
+        return number_format($cents / 100, $cents % 100 ? 2 : 0, ',', ' ').' ₽';
+    }
+}

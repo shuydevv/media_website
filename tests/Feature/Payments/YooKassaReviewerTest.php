@@ -42,8 +42,8 @@ class YooKassaReviewerTest extends TestCase
         $this->get('/home')->assertRedirect(route('student.pay.show'));
         $this->get('/student/pay')->assertOk()
             ->assertSee('Обществознание')
-            ->assertSee('Оплатить 4 400')
-            ->assertSee('Два курса — 6 400 ₽')
+            ->assertSee('Оплатить 4 800')
+            ->assertSee('Два курса — 6 800 ₽')
             ->assertSee('ИНН '.config('legal.inn'))
             ->assertSee(config('legal.phone'))
             ->assertSee(config('legal.email'))
@@ -94,7 +94,7 @@ class YooKassaReviewerTest extends TestCase
     }
 
     /** @test */
-    public function two_courses_are_one_package_for_6400()
+    public function two_courses_are_one_package_for_6800()
     {
         $second = Course::create(['title' => 'История', 'description' => 'т', 'price_cents' => 100000]);
         $this->reviewer(); // повторный запуск с другим набором меняет цену
@@ -103,7 +103,7 @@ class YooKassaReviewerTest extends TestCase
 
         $offers = app(\App\Service\Payments\OnlinePayments::class)->offers($user);
         $this->assertCount(1, $offers);
-        $this->assertSame(640000, $offers[0]['amountCents']);
+        $this->assertSame(680000, $offers[0]['amountCents']);
         $this->assertCount(2, $offers[0]['rows']);
     }
 

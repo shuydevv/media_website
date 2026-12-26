@@ -97,7 +97,7 @@
 <x-ui.card class="space-y-4">
     <h2 class="sans-medium text-lg text-zinc-900">Цена</h2>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <x-ui.input type="number" step="0.01" min="0" name="price_rub" label="Цена, ₽" inputmode="decimal" required
+        <x-ui.input type="number" step="0.01" min="0" name="price_rub" label="Цена за месяц, ₽" inputmode="decimal" required
                     value="{{ old('price_rub', $course ? $course->price_cents / 100 : null) }}" />
         <x-ui.input type="number" step="0.01" min="0" name="old_price_rub" label="Старая цена, ₽" note="необязательно" inputmode="decimal"
                     value="{{ old('old_price_rub', $course && $course->old_price_cents !== null ? $course->old_price_cents / 100 : null) }}" />

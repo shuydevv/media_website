@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin\Payments;
 use App\Http\Controllers\Controller;
 use App\Models\OnlinePayment;
 use App\Service\Payments\OnlinePayments;
+use App\Service\Payments\StudentPricing;
 use Illuminate\Http\Request;
 
 /**
@@ -15,7 +16,7 @@ use Illuminate\Http\Request;
  */
 class OnlinePaymentsController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, StudentPricing $pricing)
     {
         $filter = $request->query('show', 'receipts');
 
@@ -29,6 +30,7 @@ class OnlinePaymentsController extends Controller
         return view('admin.payments.online', [
             'payments' => $query->paginate(50)->withQueryString(),
             'filter' => $filter,
+            'unpriced' => $pricing->unpriced(),
             'enabled' => OnlinePayments::enabled(),
             'receiptsTodo' => OnlinePayment::where('status', OnlinePayment::STATUS_SUCCEEDED)->whereNull('receipt_done_at')->where('is_test', false)->count(),
         ]);

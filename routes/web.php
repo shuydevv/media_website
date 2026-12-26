@@ -292,13 +292,14 @@ Route::group(['namespace' => 'App\Http\Controllers\Admin', 'prefix' => 'admin',
             Route::post('/{user}/feedback', 'Feedback\StoreController')->name('admin.user.feedback.store');
             Route::delete('/{user}/feedback/{feedback}', 'Feedback\DestroyController')->name('admin.user.feedback.destroy');
 
-            // Ссылка для родителя и цена обучения ученика (онлайн-оплата ЮKassa).
-            // Пока разделы выключены (config/features.php, YOOKASSA_ENABLED) — 404.
+            // Ссылка для родителя; пока раздел выключен (config/features.php) — 404.
             Route::post('/{user}/parent-link', 'ParentLinkController@store')->middleware('feature:parent_page')->name('admin.user.parent-link.store');
             Route::delete('/{user}/parent-link', 'ParentLinkController@destroy')->middleware('feature:parent_page')->name('admin.user.parent-link.destroy');
-            Route::post('/{user}/tariffs', 'TariffController@store')->middleware('feature:payments')->name('admin.user.tariffs.store');
-            Route::patch('/{user}/tariffs/{tariff}', 'TariffController@update')->middleware('feature:payments')->name('admin.user.tariffs.update');
-            Route::delete('/{user}/tariffs/{tariff}', 'TariffController@destroy')->middleware('feature:payments')->name('admin.user.tariffs.destroy');
+            // Цены админ заводит и до включения онлайн-оплаты.
+            Route::post('/prices/from-payments', 'TariffController@fromPayments')->name('admin.user.prices.from-payments');
+            Route::post('/{user}/tariffs', 'TariffController@store')->name('admin.user.tariffs.store');
+            Route::patch('/{user}/tariffs/{tariff}', 'TariffController@update')->name('admin.user.tariffs.update');
+            Route::delete('/{user}/tariffs/{tariff}', 'TariffController@destroy')->name('admin.user.tariffs.destroy');
         });
 
         // Без 'namespace' => 'User' — контроллер лежит в Admin\Billing, передан полным классом

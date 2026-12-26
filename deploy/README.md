@@ -448,7 +448,7 @@ cd /var/www/poltav/current && php artisan queue:retry all
    `/student/pay` открыта при `YOOKASSA_ENABLED=false`; остальные ученики её не видят.
    ```bash
    php artisan yookassa:reviewer                                 # список курсов с id
-   php artisan yookassa:reviewer --course=ID --course=ID   # цены: один курс 4400, два 6400 (config/legal.php)
+   php artisan yookassa:reviewer --course=ID --course=ID   # цены: один курс 4800, два 6800 (config/legal.php)
    ```
    Команда печатает логин, пароль и адрес для ЮKassa. Повторный запуск возвращает курсы
    в «не оплачено» (новый пароль — `--password=…`), после проверки — `--delete`. Если задать

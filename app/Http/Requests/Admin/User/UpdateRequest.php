@@ -35,6 +35,9 @@ class UpdateRequest extends FormRequest
             'course_ids.*' => 'integer|exists:courses,id',
             'access_until' => 'nullable|array',
             'access_until.*' => 'nullable|date',
+            // Цена ученика за месяц за все отмеченные курсы (StudentTariff);
+            // пусто — обычная (Service\Payments\StudentPricing).
+            'price_rub' => 'nullable|numeric|min:1|max:1000000',
         ];
     }
 
@@ -51,6 +54,7 @@ class UpdateRequest extends FormRequest
 
     public function messages() {
         return [
+            'price_rub.*' => 'Цена — число от 1 ₽',
             'first_name.required' => 'Это поле необходимо для заполнения',
             'first_name.string' => 'Имя должно быть строкой',
             'email.required' => 'Это поле необходимо для заполнения',

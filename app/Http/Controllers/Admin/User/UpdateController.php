@@ -5,18 +5,23 @@ namespace App\Http\Controllers\Admin\User;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\User\UpdateRequest;
 use App\Models\Course;
+use App\Models\CourseUser;
+use App\Models\StudentTariff;
 use App\Models\User;
 use App\Service\EnrollmentService;
+use App\Service\Payments\StudentPricing;
+use App\Service\Payments\Tariffs;
 use Illuminate\Support\Carbon;
 
 class UpdateController extends Controller
 {
-    public function __invoke(UpdateRequest $request, User $user, EnrollmentService $enroll) {
+    public function __invoke(UpdateRequest $request, User $user, EnrollmentService $enroll, Tariffs $tariffs, StudentPricing $pricing) {
         $data = $request->validated();
 
         $courseIds = $data['course_ids'] ?? [];
         $accessUntil = $data['access_until'] ?? [];
-        unset($data['course_ids'], $data['access_until']);
+        $priceRub = $data['price_rub'] ?? null;
+        unset($data['course_ids'], $data['access_until'], $data['price_rub']);
 
         $data['name'] = $data['name'] ?: trim($data['first_name'].' '.($data['last_name'] ?? ''));
 
@@ -37,7 +42,8 @@ class UpdateController extends Controller
             ->pluck('courses.id')
             ->all();
 
-        foreach (array_diff($currentActiveCourseIds, $courseIds) as $courseId) {
+        $removedIds = array_values(array_diff($currentActiveCourseIds, $courseIds));
+        foreach ($removedIds as $courseId) {
             $enroll->complete($user, Course::findOrFail($courseId));
         }
 
@@ -51,6 +57,28 @@ class UpdateController extends Controller
             ]);
         }
 
+        if ($user->isStudent()) {
+            $pricing->coursesRemoved($user, $removedIds);
+            $this->savePrice($user, array_map('intval', $courseIds), $priceRub, $tariffs);
+            // Цену не ввели — новым курсам ставим обычную, если она очевидна.
+            $pricing->assignForNewCourses($user, array_values(array_diff($courseIds, $currentActiveCourseIds)));
+        }
+
         return redirect()->route('admin.user.show', $user)->with('success', 'Изменения сохранены.');
+    }
+
+    /** Цена из формы — за все отмеченные курсы; без изменений не трогаем. */
+    private function savePrice(User $user, array $courseIds, mixed $priceRub, Tariffs $tariffs): void
+    {
+        if ($priceRub === null || $courseIds === []) {
+            return;
+        }
+
+        $amount = (int) round($priceRub * 100);
+        $ids = CourseUser::where('user_id', $user->id)->whereIn('course_id', $courseIds)->pluck('tariff_id')->unique();
+        $current = $ids->count() === 1 && $ids->first() ? StudentTariff::find($ids->first()) : null;
+        if ($current?->amount_cents !== $amount) {
+            $tariffs->save($user, $courseIds, $amount, $current, auth()->id());
+        }
     }
 }

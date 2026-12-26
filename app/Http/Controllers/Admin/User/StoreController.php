@@ -7,6 +7,8 @@ use App\Http\Requests\Admin\User\StoreRequest;
 use App\Models\Course;
 use App\Models\User;
 use App\Service\EnrollmentService;
+use App\Service\Payments\StudentPricing;
+use App\Service\Payments\Tariffs;
 use App\Service\UserInviteService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
@@ -14,13 +16,14 @@ use Illuminate\Support\Str;
 
 class StoreController extends Controller
 {
-    public function __invoke(StoreRequest $request, EnrollmentService $enroll, UserInviteService $invite) {
+    public function __invoke(StoreRequest $request, EnrollmentService $enroll, UserInviteService $invite, Tariffs $tariffs, StudentPricing $pricing) {
         $data = $request->validated();
 
         $courseIds = $data['course_ids'] ?? [];
         $accessUntil = $data['access_until'] ?? [];
         $skipInvite = (bool) ($data['skip_invite'] ?? false);
-        unset($data['course_ids'], $data['access_until'], $data['skip_invite']);
+        $priceRub = $data['price_rub'] ?? null;
+        unset($data['course_ids'], $data['access_until'], $data['skip_invite'], $data['price_rub']);
 
         // "name" здесь — логин в телеграме (то же поле, что на онбординге
         // ученика), не полное имя. Админ может знать его заранее и указать
@@ -47,6 +50,13 @@ class StoreController extends Controller
                 'source' => 'manual',
                 'expires_at' => Carbon::parse($accessUntil[$courseId])->endOfDay(),
             ]);
+        }
+
+        // Цена закрепляется сразу: введённая в форме или обычная.
+        if ($user->isStudent() && $courseIds !== []) {
+            $priceRub !== null
+                ? $tariffs->save($user, $courseIds, (int) round($priceRub * 100), null, auth()->id())
+                : $pricing->assignForNewCourses($user, $courseIds);
         }
 
         // Служебная запись для внутренней работы в CRM — доступ к платформе

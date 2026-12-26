@@ -107,7 +107,7 @@
     </div>
 
     {{-- ── Родителям и оплата: ссылка для родителя, цена ученика ───────── --}}
-    @if(\App\Support\Feature::on('parent_page') || \App\Support\Feature::on('payments'))
+    @if($billing)
         @include('admin.users.partials.parent-billing')
     @endif
 

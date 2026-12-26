@@ -8,6 +8,7 @@ use App\Models\CourseUser;
 use App\Models\Payment;
 use App\Models\User;
 use App\Service\BillingService;
+use App\Service\Payments\StudentPricing;
 use App\Support\CrmCourseState;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +25,7 @@ class StoreController extends Controller
     /** Повторный такой же платёж за это время считаем двойным нажатием. */
     private const DUPLICATE_WINDOW_SECONDS = 120;
 
-    public function __invoke(Request $request, User $user, Course $course, BillingService $billing)
+    public function __invoke(Request $request, User $user, Course $course, BillingService $billing, StudentPricing $pricing)
     {
         $data = $request->validate([
             'amount_rub' => ['required', 'numeric', 'min:0', 'max:1000000'],
@@ -66,7 +67,7 @@ class StoreController extends Controller
             ->wherePivotIn('status', ['active', 'suspended'])
             ->get();
 
-        DB::transaction(function () use ($billing, $user, $course, $amountCents, $paidAt, $data, $alsoCourses) {
+        DB::transaction(function () use ($billing, $user, $course, $amountCents, $paidAt, $data, $alsoCourses, $pricing) {
             $billing->recordPayment($user, $course, $amountCents, 'manual', [
                 'paid_at' => $paidAt,
                 'billing_interval_days' => (int) $data['billing_interval_days'],
@@ -82,6 +83,9 @@ class StoreController extends Controller
                     'note' => 'CRM: пакет — оплата за оба курса записана на «'.$course->title.'»',
                 ]);
             }
+
+            // У ученика ещё нет цены — закрепляем заплаченную.
+            $pricing->pinFromPayment($user, [$course->id, ...$alsoCourses->pluck('id')->all()], $amountCents);
         });
 
         $response = CrmCourseState::response($user, $course);

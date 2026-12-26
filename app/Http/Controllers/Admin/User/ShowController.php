@@ -7,7 +7,7 @@ use App\Models\CourseUser;
 use App\Models\OnlinePayment;
 use App\Models\StudentTariff;
 use App\Models\User;
-use App\Service\Payments\Tariffs;
+use App\Service\Payments\StudentPricing;
 use App\Service\StudentReport;
 
 class ShowController extends Controller
@@ -20,7 +20,7 @@ class ShowController extends Controller
      * Здесь — только цена ученика для онлайн-оплаты (тариф) и ссылка для
      * родителя (блок «Родителям и оплата»).
      */
-    public function __invoke(User $user, StudentReport $report, Tariffs $tariffs)
+    public function __invoke(User $user, StudentReport $report, StudentPricing $pricing)
     {
         $billing = null;
         if ($user->isStudent()) {
@@ -35,7 +35,7 @@ class ShowController extends Controller
                 'enrollments' => $enrollments,
                 'tariffs' => StudentTariff::where('user_id', $user->id)->with('enrollments.course:id,title')->get()
                     ->filter(fn ($t) => $t->enrollments->isNotEmpty())->values(),
-                'suggestions' => $tariffs->suggestions($user),
+                'unpriced' => $pricing->unpriced(),
                 'onlinePayments' => OnlinePayment::where('user_id', $user->id)->latest('id')->limit(5)->get(),
             ];
         }

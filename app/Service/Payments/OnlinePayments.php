@@ -38,6 +38,7 @@ class OnlinePayments
     public function __construct(
         private YooKassaClient $api,
         private BillingService $billing,
+        private StudentPricing $pricing,
     ) {
     }
 
@@ -362,6 +363,11 @@ class OnlinePayments
                 ]);
                 $first ??= $course;
                 $paymentIds[] = $record->id;
+            }
+
+            // Платил по цене курса — она и закрепляется за учеником.
+            if (! $locked->is_test) {
+                $this->pricing->pinFromPayment($user, $courses->keys()->all(), $locked->amount_cents);
             }
 
             $locked->forceFill([

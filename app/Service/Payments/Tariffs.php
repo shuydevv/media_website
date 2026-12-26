@@ -70,17 +70,28 @@ class Tariffs
             ->whereIn('status', ['active', 'suspended'])
             ->whereNull('tariff_id')
             ->pluck('course_id');
-        if ($untariffed->isEmpty()) {
-            return collect();
-        }
 
-        $payments = Payment::where('user_id', $user->id)
+        return $untariffed->isEmpty() ? collect() : $this->suggestionsFrom($untariffed, $this->paidPayments([$user->id]));
+    }
+
+    /**
+     * Состоявшиеся оплаты учеников, свежие сверху.
+     *
+     * @param  int[]  $userIds
+     */
+    public function paidPayments(array $userIds): Collection
+    {
+        return Payment::whereIn('user_id', $userIds)
             ->where('status', 'succeeded')
             ->where('is_promise', false)
             ->whereNotNull('paid_at')
             ->orderByDesc('paid_at')
-            ->get(['id', 'course_id', 'amount_cents', 'paid_at', 'note']);
+            ->get(['id', 'user_id', 'course_id', 'amount_cents', 'paid_at', 'note']);
+    }
 
+    /** То же по готовым данным одного ученика (список «Без цены» считает всех разом). */
+    public function suggestionsFrom(Collection $untariffed, Collection $payments): Collection
+    {
         $out = collect();
         $covered = [];
         foreach ($untariffed as $courseId) {
@@ -102,8 +113,12 @@ class Tariffs
             $siblings = $payments
                 ->filter(fn ($p) => $p->amount_cents === 0 && $p->paid_at->equalTo($last->paid_at)
                     && str_contains(mb_strtolower((string) $p->note), 'пакет'))
-                ->pluck('course_id')
-                ->intersect($untariffed);
+                ->pluck('course_id');
+            // Пакет был на большее число курсов (один потом убрали) — его
+            // сумма для оставшегося курса не цена.
+            if ($siblings->diff($untariffed)->isNotEmpty()) {
+                continue;
+            }
 
             $ids = collect([$last->course_id])->merge($siblings)->unique()->values()->all();
             foreach ($ids as $id) {
