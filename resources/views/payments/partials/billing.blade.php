@@ -7,7 +7,8 @@
     $courses — AccessSummary::courses() (или ParentReport::build()['courses']),
     $payments — AccessSummary::payments(), $offers — OnlinePayments::offers(),
     $action — fn(string $key): string, адрес формы оплаты,
-    $closedHint — строка под «закрыт с …» (кто не может заниматься).
+    $closedHint — строка под «закрыт с …» (кто не может заниматься),
+    $withLegal — документы и реквизиты под блоком (по умолчанию да; у родителя они внизу страницы).
 --}}
 @php
     use App\Support\Money;
@@ -25,12 +26,10 @@
         $cards->push(['offer' => null, 'items' => collect([['title' => $c['course']->title, 'image' => $c['course']->main_image, 'access' => $c['access']]])]);
     }
 
-    // Корм за СБП. Еда, которую выбрал ученик, — только в его кабинете:
-    // родителю показываем обычную. По ссылке на оплату про корм не пишем
-    // (решение автора 26.12.2026), хотя ученик его получает.
-    $corm = request()->routeIs('pay.link') ? 0 : (int) config('fish.corm.sbp_payment');
-    $foodIcon = app(\App\Service\FishFoodService::class)
-        ->foodImageUrl(request()->routeIs('student.pay.*') ? auth()->user()?->fish_food : null);
+    // Корм за СБП показываем только в кабинете ученика. Родителю и по ссылке
+    // на оплату про корм не пишем (решение автора 26.12.2026), хотя ученик его получает.
+    $corm = request()->routeIs('student.pay.*') ? (int) config('fish.corm.sbp_payment') : 0;
+    $foodIcon = $corm > 0 ? app(\App\Service\FishFoodService::class)->foodImageUrl(auth()->user()?->fish_food) : null;
 
     // Тон карточки — по худшему курсу в ней.
     $rank = ['closed' => 0, 'promise' => 1, 'soon' => 2, 'frozen' => 3, 'open' => 4, 'unlimited' => 5];
@@ -158,7 +157,9 @@
     <div class="pb-foot">🔒 Оплата на защищённой странице ЮKassa, доступ продлевается сразу. Оплачивая, вы принимаете <a href="{{ route('rep.offer') }}" target="_blank">условия оферты</a></div>
 @endif
 
-@include('payments.partials.legal')
+@if($withLegal ?? true)
+    @include('payments.partials.legal')
+@endif
 
 <style>
     .pb { display: flex; flex-direction: column; gap: 12px; }

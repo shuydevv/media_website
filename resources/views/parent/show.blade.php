@@ -56,6 +56,7 @@
             'payments' => $data['payments'],
             'action' => fn ($key) => route('parent.pay', [$token, $key]),
             'closedHint' => 'Ученик не может заниматься, пока обучение не оплачено.',
+            'withLegal' => false, // документы и реквизиты — в самом низу страницы
         ])
     </section>
 
@@ -105,9 +106,6 @@
                     <div class="pp-stat__label">уроков посмотрено</div>
                 </div>
             </div>
-            @if($c['overdue'] > 0)
-                <div class="pp-note pp-note--bad">Не сдано вовремя: {{ ParentReport::plural($c['overdue'], ['домашка', 'домашки', 'домашек']) }}.</div>
-            @endif
 
             {{-- Пробники --}}
             @if($c['mocks']->isNotEmpty())
@@ -166,6 +164,8 @@
     @endforeach
 
     <p class="pp-foot">Ссылка личная — не пересылайте её посторонним. Данные обновляются сразу, страницу можно открыть в любой момент.</p>
+
+    @include('payments.partials.legal')
 </div>
 
 <style>
@@ -184,8 +184,6 @@
     .pp-stat__num span { font-size: 15px; font-weight: 400; color: rgb(var(--d-gray-400, 161 161 170)); }
     .pp-stat__num--text { font-size: 18px; padding-top: 4px; }
     .pp-stat__label { font-size: 13px; color: rgb(var(--d-gray-500, 113 113 122)); }
-    .pp-note { font-size: 14px; border-radius: 10px; padding: 8px 12px; margin-top: -4px; }
-    .pp-note--bad { background: rgb(var(--d-red-50, 254 242 242)); color: rgb(var(--d-red-600, 220 38 38)); }
 
     .pp-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; max-width: 360px; }
     .pp-cal__wd { font-size: 11px; color: rgb(var(--d-gray-400, 161 161 170)); text-align: center; }
